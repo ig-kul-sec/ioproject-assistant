@@ -6,7 +6,7 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
-## [1.1.11] - in development
+## [1.1.11] - 2026-11-30
 
 ### Added
 - **Network 2.0 reads the MicroAge status email thread.** The Outlook status email source (skill `teams-standup-collection`, step 2e) now also accepts subjects of the form `<name>: Project status (yyyy/mm/dd)`, so `MicroAge/Sectigo-Network 2.0: Project status (2026/11/30)` is collected next to `NETWORK 2.0 - Project status (...)`. Both threads are one project ("Network 2.0"); notes are marked per thread and the newest status date across both is the current state.
