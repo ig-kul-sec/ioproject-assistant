@@ -593,7 +593,7 @@ Run it as `PYTHONPATH="<plugin>/src" python -m ioassistant.cli <command> <json>`
 | Daily Ops StandUp transcripts, until 2026-10-26 | Outlook emails with subject `Daily Ops Standup_<yyyymmdd>` linking `Daily Ops Standup_<yyyymmdd>.docx` (OneDrive › Attachments) |
 | Rubrik Project SyncUp (Teams chat + transcript) | Thread `19:meeting_YjU0ZDdlMWEtNjc1Mi00Nzg4LTlhZjItNDBmMWEzNmExNzFl@thread.v2` |
 | Rubrik status emails | Outlook, subject "RUBRIK - Project Status" |
-| Project status emails (Network 2.0, EOL OS Management, any other project) | Outlook, subject `<PROJECT NAME> - Project Status (yyyy/mm/dd)`, e.g. "NETWORK 2.0 - Project status (2026/11/13)" and "EOL OS Management - Project Status (2026/11/12)". Read when the date in the subject is inside the analysis period; the project name is matched to the project in the report (Network 2.0, EoL OS management), any other name becomes its own project |
+| Project status emails (Network 2.0, EOL OS Management, any other project) | Outlook, subject `<PROJECT NAME> - Project Status (yyyy/mm/dd)`, e.g. "NETWORK 2.0 - Project status (2026/11/13)" and "EOL OS Management - Project Status (2026/11/12)"; Network 2.0 also has the thread "MicroAge/Sectigo-Network 2.0: Project status (2026/11/30)" (a `: ` before "Project status" is accepted too). Read when the date in the subject is inside the analysis period; the project name is matched to the project in the report (Network 2.0, EoL OS management), any other name becomes its own project |
 | Jira | https://sectigo.atlassian.net/ (spaces IOSP, RM, COR) |
 | Jira scrum board | https://sectigo.atlassian.net/jira/software/c/projects/IOSP/boards/318/backlog |
 | Rubrik DR backup epic | https://sectigo.atlassian.net/browse/IOSP-471 |
