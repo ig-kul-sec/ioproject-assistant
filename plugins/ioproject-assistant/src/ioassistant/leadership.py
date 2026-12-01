@@ -312,7 +312,7 @@ def _resources(p: dict) -> str:
         for e in epics
     )
     # two columns, filled row by row in this order: Jira epics, Confluence, SharePoint, Project chats, then (only for a
-    # project that has them) Jira strategic initiative and Planner, then Other links
+    # project that has them) Jira strategic initiative, Planner and Outlook emails, then Other links
     groups = [f"<div class='rg'><p class='lbl'>Jira {'epics' if len(epics) > 1 else 'epic'}</p>"
               + (f"<ul>{epic_rows}</ul>" if epic_rows else f"<p>{NA}</p>") + "</div>"]
     for key, label, kind in (("confluence", "Confluence", "confluence"), ("sharepoint", "SharePoint", None), ("chats", "Project chats", "chat")):
@@ -321,7 +321,7 @@ def _resources(p: dict) -> str:
         else:
             items = (res.get(key) or []) + (resources.of_kind(fixed, kind) if kind else [])
         groups.append(f"<div class='rg'><p class='lbl'>{label}</p>{report._link_list(items)}</div>")
-    for kind, label in (("initiative", "Jira strategic initiative"), ("planner", "Planner")):
+    for kind, label in (("initiative", "Jira strategic initiative"), ("planner", "Planner"), ("email", "Outlook emails")):
         if resources.of_kind(fixed, kind):
             groups.append(f"<div class='rg'><p class='lbl'>{label}</p>{report._link_list(resources.of_kind(fixed, kind))}</div>")
     if res.get("jira") or res.get("other"):

@@ -1,5 +1,5 @@
 {
-  "_comment": "Fixed resources per project, added to the 'Project sources' section of the status report and to 'Key project resources' of the leadership report on every run. A project gets the links of the first entry whose 'match' word is found in its name (case-insensitive, whole words, any word). kind: epic and initiative (Jira, the label is the key from the URL), confluence, planner, chat (Teams project chat), sharepoint (a SharePoint folder, also read by the SharePoint collector). Links that the run finds itself are kept, except the URLs in an entry's optional 'exclude' list (they belong to another project); a link with the same URL is shown once.",
+  "_comment": "Fixed resources per project, added to the 'Project sources' section of the status report and to 'Key project resources' of the leadership report on every run. A project gets the links of the first entry whose 'match' word is found in its name (case-insensitive, whole words, any word). kind: epic and initiative (Jira, the label is the key from the URL), confluence, planner, chat (Teams project chat), sharepoint (a SharePoint folder, also read by the SharePoint collector), email (an Outlook thread, shown as a link; opens only in the mailbox of the user who runs the report). Links that the run finds itself are kept, except the URLs in an entry's optional 'exclude' list (they belong to another project); a link with the same URL is shown once.",
   "projects": [
     {
       "name": "Network 2.0",
@@ -9,8 +9,10 @@
         {"kind": "confluence", "label": "Network v2.0", "url": "https://sectigo.atlassian.net/wiki/spaces/CO/pages/94175911/Network+v2.0"},
         {"kind": "chat", "label": "Network 2.0 project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_YTJkNDY1ODYtNDBjZS00Mjk2LTg1N2YtYWQ3NzZkZjM0ZGRh%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
         {"kind": "chat", "label": "Network 2.0 project chat 2", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NjlhZTcyNGItYWE0ZS00ZDViLTg2NjgtNTUwOTk1YjhmNDAy%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "Network 2.0 project chat 3", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NThjNmI5YzktOWZkMy00MGQzLWFhMTMtNzkxMjA5OWRjNTM5%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
         {"kind": "planner", "label": "Network 2.0 Planner", "url": "https://planner.cloud.microsoft/ui/web/premiumplan/9e70c516-8bd8-406c-8b9b-582891c6746b/org/62bba996-09fe-4c69-ad26-1eec9cfd7a3b?tid=0e9c4894-6caa-465d-9660-4b6968b49fb7"},
-        {"kind": "sharepoint", "label": "MicroAge SharePoint: Network 2.0 - Arista and Palo Alto (CLIENT SHARE ONLY)", "url": "https://microage.sharepoint.com/:f:/r/sites/SectigoInc/Shared%20Documents/Network%202.0%20-%20Arista%20and%20Palo%20Alto/CLIENT%20SHARE%20ONLY?d=w92963888bfa54f07a2fdf13aa8c01499&csf=1&web=1&e=OAlhOK"}
+        {"kind": "sharepoint", "label": "MicroAge SharePoint: Network 2.0 - Arista and Palo Alto (CLIENT SHARE ONLY)", "url": "https://microage.sharepoint.com/:f:/r/sites/SectigoInc/Shared%20Documents/Network%202.0%20-%20Arista%20and%20Palo%20Alto/CLIENT%20SHARE%20ONLY?d=w92963888bfa54f07a2fdf13aa8c01499&csf=1&web=1&e=OAlhOK"},
+        {"kind": "email", "label": "Email thread: Man outputs for migration", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AAKtdR%2BSAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"}
       ]
     },
     {

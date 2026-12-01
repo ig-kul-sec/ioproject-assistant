@@ -1,4 +1,4 @@
-"""Fixed resources per project (Jira epic and initiative, Confluence, Planner, Teams chat, SharePoint folder) from config/project-resources.json.
+"""Fixed resources per project (Jira epic and initiative, Confluence, Planner, Teams chat, SharePoint folder, Outlook email thread) from config/project-resources.json.
 
 Both reports add them to what a run finds itself: "Project sources" (status report) and "Key project resources"
 (leadership report). Standard library only."""
@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 PATH = Path(__file__).resolve().parents[2] / "config" / "project-resources.json"
-KINDS = ("epic", "initiative", "confluence", "planner", "chat", "sharepoint")
+KINDS = ("epic", "initiative", "confluence", "planner", "chat", "sharepoint", "email")
 KEY_IN_URL = re.compile(r"/browse/([A-Z][A-Z0-9]+-\d+)(?:[/?#]|$)")
 
 
