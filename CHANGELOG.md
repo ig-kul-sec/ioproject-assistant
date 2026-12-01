@@ -6,7 +6,7 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
-## [1.1.12] - in development
+## [1.1.12] - 2026-12-01
 
 ### Added
 - **Network 2.0 has a third project chat.** The Teams meeting chat `19:meeting_NThjNmI5YzktOWZkMy00MGQzLWFhMTMtNzkxMjA5OWRjNTM5@thread.v2` (`TEAMS_NETWORK_CHAT_URL_3`) is read like the other two Network 2.0 chats (skill `teams-standup-collection`, step 2f; notes marked `network chat 3`, URL under `sources.network_chat_url_3`) and is listed as "Network 2.0 project chat 3" in `config/project-resources.json`.
