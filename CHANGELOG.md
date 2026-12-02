@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.13] - in development
+
+### Added
+- **Network 2.0 has a fourth project chat: UAT testing planning.** The Teams meeting chat `19:meeting_YzY3ZWY5MDktOGU3Yi00ZmE5LWI3OTUtZjUyOGUyZmVhYTMx@thread.v2` (`TEAMS_NETWORK_CHAT_URL_4`) is read like the other Network 2.0 chats (skill `teams-standup-collection`, step 2f; notes marked `network chat 4`, URL under `sources.network_chat_url_4`, with a focus on UAT scope, schedule, owners, environments and entry/exit criteria) and is listed as "Network 2.0 UAT testing planning chat" in `config/project-resources.json`.
+
 ## [1.1.12] - 2026-12-01
 
 ### Added
