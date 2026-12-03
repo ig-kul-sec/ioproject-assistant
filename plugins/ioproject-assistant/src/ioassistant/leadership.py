@@ -399,7 +399,7 @@ def _other(items: list) -> str:
 
 def _sources(data: dict) -> str:
     deck = data.get("deck") or {}
-    deck_line = (f"{report._link('I&O Project Roadmap deck', deck.get('url'))}, slides {report._t(deck.get('slides'))}"
+    deck_line = (f"{report._link('IO Project Dashboards deck', deck.get('url'))}, slides {report._t(deck.get('slides'))}"
                  + (f", last modified {report._t(deck.get('modified'))}" if deck.get("modified") else ""))
     runs = "".join(
         f"<li>{report._link(r.get('run_id'), r.get('url') or brand.sharepoint_file_url(str(r.get('run_id')) + '.html'))}"
@@ -477,7 +477,7 @@ def _render(data: dict, title: str, compact: bool) -> str:
     )
     deck_url = report._safe_url((data.get("deck") or {}).get("url"))
     note = brand.header_links() + (
-        f' &nbsp;|&nbsp; <a href="{escape(deck_url, quote=True)}" target="_blank" rel="noopener">I&amp;O Project Roadmap deck</a>'
+        f' &nbsp;|&nbsp; <a href="{escape(deck_url, quote=True)}" target="_blank" rel="noopener">IO Project Dashboards deck</a>'
         if deck_url else "")
     gap_body = (f"<p>{len(gaps)} gaps in this run</p>" + report._ul([f"<li>{report._rich(g)}</li>" for g in gaps])
                 if gaps else "<p>No data gaps in this run.</p>")

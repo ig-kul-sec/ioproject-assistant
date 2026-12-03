@@ -6,6 +6,15 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.14] - 2026-12-03
+
+### Changed
+- **The program management deck is now "IO Project Dashboards" (from 2026-12-03).** It replaces the old "I&O Project Roadmap" deck. `LEADERSHIP_DECK_URL` (`config/defaults.env`, `.env.example`) points to `Presentations/IO_Project_Dashboards.pptx` on the IOProjectTeam site, the SharePoint collector and the leadership pipeline read `IO_Project_Dashboards.pptx` (skill `sharepoint-roadmap`), and the deck is called "IO Project Dashboards" in the reports, agents, skills and docs. The slide range (`LEADERSHIP_DECK_SLIDES`, `config/leadership-projects.json`) is unchanged; adjust it if the new deck has a different layout.
+
+### Added
+- **The Management/Program review chat and transcript are read.** The Teams meeting chat `19:meeting_NTlmZDZhMWEtZTRhOS00OWVhLTkyMjItYTczZTc4N2Q0NjI0@thread.v2` (`TEAMS_PROGRAM_REVIEW_CHAT_URL`) and its meeting transcripts are a new source of the Teams collector (skill `teams-standup-collection`, step 2g). The review covers the whole program, so it has no project of its own: what it says is reported under each project it names (notes marked `program review chat` / `program review transcript`, URL under `sources.program_review_chat_url`), and a conflict with another source goes to the gaps.
+- **New project "AI SRE Observability POC" with its project chat.** The Teams meeting chat `19:meeting_NDY0NTFkZjktYmRlZS00ZWQzLThkZGItMzc4YmIxOTc2MDMx@thread.v2` (`TEAMS_AI_SRE_CHAT_URL`) and its meeting transcripts are read by the Teams collector (step 2h; notes marked `ai sre chat` / `ai sre transcript`, URL under `sources.ai_sre_chat_url`). The chat is listed as "AI SRE Observability POC project chat" in `config/project-resources.json` (match word `observability`, the word that already links the project to "AI POC Observability" on the roadmap deck in `config/leadership-projects.json`), so it is shown under "Project sources" (status report) and "Key project resources" (leadership report).
+
 ## [1.1.13] - 2026-12-02
 
 ### Added

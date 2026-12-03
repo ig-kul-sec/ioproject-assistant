@@ -48,6 +48,13 @@
         {"kind": "confluence", "label": "OS Lifecycle management", "url": "https://sectigo.atlassian.net/wiki/spaces/CO/pages/94178822/OS+Lifecycle+management"},
         {"kind": "planner", "label": "OS Lifecycle management Planner", "url": "https://planner.cloud.microsoft/ui/web/premiumplan/3400b6b4-2cbc-437f-9be2-262d897f0750/org/62bba996-09fe-4c69-ad26-1eec9cfd7a3b?tid=0e9c4894-6caa-465d-9660-4b6968b49fb7"}
       ]
+    },
+    {
+      "name": "AI SRE Observability POC",
+      "match": ["observability"],
+      "links": [
+        {"kind": "chat", "label": "AI SRE Observability POC project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NDY0NTFkZjktYmRlZS00ZWQzLThkZGItMzc4YmIxOTc2MDMx%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
+      ]
     }
   ]
 }

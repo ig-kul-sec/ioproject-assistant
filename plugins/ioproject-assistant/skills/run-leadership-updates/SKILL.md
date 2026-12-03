@@ -1,6 +1,6 @@
 ---
 name: run-leadership-updates
-description: Run the IO Projects Leadership Updates pipeline (main IO Project Assistant reports of a period + the I&O Project Roadmap deck -> HTML report with the deck's previous information beside a proposal for new statuses, SharePoint upload, unsent Outlook draft to the PMO, Confluence draft page). Use when the user asks for the leadership updates, the roadmap deck update proposal or the weekly project update for leadership.
+description: Run the IO Projects Leadership Updates pipeline (main IO Project Assistant reports of a period + the IO Project Dashboards deck -> HTML report with the deck's previous information beside a proposal for new statuses, SharePoint upload, unsent Outlook draft to the PMO, Confluence draft page). Use when the user asks for the leadership updates, the roadmap deck update proposal or the weekly project update for leadership.
 argument-hint: "[optional period, e.g. 'since 2026-10-30' or 'last 14 days'; default: the last 7 days]"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "[optional period, e.g. 'since 2026-10-30' or 'last 14 days'; def
 
 The user may not be technical. Speak plainly, keep progress updates to one short line each, and never show raw JSON, stack traces or tokens unless they ask.
 
-This pipeline never reads Teams, Jira or Confluence itself. Its sources are the **main IO Project Assistant reports** already in `output/` for the period and the **I&O Project Roadmap deck**. It never changes the deck: it only proposes new statuses and text.
+This pipeline never reads Teams, Jira or Confluence itself. Its sources are the **main IO Project Assistant reports** already in `output/` for the period and the **IO Project Dashboards deck**. It never changes the deck: it only proposes new statuses and text.
 
 ## 1. Quick pre-flight (stop at the first failure)
 

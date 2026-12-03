@@ -30,7 +30,7 @@ AGENTS = [
      "Reads each project's Confluence page: status, dates, owners, recent edits.",
      "Read-only", "Access token kept outside the repository"),
     ("collector-sharepoint", "Sonnet 5.5", "Roadmap and storage",
-     "Reads the I&O Project Roadmap deck (Project review slides only, never Accomplishments) and the PMO folder. In upload mode "
+     "Reads the IO Project Dashboards deck (Project review slides only, never Accomplishments) and the PMO folder. In upload mode "
      "it saves the finished reports to the report folder.",
      "Reads; writes only the two report files", "Size-checked upload; never overwrites unless told to"),
     ("report-builder", "Sonnet 5.5", "Report",
@@ -60,7 +60,7 @@ SOURCES = [
     ("Outlook", "'<Project> - Project Status (yyyy/mm/dd)' emails (Rubrik, Network 2.0, EOL OS Management, ...)"),
     ("Jira", "IOSP, RM and COR tickets; the active sprint (IOSP, COR, CITN and DBA tickets); epic IOSP-471 (Rubrik DR backup)"),
     ("Confluence", "Project pages: status, dates, owners"),
-    ("SharePoint", "I&O Project Roadmap deck (Project review slides); PMO folder"),
+    ("SharePoint", "IO Project Dashboards deck (Project review slides); PMO folder"),
 ]
 
 FEATURES = [

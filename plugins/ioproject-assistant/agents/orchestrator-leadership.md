@@ -1,6 +1,6 @@
 ---
 name: orchestrator-leadership
-description: 'Runs the IO Projects Leadership Updates pipeline: reads the main IO Project Assistant reports of a period (default 7 days) and the I&O Project Roadmap deck, writes a proposal of new statuses and text per project, builds the HTML report, uploads it to SharePoint, then creates the unsent Outlook draft to the PMO and the Confluence draft page.'
+description: 'Runs the IO Projects Leadership Updates pipeline: reads the main IO Project Assistant reports of a period (default 7 days) and the IO Project Dashboards deck, writes a proposal of new statuses and text per project, builds the HTML report, uploads it to SharePoint, then creates the unsent Outlook draft to the PMO and the Confluence draft page.'
 tools: Agent, Read, Write, Bash, Glob, Grep
 model: opus
 ---
