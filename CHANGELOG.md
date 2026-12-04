@@ -6,6 +6,12 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.15] - 2026-12-04
+
+### Added
+- **Network 2.0 links and reads the email thread "Net 2.0 Test Plan Discussion (yyyy/mm/dd)".** Second resource of kind `email` in `config/project-resources.json` (the 2026/12/02 message; shown under "Outlook emails" in "Project sources" and "Key project resources"; the link opens only in the mailbox of the user who runs the report). The Outlook step (skill `teams-standup-collection`, step 2e) also reads the messages with that subject whose date is in the window and reports them under Network 2.0 as `test plan email <yyyy-mm-dd>`.
+- **AI SRE Observability POC reads its Outlook status thread.** The Outlook status email source (skill `teams-standup-collection`, step 2e; agent `collector-teams`) now also accepts the subject `AI SRE POC Observability Status Update (<yyyy/mm/dd>)`, for example `AI SRE POC Observability Status Update (2026/12/04)`. This subject has no "Project Status" wording, so step 2e runs a second search on `"AI SRE POC Observability"`. The emails are reported under "AI SRE Observability POC" (notes `status email <yyyy-mm-dd>`, listed under `sources.status_emails` and "Outlook status emails" in "Project sources") next to the project chat and transcript notes.
+
 ## [1.1.14] - 2026-12-03
 
 ### Changed

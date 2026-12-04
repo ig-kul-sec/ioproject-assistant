@@ -79,14 +79,16 @@ def _changes(release: dict) -> str:
 
 
 def render(releases: list[dict]) -> str:
-    """The whole section: heading, one line of intro, and a Version | Date | Changes table, newest version first."""
+    """The whole section: heading, one line of intro, and a # | Version | Date | Changes table, newest version first.
+    # counts the releases from the oldest (1) to the newest."""
     ordered = sorted(releases, key=lambda r: r["date"], reverse=True)  # stable: same-day releases keep file order (newest first)
+    total = len(ordered)
     rows = "".join(
-        f"<tr><td><strong>{escape(r['version'])}</strong></td><td>{escape(r['date'])}</td><td>{_changes(r)}</td></tr>"
-        for r in ordered
+        f"<tr><td>{total - i}</td><td><strong>{escape(r['version'])}</strong></td><td>{escape(r['date'])}</td><td>{_changes(r)}</td></tr>"
+        for i, r in enumerate(ordered)
     )
     table = (
-        "<table><tbody><tr><th>Version</th><th>Date</th><th>Changes</th></tr>" + rows + "</tbody></table>"
+        "<table><tbody><tr><th>#</th><th>Version</th><th>Date</th><th>Changes</th></tr>" + rows + "</tbody></table>"
         if rows else "<p>No released versions yet.</p>"
     )
     return f"<h2>{HEADING}</h2><p>{escape(INTRO)}</p>{table}"

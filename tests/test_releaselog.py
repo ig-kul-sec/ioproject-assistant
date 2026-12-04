@@ -42,6 +42,8 @@ def test_render_table_escapes_and_orders():
     assert html.index("0.5.13") < html.index("0.5.12")
     assert "<code>meetingTranscriptUrl</code>" in html and "&lt;each&gt;" in html and "&amp;" in html
     assert "<strong>bold</strong>" in html
+    assert "<th>#</th><th>Version</th>" in html
+    assert "<tr><td>2</td><td><strong>0.5.13</strong>" in html and "<tr><td>1</td><td><strong>0.5.12</strong>" in html  # 1 = oldest
     assert '<a href="https://example.com/a?x=1&amp;y=2">link</a>' in html
 
 
