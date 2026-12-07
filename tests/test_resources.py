@@ -23,7 +23,8 @@ def test_find_matches_whole_words_only():
     assert resources.of_kind(net, "epic")[0]["key"] == "IOSP-477"
     assert resources.of_kind(net, "sharepoint")[0]["url"].startswith("https://microage.sharepoint.com/")  # the MicroAge folder
     edb = resources.find("Postgres EDB migration")
-    assert _kinds(edb) == ["chat"] and "1c63bc6c973843eab7568f5e87e26ef8" in edb[0]["url"]
+    assert _kinds(edb) == ["chat", "chat"] and "1c63bc6c973843eab7568f5e87e26ef8" in edb[0]["url"]
+    assert edb[1]["label"] == "EDB GO or No-GO" and "MDk4YjI1Y2ItZTg5Zi00MTQ3LTlkMzItMGZmYTc2N2FmYTQ3" in edb[1]["url"]
     assert resources.find("EDB Postgres migration") == edb
     obs = resources.find("AI SRE Observability POC")  # its project chat; the roadmap deck calls it "AI POC Observability"
     assert _kinds(obs) == ["chat"] and "NDY0NTFkZjktYmRlZS00ZWQzLThkZGItMzc4YmIxOTc2MDMx" in obs[0]["url"] and resources.find("AI POC Observability") == obs
@@ -54,9 +55,9 @@ def test_status_report_adds_the_fixed_resources():
     cards = html.split("Project sources</summary>")[1:]
     net, eol, deb, rubrik = (c[:c.index("Jira tickets for this project (active)")] for c in cards)
     assert net.count(">IOSP-477</a>") == 1 and "Network v2" in net  # the run's own epic row (with its name) wins, no duplicate
-    assert "Run page" in net and ">Network v2.0</a>" in net and "Network 2.0 project chat" in net
+    assert "Run page" in net and ">Network v2.0</a>" in net and "[Net2.0] Planning session" in net
     assert ">Planner<" in net and "Network 2.0 Planner" in net and "Jira strategic initiative" not in net
-    assert ">SI-5</a>" in eol and "Jira strategic initiative" in eol and "EoL OS management project chat" in eol
+    assert ">SI-5</a>" in eol and "Jira strategic initiative" in eol and "[EOL/EOS OS upgrade] Weekly sync" in eol
     assert "Upgrading Gentoo to Debian folder" in eol  # the fixed SharePoint folder of the EoL project
     assert "IOSP-806" not in eol and ">Planner<" not in eol and "OS Lifecycle management" not in eol
     assert "IOSP-806" in deb and "OS Lifecycle management</a>" in deb and ">Planner<" in deb and "OS Lifecycle management Planner" in deb
@@ -102,6 +103,6 @@ def test_leadership_report_adds_the_fixed_resources():
     data = {"projects": [{"name": "Network v2.0"}, {"name": "Rubrik"}]}
     html = leadership.render(data, "IOProjectLeadershipUpdates_20261109_0900")
     net, rubrik = html.split("Key project resources")[1:3]
-    assert "IOSP-477" in net and "Network 2.0 project chat" in net and "Network 2.0 Planner" in net
+    assert "IOSP-477" in net and "[Net2.0] Planning session" in net and "Network 2.0 Planner" in net
     assert ">Planner<" in net and "Jira strategic initiative" not in net
     assert "planner.cloud" not in rubrik and "IOSP-477" not in rubrik

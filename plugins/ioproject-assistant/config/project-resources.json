@@ -7,10 +7,10 @@
       "links": [
         {"kind": "epic", "url": "https://sectigo.atlassian.net/browse/IOSP-477"},
         {"kind": "confluence", "label": "Network v2.0", "url": "https://sectigo.atlassian.net/wiki/spaces/CO/pages/94175911/Network+v2.0"},
-        {"kind": "chat", "label": "Network 2.0 project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_YTJkNDY1ODYtNDBjZS00Mjk2LTg1N2YtYWQ3NzZkZjM0ZGRh%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
-        {"kind": "chat", "label": "Network 2.0 project chat 2", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NjlhZTcyNGItYWE0ZS00ZDViLTg2NjgtNTUwOTk1YjhmNDAy%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
-        {"kind": "chat", "label": "Network 2.0 project chat 3", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NThjNmI5YzktOWZkMy00MGQzLWFhMTMtNzkxMjA5OWRjNTM5%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
-        {"kind": "chat", "label": "Network 2.0 UAT testing planning chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_YzY3ZWY5MDktOGU3Yi00ZmE5LWI3OTUtZjUyOGUyZmVhYTMx%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "[Net2.0] Planning session", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_YTJkNDY1ODYtNDBjZS00Mjk2LTg1N2YtYWQ3NzZkZjM0ZGRh%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "MicroAge/Sectigo-Network 2.0 Daily StandUp Sync", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NjlhZTcyNGItYWE0ZS00ZDViLTg2NjgtNTUwOTk1YjhmNDAy%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "[COR-13049] Network2.0 - Syslog Access Device Logs", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NThjNmI5YzktOWZkMy00MGQzLWFhMTMtNzkxMjA5OWRjNTM5%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "Net 2.0 Test Plan Discussion", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_YzY3ZWY5MDktOGU3Yi00ZmE5LWI3OTUtZjUyOGUyZmVhYTMx%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
         {"kind": "planner", "label": "Network 2.0 Planner", "url": "https://planner.cloud.microsoft/ui/web/premiumplan/9e70c516-8bd8-406c-8b9b-582891c6746b/org/62bba996-09fe-4c69-ad26-1eec9cfd7a3b?tid=0e9c4894-6caa-465d-9660-4b6968b49fb7"},
         {"kind": "sharepoint", "label": "MicroAge SharePoint: Network 2.0 - Arista and Palo Alto (CLIENT SHARE ONLY)", "url": "https://microage.sharepoint.com/:f:/r/sites/SectigoInc/Shared%20Documents/Network%202.0%20-%20Arista%20and%20Palo%20Alto/CLIENT%20SHARE%20ONLY?d=w92963888bfa54f07a2fdf13aa8c01499&csf=1&web=1&e=OAlhOK"},
         {"kind": "email", "label": "Email thread: Man outputs for migration", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AAKtdR%2BSAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"},
@@ -21,7 +21,8 @@
       "name": "Postgres EDB migration",
       "match": ["postgres", "edb"],
       "links": [
-        {"kind": "chat", "label": "Postgres EDB migration project chat 3", "url": "https://teams.microsoft.com/l/chat/19%3A1c63bc6c973843eab7568f5e87e26ef8%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
+        {"kind": "chat", "label": "EDB Internal Team", "url": "https://teams.microsoft.com/l/chat/19%3A1c63bc6c973843eab7568f5e87e26ef8%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "EDB GO or No-GO", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MDk4YjI1Y2ItZTg5Zi00MTQ3LTlkMzItMGZmYTc2N2FmYTQ3%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
       ]
     },
     {
@@ -36,9 +37,9 @@
         {"kind": "initiative", "url": "https://sectigo.atlassian.net/browse/SI-5"},
         {"kind": "sharepoint", "label": "Upgrading Gentoo to Debian folder", "url": "https://comodoca.sharepoint.com/:f:/r/sites/IOProjectTeam/Shared%20Documents/Upgrading%20Gentoo%20to%20Debian?d=wfcfc5eae1c9f4846916dc4b4ee92821e&csf=1&web=1&e=QSA0J6"},
         {"kind": "confluence", "label": "EoL OS management", "url": "https://sectigo.atlassian.net/wiki/spaces/CO/pages/94183326/EoL+OS+management"},
-        {"kind": "chat", "label": "EoL OS management project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_ZDFkYTg1YTMtNmIwNS00MDhlLWE0MGMtMGQwMmM3MWExOGFi%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
-        {"kind": "chat", "label": "EoL OS management project chat 2", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_ZmY1NjFlNGEtOTM3Yy00MGJmLTk4OGEtODhhMTRiZTBiZjZm%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
-        {"kind": "chat", "label": "EoL OS management project chat 3", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MTk2MDlkYjYtNDFkNy00ZGRkLTg2OTEtNjdhN2NhYTg3ZWM1%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
+        {"kind": "chat", "label": "[EOL/EOS OS upgrade] Weekly sync", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_ZDFkYTg1YTMtNmIwNS00MDhlLWE0MGMtMGQwMmM3MWExOGFi%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "Tech Debt", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_ZmY1NjFlNGEtOTM3Yy00MGJmLTk4OGEtODhhMTRiZTBiZjZm%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "I&O InfoSec - Tech Debt Weekly Sync", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MTk2MDlkYjYtNDFkNy00ZGRkLTg2OTEtNjdhN2NhYTg3ZWM1%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
       ]
     },
     {
@@ -54,7 +55,7 @@
       "name": "AI SRE Observability POC",
       "match": ["observability"],
       "links": [
-        {"kind": "chat", "label": "AI SRE Observability POC project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NDY0NTFkZjktYmRlZS00ZWQzLThkZGItMzc4YmIxOTc2MDMx%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
+        {"kind": "chat", "label": "AI POC Observability Bi-Weekly Update", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_NDY0NTFkZjktYmRlZS00ZWQzLThkZGItMzc4YmIxOTc2MDMx%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
       ]
     }
   ]

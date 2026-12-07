@@ -6,6 +6,14 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.16] - 2026-12-07
+
+### Added
+- **Postgres EDB: "EDB GO or No-GO" meeting chat.** Added as a second fixed project chat resource of Postgres EDB migration (`config/project-resources.json`).
+
+### Changed
+- **Project chats show their Teams names.** In "Project sources" (status report) and "Key project resources" (leadership report) every project chat is labelled with the chat's own Teams title instead of "<project> project chat" / "... chat 2" / "... chat 3": Network 2.0 "[Net2.0] Planning session", "MicroAge/Sectigo-Network 2.0 Daily StandUp Sync", "[COR-13049] Network2.0 - Syslog Access Device Logs" and "Net 2.0 Test Plan Discussion" (UAT); Postgres EDB "EDB Internal Team"; EoL OS management "[EOL/EOS OS upgrade] Weekly sync", "Tech Debt" and "I&O InfoSec - Tech Debt Weekly Sync"; AI SRE Observability POC "AI POC Observability Bi-Weekly Update" (`config/project-resources.json`; only the labels changed, the links are the same).
+
 ## [1.1.15] - 2026-12-04
 
 ### Added
