@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.18] - 2026-12-09
+
+### Added
+- **HSM Project and Oracle RAC: fixed Teams chat resources.** New entries in `config/project-resources.json` (matched on "hsm" and "oracle rac"), each with its project meeting chat, shown under "Project sources" and "Key project resources". The chats are linked only; their messages are not collected.
+
 ## [1.1.17] - 2026-12-08
 
 ### Added

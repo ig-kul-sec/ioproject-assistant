@@ -7,7 +7,7 @@ def _kinds(links):
 
 def test_config_is_valid():
     entries = resources.load()
-    assert [e["name"] for e in entries] == ["Network 2.0", "Postgres EDB migration", "EoL OS management", "OS Lifecycle management", "AI SRE Observability POC"]
+    assert [e["name"] for e in entries] == ["Network 2.0", "Postgres EDB migration", "EoL OS management", "OS Lifecycle management", "AI SRE Observability POC", "HSM Project", "Oracle RAC"]
     for entry in entries:
         for link in resources.find(entry["match"][0]):  # builds every link: raises on an unknown kind
             assert link["url"].startswith("https://") and '"' not in link["url"] and " " not in link["url"]
@@ -40,7 +40,11 @@ def test_find_matches_whole_words_only():
     for name in ("EOL upgrades (ABS servers)", "End-of-life (EOL) upgrades", "Migration EOL/EOS OSs"):
         assert resources.find(name) == eol, name
     assert resources.find("OS lifecycle management") == deb and resources.find("Network v2.0")
-    for name in ("Rubrik DR backup", "Video streams", "Oracle RAC", "", None):  # "eos" inside "Videos" must not match
+    hsm = resources.find("HSM Project")
+    assert _kinds(hsm) == ["chat"] and "OGVjNTk1YzAtMDU5Yy00YjkyLTg2MTYtYTI1ODk4NDAzMzQ3" in hsm[0]["url"]
+    rac = resources.find("Oracle RAC")
+    assert _kinds(rac) == ["chat"] and "MDVhYjE5NzMtZTgwOC00YmE5LTk1NTktZTk5NmU1NjZhOTVk" in rac[0]["url"]
+    for name in ("Rubrik DR backup", "Video streams", "", None):  # "eos" inside "Videos" must not match
         assert resources.find(name) == [], name
 
 
