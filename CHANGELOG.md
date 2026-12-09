@@ -6,6 +6,12 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.20] - 2026-12-09
+
+### Fixed
+- **Meeting transcripts are no longer skipped.** New mandatory step 2i in `teams-standup-collection`: every ended project meeting in the window (Rubrik, Network 2.0, EOL/EOS, Postgres/EDB, Go/No-Go, Program review, AI SRE) has its transcript read once, or a gap quotes the real outcome (`NOT_FOUND`, empty, error). "Not attempted / for time" is not a valid gap; the orchestrator relaunches the collector once for such gaps. Chat searches must follow `nextOffset` to the end.
+- **SharePoint upload no longer fails on file-reference uploads.** `collector-sharepoint` now has Bash and computes the SHA-256 and byte count when the connector asks for a file reference instead of inline content.
+
 ## [1.1.19] - 2026-12-09
 
 ### Added
