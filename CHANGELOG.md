@@ -6,6 +6,12 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.19] - 2026-12-09
+
+### Added
+- **Stale installed plugin is reported.** New command `python -m ioassistant.cli version-check` compares the running plugin version with `plugin.json` on `main` (anonymous download, else the `gh` CLI). The orchestrator runs it at the start of a run and adds a data gap "Plugin version: installed X, PROD has Y. Update: /plugin marketplace update sectigo-io-tools, then restart Claude" when the installed copy is older; it never stops the run.
+- **Marketplace version is pinned.** The plugin entry in `.claude-plugin/marketplace.json` now carries `version`. The deployment pipeline (DEV to PROD) refuses a release when it differs from `plugin.json` and re-checks it on `main` after the merge; a test keeps the two in step. Bump both on every release.
+
 ## [1.1.18] - 2026-12-09
 
 ### Added

@@ -24,6 +24,14 @@ def test_report_footer_version_matches_the_manifest():
     assert __version__ == manifest["version"]
 
 
+def test_marketplace_version_matches_the_manifest():
+    # users update from the marketplace catalog; the pipeline refuses a release where it disagrees with plugin.json
+    manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    entry = next(p for p in market["plugins"] if p["name"] == manifest["name"])
+    assert entry["version"] == manifest["version"]
+
+
 def test_skill_front_matter_is_valid():
     for skill in PLUGIN.glob("skills/*/SKILL.md"):
         text = skill.read_text(encoding="utf-8")

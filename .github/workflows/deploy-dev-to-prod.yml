@@ -49,6 +49,8 @@ jobs:
           dev=$(manifest < "$PLUGIN/.claude-plugin/plugin.json")
           prod=$(git show "origin/main:$PLUGIN/.claude-plugin/plugin.json" | manifest)
           [ "$dev" = "$VERSION" ] || fail "plugin.json on DEV says $dev, not $VERSION. Bump it first."
+          market=$(python3 -c "import json;print(next(p.get('version') for p in json.load(open('.claude-plugin/marketplace.json'))['plugins'] if p['name']=='ioproject-assistant'))")
+          [ "$market" = "$VERSION" ] || fail "marketplace.json on DEV lists version $market, not $VERSION. Bump the plugin entry in .claude-plugin/marketplace.json too (users update from that catalog)."
           python3 - "$prod" "$VERSION" <<'PY' || fail "Version $VERSION is not higher than PROD ($prod). Colleagues only update when it increases."
           import sys
           cur, new = (tuple(int(p) for p in v.split(".")) for v in sys.argv[1:3])
@@ -149,7 +151,9 @@ jobs:
           import json,sys
           m = json.load(sys.stdin)
           assert any(p['name'] == 'ioproject-assistant' for p in m['plugins']), 'plugin missing from the marketplace catalog'
-          print('marketplace', m['name'], 'lists ioproject-assistant')"
+          listed = next(p.get('version') for p in m['plugins'] if p['name'] == 'ioproject-assistant')
+          assert listed == '$VERSION', f'marketplace lists {listed}, expected $VERSION'
+          print('marketplace', m['name'], 'lists ioproject-assistant', listed)"
           {
             echo "## Deployed $VERSION to PROD"
             echo "- main: \`$(git rev-parse --short origin/main)\`, tag \`v$VERSION\`, release with \`$ZIP\`"

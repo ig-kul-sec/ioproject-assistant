@@ -11,6 +11,7 @@
     {
       "name": "ioproject-assistant",
       "source": "./plugins/ioproject-assistant",
+      "version": "1.1.19",
       "description": "Daily I&O project status report from Teams, Jira, Confluence and SharePoint, with an Outlook draft and a Confluence draft page.",
       "category": "productivity"
     }
