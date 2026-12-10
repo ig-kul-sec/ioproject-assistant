@@ -23,9 +23,12 @@ def test_find_matches_whole_words_only():
     assert resources.of_kind(net, "epic")[0]["key"] == "IOSP-477"
     assert resources.of_kind(net, "sharepoint")[0]["url"].startswith("https://microage.sharepoint.com/")  # the MicroAge folder
     edb = resources.find("Postgres EDB migration")
-    assert _kinds(edb) == ["chat", "chat", "chat"] and "1c63bc6c973843eab7568f5e87e26ef8" in edb[0]["url"]
+    assert _kinds(edb) == ["chat", "chat", "chat", "chat", "email", "email"] and "1c63bc6c973843eab7568f5e87e26ef8" in edb[0]["url"]
     assert edb[1]["label"] == "EDB GO or No-GO" and "MDk4YjI1Y2ItZTg5Zi00MTQ3LTlkMzItMGZmYTc2N2FmYTQ3" in edb[1]["url"]
     assert edb[2]["label"] == "EDB Server + TPA status" and "MTIyZGQ0YTctYWJmMC00NTBlLWJhNWYtNWZjZmYyMzI4NmQz" in edb[2]["url"]
+    assert edb[4]["label"].startswith("Email thread: Weekly Postgres DB upgrade (v16) status") and "ALJd2NnAAA" in edb[4]["url"]
+    assert edb[5]["label"].startswith("Email thread: EDB Server + TPA status") and "ALJd2MAAAA" in edb[5]["url"]
+    assert edb[3]["kind"] == "chat" and "OWE4MzU1NGEtN2RiNi00NGVkLThjZjQtYTRlMWI1NGVmMDU3" in edb[3]["url"]
     assert resources.find("EDB Postgres migration") == edb
     obs = resources.find("AI SRE Observability POC")  # its project chat; the roadmap deck calls it "AI POC Observability"
     assert _kinds(obs) == ["chat"] and "NDY0NTFkZjktYmRlZS00ZWQzLThkZGItMzc4YmIxOTc2MDMx" in obs[0]["url"] and resources.find("AI POC Observability") == obs

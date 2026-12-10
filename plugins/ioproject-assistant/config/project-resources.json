@@ -23,7 +23,10 @@
       "links": [
         {"kind": "chat", "label": "EDB Internal Team", "url": "https://teams.microsoft.com/l/chat/19%3A1c63bc6c973843eab7568f5e87e26ef8%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
         {"kind": "chat", "label": "EDB GO or No-GO", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MDk4YjI1Y2ItZTg5Zi00MTQ3LTlkMzItMGZmYTc2N2FmYTQ3%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
-        {"kind": "chat", "label": "EDB Server + TPA status", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MTIyZGQ0YTctYWJmMC00NTBlLWJhNWYtNWZjZmYyMzI4NmQz%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
+        {"kind": "chat", "label": "EDB Server + TPA status", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MTIyZGQ0YTctYWJmMC00NTBlLWJhNWYtNWZjZmYyMzI4NmQz%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "EDB project meeting chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_OWE4MzU1NGEtN2RiNi00NGVkLThjZjQtYTRlMWI1NGVmMDU3%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "email", "label": "Email thread: Weekly Postgres DB upgrade (v16) status (2026/12/09)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALJd2NnAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"},
+        {"kind": "email", "label": "Email thread: EDB Server + TPA status (2026/12/08)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALJd2MAAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"}
       ]
     },
     {

@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.21] - 2026-12-10
+
+### Added
+- **Postgres EDB migration: one more Teams chat and two e-mail thread resources.** `config/project-resources.json` now also links the "EDB project meeting chat" (meeting chat with transcript) and the Outlook threads "Weekly Postgres DB upgrade (v16) status" and "EDB Server + TPA status" (latest message of each) under "Project sources" and "Key project resources". Linked only; they open in the mailbox of the user who runs the report.
+
 ## [1.1.20] - 2026-12-09
 
 ### Fixed
