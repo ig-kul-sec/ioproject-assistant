@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.22] - 2026-12-11
+
+### Added
+- **Network 2.0: two more e-mail thread resources.** `config/project-resources.json` now also links the Outlook threads "Access to Logs" and "SCD/MCD Port migration Matix" (latest message of each) under "Project sources" and "Key project resources". Linked only; they open in the mailbox of the user who runs the report.
+
 ## [1.1.21] - 2026-12-10
 
 ### Added

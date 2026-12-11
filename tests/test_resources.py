@@ -17,9 +17,11 @@ def test_config_is_valid():
 
 def test_find_matches_whole_words_only():
     net = resources.find("Network 2.0")
-    assert _kinds(net) == ["chat", "chat", "chat", "chat", "confluence", "email", "email", "epic", "planner", "sharepoint"]
+    assert _kinds(net) == ["chat", "chat", "chat", "chat", "confluence", "email", "email", "email", "email", "epic", "planner", "sharepoint"]
     assert "Man outputs for migration" in resources.of_kind(net, "email")[0]["label"]
     assert "Net 2.0 Test Plan Discussion" in resources.of_kind(net, "email")[1]["label"]
+    assert "Access to Logs" in resources.of_kind(net, "email")[2]["label"] and "ALJd2OkAAA" in resources.of_kind(net, "email")[2]["url"]
+    assert "SCD/MCD Port migration Matix" in resources.of_kind(net, "email")[3]["label"] and "ALJd2ORAAA" in resources.of_kind(net, "email")[3]["url"]
     assert resources.of_kind(net, "epic")[0]["key"] == "IOSP-477"
     assert resources.of_kind(net, "sharepoint")[0]["url"].startswith("https://microage.sharepoint.com/")  # the MicroAge folder
     edb = resources.find("Postgres EDB migration")
