@@ -65,7 +65,7 @@ All fields are optional except `projects[].name`; a missing value renders as "n/
 {
   "generated_at": "ISO with offset",
   "window": {"from": "ISO with offset", "to": "ISO with offset"},
-  "deck": {"url": "", "slides": "5-9", "modified": "yyyy-mm-dd or null"},
+  "deck": {"url": "", "slides": "1-12", "modified": "yyyy-mm-dd or null"},
   "reports": [{"run_id": "IOProjectAssistantReport_20261105_1008", "generated_at": "ISO", "url": "SharePoint link"}],
   "projects": [{
     "name": "name on the deck", "slide": 5, "report_names": ["name in the main reports"],
@@ -82,7 +82,7 @@ All fields are optional except `projects[].name`; a missing value renders as "n/
 }
 ```
 
-- `deck` is the deck exactly as read (left side). `proposal` starts as a copy of it and changes only where the main reports of the period give evidence (right side). Statuses are `On track`, `At risk`, `Off track`, `Paused` (spelling and hyphens as on the deck are accepted); RAG letters are `G`, `Y`, `R` or null.
+- `deck` is the deck exactly as read (left side). `proposal` starts as a copy of it and changes only where the main reports of the period give evidence (right side). Statuses are `On track`, `At risk`, `Off track`, `Paused`, `Completed` (spelling and hyphens as on the deck are accepted); RAG letters are `G`, `Y`, `R` or null.
 - The report marks every text bullet the proposal adds (New) or replaces (Superseded), tags each row Updated / No change, and counts changed blocks per project.
 - `key_changes[].source` is a main report run id: the report links it to that report on SharePoint.
 - `other_projects` are projects in the newest main report that are not on the deck; the page lists them under "Not on the deck".
@@ -90,4 +90,4 @@ All fields are optional except `projects[].name`; a missing value renders as "n/
 
 Render: `PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python -m ioassistant.cli leadership-report output/<RUN_ID>/data.json` (add `--compact` for the upload copy). Digest: `... leadership-collect output/<RUN_ID> --from <ISO> --to <ISO>`. Outlook body and Confluence body: `... email|confluence output/<RUN_ID>/data.json` (the run folder name selects the leadership content).
 
-Roadmap deck project names and the words that identify the same project in the main reports live in `${CLAUDE_PLUGIN_ROOT}/config/leadership-projects.json`; extend it when the deck gets a new project.
+Roadmap deck project names and the words that identify the same project in the main reports live in `${CLAUDE_PLUGIN_ROOT}/config/leadership-projects.json`; extend it when the deck gets a new project; `deck_names` lists the deck slides of a project that has more than one.

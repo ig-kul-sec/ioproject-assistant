@@ -68,11 +68,36 @@ def test_alias_matching():
     aliases = leadership.load_aliases()
     pairs = {
         "HSM (update TSA signers)": "HSM Upgrade", "Network 2.0 (Manchester)": "Network v2.0", "Postgres EDB migration": "Postgres DB",
-        "EoL servers and OS upgrades": "Migration EOL/EOS OSs", "Rubrik DR backup": "Rubrik", "Oracle RAC": "Oracle RAC",
+        "EoL servers and OS upgrades": "EOL/EOS Migration", "Rubrik DR backup": "Rubrik", "Oracle RAC": "Oracle RAC",
+        "ISARA Network Analyzer (INA) deployment": "ISARA Network Analyzer (INA)", "Dell servers installation (UK/US)": "Dell Servers Installation", "AI SRE Observability POC": "AI POC Observability",
         "Internal audit evidence": None, "SCM internal deployment (Gateway agent, COR-11767)": None,
     }
     for report_name, deck_name in pairs.items():
         assert leadership.match_project(report_name, aliases) == deck_name, report_name
+
+
+def test_deck_names_cover_the_current_deck():
+    # the 2026-12-14 deck: every project slide name must resolve to one alias entry (the EOL/EOS project has two slides)
+    deck_slides = ["Postgres DB", "HSM Upgrade", "Network v2.0", "Rubrik", "EOL/EOS Migration: P0/P1", "EOL/EOS Migration: P2",
+                   "Debian OS lifecycle management", "ISARA Network Analyzer (INA)", "IT Service Management", "Dell Servers Installation", "Oracle RAC", "AI POC Observability"]
+    aliases = leadership.load_aliases()
+    owner = {n.lower(): a["name"] for a in aliases for n in (a.get("deck_names") or [a["name"]])}
+    assert [owner.get(s.lower()) is not None for s in deck_slides] == [True] * len(deck_slides)
+    assert owner["eol/eos migration: p2"] == owner["eol/eos migration: p0/p1"] == "EOL/EOS Migration"
+
+
+def test_completed_status_is_known():
+    assert leadership._status("COMPLETED") == ("Completed", "ok")
+    assert leadership._status("On-Track") == ("On track", "ok") and leadership._status("At-Risk") == ("At risk", "risk")
+
+
+def test_deck_slide_range_is_the_same_in_every_setting():
+    plugin = Path(__file__).resolve().parents[1]
+    values = set()
+    for env in (plugin / "plugins" / "ioproject-assistant" / "config" / "defaults.env", plugin / ".env.example"):
+        m = re.search(r"^LEADERSHIP_DECK_SLIDES=(\S+)", env.read_text(encoding="utf-8"), re.M)
+        values.add(m.group(1))
+    assert values == {"1-12"}
 
 
 def test_collect_digest(output):
@@ -88,6 +113,8 @@ def test_collect_digest(output):
     assert [e["key"] for e in rubrik["resources"]["epics"]] == ["IOSP-471"]
     assert [c["url"] for c in rubrik["resources"]["chats"]] == ["https://teams.example/c2", "https://teams.example/c1"]
     assert not next(p for p in d["projects"] if p["deck_name"] == "Debian OS lifecycle management")["found"]
+    eol = next(p for p in d["projects"] if p["deck_name"] == "EOL/EOS Migration")
+    assert eol["deck_names"] == ["EOL/EOS Migration: P0/P1", "EOL/EOS Migration: P2"] and rubrik["deck_names"] == ["Rubrik"]
     assert [u["name"] for u in d["unmatched_report_projects"]] == ["Quarterly audit evidence"]  # newest run only
     assert d["newest_report_gaps"] == ["Jira: token expired"]
     assert "2026-11-02" in d["days_without_report"] and "2026-11-03" not in d["days_without_report"]
@@ -105,7 +132,7 @@ STATE_DECK = {"status": "Off Track", "schedule": "R", "scope": "G", "cost": "G",
 STATE_NEW = dict(STATE_DECK, status="At risk", schedule="Y", accomplishments=["Kept item", "Appliances arrived IOSP-471"])
 DATA = {
     "generated_at": "2026-11-06T11:00:00-05:00", "window": {"from": "2026-10-30T00:00:00-04:00", "to": "2026-11-06T11:00:00-05:00"},
-    "deck": {"url": "https://example.sharepoint.com/deck.pptx", "slides": "5-9", "modified": "2026-11-06"},
+    "deck": {"url": "https://example.sharepoint.com/deck.pptx", "slides": "1-12", "modified": "2026-11-06"},
     "reports": [{"run_id": "IOProjectAssistantReport_20261105_1008", "generated_at": "2026-11-05T10:08:00-05:00"}],
     "projects": [
         {"name": "Rubrik <DR>", "slide": 6, "deck": STATE_DECK, "proposal": STATE_NEW, "rationale": "Appliances arrived (IOSP-471).",

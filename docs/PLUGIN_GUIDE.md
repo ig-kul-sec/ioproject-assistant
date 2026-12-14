@@ -69,7 +69,7 @@ Nothing secret is in the plugin. Tokens live only on each person's computer in `
 2. Run the tests: `python -m pytest`. All must pass.
 3. Check the plugin: `claude plugin validate plugins/ioproject-assistant --strict`. It must say **Validation passed**.
 4. Try it yourself in a scratch folder: `claude --plugin-dir "<repo>/plugins/ioproject-assistant"`, then `/ioproject-assistant:setup`.
-5. **Raise the version** in `plugins/ioproject-assistant/.claude-plugin/plugin.json` (for example `0.5.1` → `0.5.2`) and give the top section of `CHANGELOG.md` that version and date (`## [0.5.2] - 2026-10-30`). Colleagues only receive updates when the version number changes.
+5. **Raise the version.** Write your entries under a `## [0.5.2] - in development` section at the top of `CHANGELOG.md`, then run `python tools/bump_version.py 0.5.2`. It sets the version in `plugin.json`, the plugin entry of `.claude-plugin/marketplace.json` and `src/ioassistant/__init__.py`, and dates the changelog section (`--dry-run` shows the change without writing; `--check` verifies the three agree). It refuses a version that is not higher than the current one. Colleagues only receive updates when the version number changes.
 6. Commit and push to `DEV`, then run the pipeline "Deployment from DEV to PROD" (A6). It repeats the checks, moves `main` to this version, tags it and publishes the release.
 7. **Update the release log.** When the release is on `main`, open Claude Code in the repository folder and ask it to run the `ioproject-assistant:release-log-publisher` agent. It adds the version, date and changes to the RELEASE LOG section at the end of the Confluence parent page. Only that section changes, the page as it was is saved to `output/release-log/`, and changelog sections still "in development" are never listed.
 
@@ -423,7 +423,7 @@ All agents are launched as `ioproject-assistant:<name>`.
 | `collector-jira` | Sonnet | Epics, child tickets, changes and comments in the window, active IOSP sprint (with its sprint ids); always includes the Rubrik epic IOSP-471 and the Postgres EDB migration epic IOSP-955. Dates come from Target start / Target end; each ticket carries its created date and description | Bash (curl GET), WebFetch | Nothing |
 | `collector-confluence` | Sonnet | Project pages: title, URL, last editor, last modified, and status, timeline and risk sections | Bash (curl GET) | Nothing |
 | `collector-org` | Sonnet | Reporting lines from Ardoq (who reports to the DBA, Network, SRE Tier 2 and SRE Tier 3 managers) for the sprint charts by team. Without an Ardoq sign-in it returns nothing and the report uses the bundled snapshot `config/org-teams.json` and lists a data gap | Ardoq MCP server bundled in `.mcp.json` (each user signs in once with `/mcp`) | Nothing |
-| `collector-sharepoint` | Sonnet | **Deck mode (leadership updates):** the deck's project slides 5-9 with RAG letters, PM/TL and every text block (read-only). **Read mode:** roadmap deck "Project review" slides (RAG status, dates, PM, tech lead) and PMO folder files. **Upload mode:** finds the report folder by its path and uploads the two finished reports (main report first); also replaces the run's own spending report with the final figures | Microsoft 365: SharePoint search, folder search, read resource, upload file | 2 files in the IO Project Assistant Reports folder (never overwrites; the only replace is the run's own spending report) |
+| `collector-sharepoint` | Sonnet | **Deck mode (leadership updates):** the deck's 12 project slides (1-12) with RAG letters, PM/TL and every text block (read-only). **Read mode:** roadmap deck "Project review" slides (RAG status, dates, PM, tech lead) and PMO folder files. **Upload mode:** finds the report folder by its path and uploads the two finished reports (main report first); also replaces the run's own spending report with the final figures | Microsoft 365: SharePoint search, folder search, read resource, upload file | 2 files in the IO Project Assistant Reports folder (never overwrites; the only replace is the run's own spending report) |
 | `report-builder` | Sonnet | Renders the status report and spending report with the Python package | Bash (python), Read, Write | Local HTML files |
 | `report-email-drafter` | Sonnet | Creates the Outlook draft with SharePoint links, addressed to the default "To" list (`REPORT_EMAIL_TO`) and CC'd to the user | Microsoft 365: Outlook create draft | 1 unsent draft |
 | `report-confluence-publisher` | Sonnet | Creates `TEST: IO Project Assistant Report <date> <time> (Draft)` under PMO AI Agent Factory > IO Project Assistant | Bash (curl GET + one POST) | 1 new Confluence page |
@@ -497,7 +497,7 @@ flowchart TD
     U["User: /ioproject-assistant:run-leadership-updates"] --> PF["Pre-flight: Python, tokens, M365, daily reports, folder"]
     PF --> O["orchestrator-leadership (Opus): RUN_ID + period"]
     O --> D["leadership-collect: digest of the daily reports of the period"]
-    O --> DK["collector-sharepoint (deck mode): roadmap deck slides 5-9"]
+    O --> DK["collector-sharepoint (deck mode): roadmap deck slides 1-12"]
     D --> M["Merge into data.json: deck (as read) + proposal + reason per project"]
     DK --> M
     M --> R["leadership-report: HTML report + spending report"]

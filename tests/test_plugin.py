@@ -63,3 +63,11 @@ def test_orchestrator_launches_namespaced_agents():
     agents = {p.stem for p in PLUGIN.glob("agents/*.md")} - {"orchestrator-assistant-report"} - standalone
     for name in agents:
         assert f"`{name}`" in text, f"orchestrator never launches {name}"
+
+
+def test_status_report_reads_the_new_deck_layout():
+    # read mode must not skip the Dell slide (headed APPENDIX) or rely on RAG letters the new deck no longer has as text
+    text = (PLUGIN / "skills" / "sharepoint-roadmap" / "SKILL.md").read_text(encoding="utf-8")
+    read_mode = text.split("## Deck mode")[0]
+    assert "status is the badge" in read_mode and "Dell Servers Installation" in read_mode and "never infer a G, Y or R" in read_mode
+    assert "Skip every other part of the deck" not in read_mode

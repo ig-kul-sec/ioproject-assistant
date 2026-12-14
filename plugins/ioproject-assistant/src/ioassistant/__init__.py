@@ -1,2 +1,2 @@
 """IO Project Assistant."""
-__version__ = "1.1.22"
+__version__ = "1.1.24"

@@ -6,6 +6,19 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.24] - 2026-12-14
+
+### Fixed
+- **Leadership updates read the rebuilt IO Project Dashboards deck.** The deck (modified 2026-12-14) now has 12 slides with no title or overview slide, so `LEADERSHIP_DECK_SLIDES=5-9` covered only 5 of the projects. The default is now `1-12`, every slide (slide 10, Dell Servers Installation, is headed APPENDIX but is a normal project slide), `collector-sharepoint` identifies slides by project name instead of the small printed numbers (out of order, one repeated), and the missing overview slide is no longer expected.
+- **New deck layout details.** The Schedule / Scope / Cost ratings are colour markers that the text conversion cannot read, so they become `null` with one gap line instead of one per project. The status `COMPLETED` is recognised (shown as Completed). Timeline milestones fill the `milestones` block; scope tickets and phase go to `notes`.
+- **The daily status report reads the new deck layout too.** `sharepoint-roadmap` read mode takes the status badge as the project status (the Schedule / Scope / Cost markers are not text), reads milestones from the Timeline section, identifies slides by project name, and now also reads the Dell Servers Installation slide (headed APPENDIX, same layout) instead of skipping it. `report-generation` states the same status source.
+- **Project list matches the deck.** `config/leadership-projects.json`: "Migration EOL/EOS OSs" is now "EOL/EOS Migration" with `deck_names` for its two slides (P0/P1 and P2, one card each, sharing one digest entry), and "ISARA Network Analyzer (INA)" and "Dell Servers Installation" are added. Tests pin the current deck's slide names and keep the slide range in step between `defaults.env` and `.env.example`.
+
+## [1.1.23] - 2026-12-14
+
+### Added
+- **Network 2.0: two more e-mail thread resources.** `config/project-resources.json` now also links the Outlook threads "BGP correction after FW Port deploy" and "Port Migration matrix update for Secaucus" (latest message of each) under "Project sources" and "Key project resources". Linked only; they open in the mailbox of the user who runs the report.
+
 ## [1.1.22] - 2026-12-11
 
 ### Added

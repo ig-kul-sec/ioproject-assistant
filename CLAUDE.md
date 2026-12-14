@@ -6,12 +6,13 @@ Python project packaged as a Claude Code plugin. This repo is also its marketpla
 
 - .claude-plugin/marketplace.json - marketplace listing
 - plugins/ioproject-assistant/ - the plugin (what users install)
-  - .claude-plugin/plugin.json - manifest; bump `version` on every release
+  - .claude-plugin/plugin.json - manifest; bump `version` on every release (use `tools/bump_version.py`, it keeps the three version fields in step)
   - agents/ - subagents (launched as `ioproject-assistant:<name>`)
   - skills/ - skills (`ioproject-assistant:<name>`); `run-report` and `setup` are the user entry points
   - src/ioassistant/ - application code (standard library only)
   - config/ - pricing.json, defaults.env (non-secret settings)
 - tests/ - pytest tests (conftest.py puts the plugin's src/ on the path)
+- tools/bump_version.py - release helper: `python tools/bump_version.py X.Y.Z` bumps plugin.json, marketplace.json and `__init__.py` together and dates the CHANGELOG section (not part of the plugin)
 - docs/PLUGIN_GUIDE.md - sharing and end-user guide
 - output/ - local report runs (not part of the plugin)
 

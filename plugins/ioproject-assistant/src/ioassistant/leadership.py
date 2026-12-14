@@ -29,7 +29,7 @@ BLOCKS = [
 RAGS = (("schedule", "Schedule"), ("scope", "Scope"), ("cost", "Cost"))
 STATUSES = {
     "on track": ("On track", "ok"), "at risk": ("At risk", "risk"), "off track": ("Off track", "off"),
-    "paused": ("Paused", "pause"),
+    "paused": ("Paused", "pause"), "completed": ("Completed", "ok"),
 }
 RAG_CLASS = {"g": ("Green", "ok"), "y": ("Yellow", "risk"), "r": ("Red", "off")}
 NA = report.NA
@@ -92,7 +92,7 @@ def find_runs(output_dir: Path, start: datetime, end: datetime, dev: bool = Fals
 
 
 def _empty(alias: dict) -> dict:
-    return {"deck_name": alias["name"], "report_names": [], "found": False, "latest": {}, "status_history": [],
+    return {"deck_name": alias["name"], "deck_names": alias.get("deck_names") or [alias["name"]], "report_names": [], "found": False, "latest": {}, "status_history": [],
             "updates": [], "risks": [], "action_items": [], "jira_changes": [],
             "resources": {"epics": [], "chats": [], "sharepoint": [], "confluence": [], "jira": [], "other": []}}
 

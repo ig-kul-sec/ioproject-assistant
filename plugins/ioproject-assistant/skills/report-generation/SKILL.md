@@ -67,7 +67,7 @@ Per-project section order: 1 Project updates (the summary bullets with ticket li
 
 "What's next" is a table built from `action_items`: Due date | Action | Responsible (`owner`) | Jira ticket, earliest due date first, undated items last. Give `due` as `yyyy-mm-dd` (null when no date is known); `mm/dd` is accepted, other text is shown as written but is not sorted or flagged. An item due before the report day (the end of the analysis window) is highlighted as overdue. A Jira key in parentheses at the end of the `text`, such as "(COR-12192)", is shown as a link in the Jira ticket column instead of in the Action text.
 
-`status` drives the management summary (status pills, "Need attention" count). Set it from source evidence only: the roadmap deck's RAG rating first, else Jira (overdue or slipped dates mean At risk or Off track). Leave it empty when no source rates the project; the report then shows "Not rated". Never guess.
+`status` drives the management summary (status pills, "Need attention" count). Set it from source evidence only: the roadmap deck's status badge first (On-Track = On track, At-Risk = At risk, Off Track = Off track, Paused, COMPLETED; the deck's coloured Schedule/Scope/Cost markers are not readable), else Jira (overdue or slipped dates mean At risk or Off track). Leave it empty when no source rates the project; the report then shows "Not rated". Never guess.
 
 `project_manager` and `technical_lead` print under the project name (n/a when unknown). Take them from the roadmap deck's Project review slide, else the Confluence page, else the Jira epic's roles; never guess. `change[].name` is the ticket's subject (summary); the renderer falls back to the project's `tickets` list.
 

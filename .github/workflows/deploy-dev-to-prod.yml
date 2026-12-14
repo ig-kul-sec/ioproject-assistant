@@ -50,7 +50,7 @@ jobs:
           prod=$(git show "origin/main:$PLUGIN/.claude-plugin/plugin.json" | manifest)
           [ "$dev" = "$VERSION" ] || fail "plugin.json on DEV says $dev, not $VERSION. Bump it first."
           market=$(python3 -c "import json;print(next(p.get('version') for p in json.load(open('.claude-plugin/marketplace.json'))['plugins'] if p['name']=='ioproject-assistant'))")
-          [ "$market" = "$VERSION" ] || fail "marketplace.json on DEV lists version $market, not $VERSION. Bump the plugin entry in .claude-plugin/marketplace.json too (users update from that catalog)."
+          [ "$market" = "$VERSION" ] || fail "marketplace.json on DEV lists version $market, not $VERSION. Run 'python tools/bump_version.py $VERSION' on DEV (users update from the marketplace catalog, so it must match)."
           python3 - "$prod" "$VERSION" <<'PY' || fail "Version $VERSION is not higher than PROD ($prod). Colleagues only update when it increases."
           import sys
           cur, new = (tuple(int(p) for p in v.split(".")) for v in sys.argv[1:3])
