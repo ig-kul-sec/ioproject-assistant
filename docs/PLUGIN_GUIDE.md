@@ -173,6 +173,8 @@ Also check they have the access the report needs (see B0).
 - **Organization library (claude.ai):** download the zip from the release and upload it (admin approval applies). This step cannot be automated from GitHub.
 - **Shared folder:** replace the folder content with the zip's, then colleagues run the update command.
 
+**A stale install stops a report run.** The pre-flight of `run-report` and `run-leadership-updates`, and the first step of both orchestrators, run `version-check`. When the installed plugin is older than PROD the run stops and prints the update command; add the words "allow stale" to the request to run once on the installed version anyway. Updating never happens by itself in a running session: `/plugin marketplace update sectigo-io-tools`, then restart Claude.
+
 **One-time setup in GitHub (repository Settings)**
 1. **Actions** must be enabled. The workflow file must be on `main` before it appears in the Actions list, so merge it once by hand.
 2. If `main` is protected, allow `github-actions[bot]` to push to it (ruleset bypass), or the deploy stage fails at the push.

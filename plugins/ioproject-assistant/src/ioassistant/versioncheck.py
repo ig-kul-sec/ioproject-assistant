@@ -33,21 +33,30 @@ def fetch_latest() -> str | None:
         return None
 
 
-def compare(installed: str, latest: str | None) -> dict:
-    """status: current, outdated (installed < main), ahead (a DEV build) or unknown (main could not be read)."""
+def compare(installed: str, latest: str | None, allow_stale: bool = False) -> dict:
+    """status: current, outdated (installed < main), ahead (a DEV build) or unknown (main could not be read).
+
+    proceed: False only for an outdated install without allow_stale. The pre-flight and the orchestrators stop on it,
+    so a report is never silently built by old rules; unknown (offline) and ahead (DEV) never stop a run.
+    """
     if not latest:
-        return {"installed": installed, "latest": None, "status": "unknown", "message": "Plugin version: could not read the latest version from main"}
+        return {"installed": installed, "latest": None, "status": "unknown", "proceed": True,
+                "message": "Plugin version: could not read the latest version from main"}
     try:
         a, b = _parts(installed), _parts(latest)
     except ValueError:
-        return {"installed": installed, "latest": latest, "status": "unknown", "message": f"Plugin version: cannot compare {installed} with {latest}"}
+        return {"installed": installed, "latest": latest, "status": "unknown", "proceed": True,
+                "message": f"Plugin version: cannot compare {installed} with {latest}"}
     status = "outdated" if a < b else "ahead" if a > b else "current"
+    proceed = status != "outdated" or allow_stale
     message = {"outdated": f"Plugin version: installed {installed}, PROD has {latest}. Update: {UPDATE}",
                "ahead": f"Plugin version: installed {installed} is newer than PROD {latest} (a DEV build)",
                "current": f"Plugin version: {installed} is the latest"}[status]
-    return {"installed": installed, "latest": latest, "status": status, "message": message}
+    if status == "outdated" and not proceed:
+        message = f"STOPPED: {message}. To run on the installed version anyway, ask for it with the words 'allow stale'."
+    return {"installed": installed, "latest": latest, "status": status, "proceed": proceed, "message": message}
 
 
-def build(installed: str = __version__, latest: str | None = None) -> str:
-    """JSON result for the orchestrator; `latest` is only passed by tests."""
-    return json.dumps(compare(installed, latest if latest is not None else fetch_latest()), indent=2)
+def build(installed: str = __version__, latest: str | None = None, allow_stale: bool = False) -> str:
+    """JSON result for the pre-flight and the orchestrators; `latest` is only passed by tests."""
+    return json.dumps(compare(installed, latest if latest is not None else fetch_latest(), allow_stale), indent=2)

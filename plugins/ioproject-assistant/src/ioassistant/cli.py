@@ -34,13 +34,15 @@ def main(argv=None) -> None:
                     help="spend: total tokens of the orchestrator's Agent result, written into usage.json before rendering")
     ap.add_argument("--orchestrator-seconds", type=float, metavar="S",
                     help="spend: orchestrator duration in seconds (default: keep the recorded wall-clock)")
+    ap.add_argument("--allow-stale", action="store_true",
+                    help="version-check: let the run go on when the installed plugin is older than PROD (default: stop)")
     ap.add_argument("--orchestrator-row", default="orchestrator", metavar="NAME",
                     help='spend: usage.json row to fill with --orchestrator-tokens (a resume run uses "orchestrator (resume)")')
     args = ap.parse_args(argv)
     if args.command == "presentation":
         out = presentation.build()
     elif args.command == "version-check":
-        out = versioncheck.build()
+        out = versioncheck.build(allow_stale=args.allow_stale)
     elif args.path is None:
         ap.error("path is required for this command")
     elif args.command == "release-log":

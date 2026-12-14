@@ -15,6 +15,7 @@ This pipeline never reads Teams, Jira or Confluence itself. Its sources are the 
 If one check fails, tell the user in one sentence what is missing and that `/ioproject-assistant:setup` fixes it (for the reports: run `/ioproject-assistant:run-report` first), then stop.
 
 - Python: `python --version` prints Python 3.10 or newer.
+- Plugin version: run `PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python -m ioassistant.cli version-check` (add `--allow-stale` only when the user's request says "allow stale"). If `proceed` is `false`, the installed plugin is older than PROD: tell the user in one sentence "Plugin %s is installed but PROD has %s. Run /plugin marketplace update sectigo-io-tools, then restart Claude" (installed and latest from the result), say that adding "allow stale" to the request runs it anyway, and stop. `current`, `ahead` (a DEV build) and `unknown` (PROD could not be read) go on; for `unknown` say so in one line.
 - Tokens file: `test -s "$HOME/.ioassistant/secrets.env"` succeeds (the Confluence page needs it). Never print its contents.
 - Folder: on Windows, `pwd -W | wc -c` is under 140.
 - Microsoft 365 connector: ToolSearch `select:mcp__claude_ai_Microsoft_365__get_me` returns a tool other than `authenticate`.
@@ -23,7 +24,7 @@ If one check fails, tell the user in one sentence what is missing and that `/iop
 
 ## 2. Run the pipeline
 
-Launch the Agent tool with `subagent_type: "ioproject-assistant:orchestrator-leadership"`. Prompt: "Run the IO Projects Leadership Updates pipeline." Add the analysis period only if the user gave one: `$ARGUMENTS`. Say once that a run usually takes 10-20 minutes.
+Launch the Agent tool with `subagent_type: "ioproject-assistant:orchestrator-leadership"`. Prompt: "Run the IO Projects Leadership Updates pipeline." Add the analysis period only if the user gave one: `$ARGUMENTS`. Say once that a run usually takes 10-20 minutes. If the user's request says "allow stale", end the prompt with "Allow stale." If the orchestrator answers that it STOPPED because the installed plugin is outdated, show that message to the user and skip step 3: no run folder exists.
 
 If the request is `continue from upload <RUN_ID>` (after a manual upload), run the pre-flight and launch the orchestrator with the prompt `Continue from upload <RUN_ID>`.
 

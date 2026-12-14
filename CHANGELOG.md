@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.25] - 2026-12-14
+
+### Added
+- **A stale installed plugin stops the run, in the pre-flight.** `version-check` returns `proceed`: `false` when the installed plugin is older than PROD. `run-report` and `run-leadership-updates` check it in their pre-flight, and `orchestrator-assistant-report` and `orchestrator-leadership` check it first thing (a new step 0, "Version gate", so a direct launch of the orchestrator is covered too). A stopped run creates no folder, launches no agent and uploads and drafts nothing; the answer is the update command. Say "allow stale" in the request to run on the installed version anyway (`--allow-stale`); that run records the version gap in the report as before. A DEV build (newer than PROD), an up-to-date install and an unreadable PROD version (offline) never stop a run. Before this, the warning was only a data gap in the finished report (the 2026-12-14 report ran on 1.1.22 while PROD had 1.1.24).
+
 ## [1.1.24] - 2026-12-14
 
 ### Fixed
