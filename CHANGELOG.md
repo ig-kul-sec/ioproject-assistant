@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.26] - 2026-12-15
+
+### Added
+- **Network 2.0: duplicated meeting chats are linked.** Teams creates a new chat whenever a meeting invite is recreated or copied, so one meeting can have several chats. `config/project-resources.json` now also links the other chats of three Network 2.0 meetings already listed and both chats of a fourth: "Daily StandUp Sync" (4 more chats, last messages 2026-12-03 to 2026-12-15), "Net 2.0 Test Plan Discussion" (2 more), "[COR-13049] Syslog Access Device Logs" (1 more) and "Net2.0 - Backlog Triage" (2 chats), each labelled with the date of its last message (and "duplicate chat" where another chat of the meeting is newer), under "Project sources" and "Key project resources". Linked only; the run still reads just the chats in `TEAMS_NETWORK_CHAT_URL` to `_4`.
+
 ## [1.1.25] - 2026-12-14
 
 ### Added
