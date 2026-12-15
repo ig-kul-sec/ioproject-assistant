@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.27] - 2026-12-15
+
+### Changed
+- **The "GSR weekly Sync" meeting is never a source or a project resource.** The Teams collector (meeting transcript sweep, step 2i of `teams-standup-collection`) and the `collector-teams` agent ignore it, and the orchestrator drops any link to it when it merges the project links. It no longer appears in the resources of any project or in the data gaps.
+
 ## [1.1.26] - 2026-12-15
 
 ### Added
