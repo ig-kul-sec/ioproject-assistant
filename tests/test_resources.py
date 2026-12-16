@@ -17,24 +17,26 @@ def test_config_is_valid():
 
 def test_find_matches_whole_words_only():
     net = resources.find("Network 2.0")
-    assert _kinds(net) == ["chat"] * 13 + ["confluence", "email", "email", "email", "email", "email", "email", "epic", "planner", "sharepoint"]
+    assert _kinds(net) == ["chat"] * 13 + ["confluence", "email", "email", "email", "email", "email", "email", "email", "epic", "planner", "sharepoint"]
     assert "Man outputs for migration" in resources.of_kind(net, "email")[0]["label"]
     assert "Net 2.0 Test Plan Discussion" in resources.of_kind(net, "email")[1]["label"]
     assert "Access to Logs" in resources.of_kind(net, "email")[2]["label"] and "ALJd2OkAAA" in resources.of_kind(net, "email")[2]["url"]
     assert "SCD/MCD Port migration Matix" in resources.of_kind(net, "email")[3]["label"] and "ALJd2ORAAA" in resources.of_kind(net, "email")[3]["url"]
     assert "BGP correction after FW Port deploy" in resources.of_kind(net, "email")[4]["label"] and "ALgf%2FCaAAA" in resources.of_kind(net, "email")[4]["url"]
     assert "Port Migration matrix update for Secaucus" in resources.of_kind(net, "email")[5]["label"] and "ALJd2PDAAA" in resources.of_kind(net, "email")[5]["url"]
+    assert "MCD server ports" in resources.of_kind(net, "email")[6]["label"] and "ALgf%2FDaAAA" in resources.of_kind(net, "email")[6]["url"]
     chat_urls = " ".join(c["url"] for c in resources.of_kind(net, "chat"))  # duplicated meeting chats of the same chain are all linked
     for tid in ("MGY2ZDlkNWUt", "OWI1YmIyYzMt", "ZWFiMzczZmYt", "Y2EzNDkwOWEt", "Mzg4OGRjYWUt", "NTkxZmE5MjIt", "YjE3NGFkZTkt", "MjE5NDhkZjMt", "ZjExYTViM2Qt"):
         assert tid in chat_urls
     assert resources.of_kind(net, "epic")[0]["key"] == "IOSP-477"
     assert resources.of_kind(net, "sharepoint")[0]["url"].startswith("https://microage.sharepoint.com/")  # the MicroAge folder
     edb = resources.find("Postgres EDB migration")
-    assert _kinds(edb) == ["chat", "chat", "chat", "chat", "email", "email"] and "1c63bc6c973843eab7568f5e87e26ef8" in edb[0]["url"]
+    assert _kinds(edb) == ["chat", "chat", "chat", "chat", "email", "email", "email"] and "1c63bc6c973843eab7568f5e87e26ef8" in edb[0]["url"]
     assert edb[1]["label"] == "EDB GO or No-GO" and "MDk4YjI1Y2ItZTg5Zi00MTQ3LTlkMzItMGZmYTc2N2FmYTQ3" in edb[1]["url"]
     assert edb[2]["label"] == "EDB Server + TPA status" and "MTIyZGQ0YTctYWJmMC00NTBlLWJhNWYtNWZjZmYyMzI4NmQz" in edb[2]["url"]
     assert edb[4]["label"].startswith("Email thread: Weekly Postgres DB upgrade (v16) status") and "ALJd2NnAAA" in edb[4]["url"]
     assert edb[5]["label"].startswith("Email thread: EDB Server + TPA status") and "ALJd2MAAAA" in edb[5]["url"]
+    assert edb[6]["label"].startswith("Email thread: EDB migration: new shared rebaseline") and "ALgf%2FDTAAA" in edb[6]["url"]
     assert edb[3]["kind"] == "chat" and "OWE4MzU1NGEtN2RiNi00NGVkLThjZjQtYTRlMWI1NGVmMDU3" in edb[3]["url"]
     assert resources.find("EDB Postgres migration") == edb
     obs = resources.find("AI SRE Observability POC")  # its project chat; the roadmap deck calls it "AI POC Observability"

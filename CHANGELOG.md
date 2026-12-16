@@ -6,6 +6,12 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.28] - 2026-12-16
+
+### Added
+- **Network 2.0: the "MCD server ports" e-mail thread is a project resource.** `config/project-resources.json` now also links the Outlook thread "MCD server ports - playbook config attached; both sites now ready for render" (latest message, 2026-12-16) under "Project sources" and "Key project resources". Linked only; it opens in the mailbox of the user who runs the report.
+- **Postgres EDB migration: the "EDB migration: new shared rebaseline" e-mail thread is a project resource.** `config/project-resources.json` now also links the Outlook thread "EDB migration: new shared rebaseline" (latest message, 2026-12-15) under "Project sources" and "Key project resources". Linked only; it opens in the mailbox of the user who runs the report.
+
 ## [1.1.27] - 2026-12-15
 
 ### Changed
