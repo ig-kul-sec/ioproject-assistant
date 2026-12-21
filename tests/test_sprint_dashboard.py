@@ -151,14 +151,17 @@ def test_changes_after_start_filter(page):
     assert 'Changes after start: <span data-draw="f-changes-label">' in page and 'id="changes-ms"' in page
     assert "Include changes after the sprint started" in page
     assert "Added to the sprint" in page and "Removed from the sprint" in page
+    assert page.index("Ground tickets (no changes)") < page.index("Added to the sprint") < page.index("Removed from the sprint")
     assert "'changes'" in page[page.index("const POPS="):][:90]
     assert "@@SCOPE@@" not in page and page.count("const SCOPE=") == 1  # embedded at build time
     # default: Added ticked, Removed not
-    assert json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["changes"] == ["added"]
-    assert "p.changes===undefined?['added']" in page
-    # the scoping step: members unless added-after-start and "Added" is off; removed ones only when "Removed" is on
-    assert "(has(r.sprintNames,s)&&(incAdd||!has(r.addedIn,s)))||(incRem&&has(r.removedFrom,s)&&!has(r.sprintNames,s))" in page
-    assert "changes:v.length?v:['none']" in page  # nothing ticked is stored as a non-empty value
+    assert json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["changes"] == ["ground", "added"]
+    assert "p.changes===undefined?['ground','added']" in page
+    assert "Ground tickets (no changes)" in page and 'id="changes-clear"' in page and "dash.setParams({changes:['all']})" in page
+    # the scoping step: a member counts as added or ground, a non-member only as removed; nothing ticked means all three
+    assert "has(r.sprintNames,s)?inc(has(r.addedIn,s)?'added':'ground'):(inc('removed')&&has(r.removedFrom,s))" in page
+    assert "inc=k=>!ch.length||ch.includes(k)" in page
+    assert "changes:v.length?v:['all']" in page  # nothing ticked is stored as a non-empty value
 
 
 def test_scope_is_embedded_safely_and_may_be_missing(tmp_path):

@@ -187,6 +187,7 @@
         <button class="rs-btn" id="changes-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="changes-pop">Changes after start: <span data-draw="f-changes-label">—</span> ▾</button>
         <div class="rs-ms-pop" id="changes-pop" hidden>
           <p class="rs-ms-title">Include changes after the sprint started</p>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="changes-clear" type="button">Clear</button></div>
           <div class="rs-ms-list" role="group" aria-label="Include changes after the sprint started" data-draw="f-changes" data-source="issues"></div>
           <p class="rs-sub" data-draw="f-changes-note"></p>
         </div>
@@ -320,8 +321,10 @@ const TEAM_ORDER=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassign
 // Changes after the sprint started, from the Jira change history (scope_changes.py, embedded at build time)
 const SCOPE=@@SCOPE@@;
 const has=(list,name)=>String(list||'').indexOf('|'+name+'|')>=0;
-// the Changes filter: ['added'] is the default, ['none'] means nothing ticked (an empty list could read as unset)
-const changesSel=p=>(Array.isArray(p.changes)?p.changes:(p.changes===undefined?['added']:(p.changes?[p.changes]:[]))).filter(k=>k==='added'||k==='removed');
+// the Changes filter: ground (in the sprint at its start, unchanged), added, removed. Default: ground + added.
+// Nothing ticked (Clear) means no restriction, i.e. all three; it is stored as ['all'] because an empty list could read as unset.
+const CHANGE_KINDS=['ground','added','removed'];
+const changesSel=p=>CHANGE_KINDS.filter(k=>(Array.isArray(p.changes)?p.changes:(p.changes===undefined?['ground','added']:(p.changes?[p.changes]:[]))).indexOf(k)>=0);
 function allNames(issues){const m=new Set(Object.keys(SCOPE.sprints||{}));issues.forEach(r=>String(r.sprintNames||'').split('|').forEach(n=>{if(n)m.add(n);}));return [...m];}
 function sprintScope(p,issues){const sel=Array.isArray(p.sprint)?p.sprint:(p.sprint?[p.sprint]:[]);return sel.length?sel:allNames(issues);}
 // Say/Do % of a pivot row: Done divided by the tickets that are not Rejected (the rule of the completion tile)
@@ -388,9 +391,9 @@ dash.calc('sprintlist',{title:'Sprints loaded',description:'Each sprint in the d
   return [...m.values()].sort((a,b)=>String(b.start).localeCompare(String(a.start))||b.name.localeCompare(a.name));
 }});
 
-dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues that belong to at least one sprint picked in the Sprint filter (with none picked, every loaded sprint), leaving out those added after the sprint started unless "Added" is ticked in the Changes filter, and adding those removed after it started when "Removed" is ticked.',inputs:['issues'],fn:(issues)=>{
-  const p=dash.params(),ch=changesSel(p),incAdd=ch.includes('added'),incRem=ch.includes('removed'),S=sprintScope(p,issues);
-  return issues.filter(r=>S.some(s=>(has(r.sprintNames,s)&&(incAdd||!has(r.addedIn,s)))||(incRem&&has(r.removedFrom,s)&&!has(r.sprintNames,s))));
+dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues that belong to at least one sprint picked in the Sprint filter (with none picked, every loaded sprint), by the Changes filter: ground tickets (in the sprint at its start, unchanged), tickets added after the start, and tickets removed after the start. Nothing ticked means all three.',inputs:['issues'],fn:(issues)=>{
+  const p=dash.params(),ch=changesSel(p),inc=k=>!ch.length||ch.includes(k),S=sprintScope(p,issues);
+  return issues.filter(r=>S.some(s=>has(r.sprintNames,s)?inc(has(r.addedIn,s)?'added':'ground'):(inc('removed')&&has(r.removedFrom,s))));
 }});
 
 dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, status, sprints carried, search).',inputs:['scoped'],fn:(issues)=>{
@@ -618,10 +621,10 @@ dash.draw('f-carried-label',el=>{el.textContent=label('options','All',k=>CARRIED
 
 const changesGet=()=>changesSel(dash.params());
 dash.draw('f-changes',box=>{const g=dash.data('issues');box.replaceChildren();if(g.status!=='ok')return;
-  const S=sprintScope(dash.params(),g.data);let a=0,r=0;
-  g.data.forEach(x=>{if(S.some(s=>has(x.sprintNames,s)&&has(x.addedIn,s)))a++;if(S.some(s=>has(x.removedFrom,s)&&!has(x.sprintNames,s)))r++;});
-  checklist(box,[{k:'added',t:'Added to the sprint',n:a},{k:'removed',t:'Removed from the sprint',n:r}],changesGet,v=>dash.setParams({changes:v.length?v:['none']}));});
-dash.draw('f-changes-label',el=>{const s=changesGet(),N={added:'Added',removed:'Removed'};el.textContent=s.length?s.map(k=>N[k]).join(' + '):'None';});
+  const S=sprintScope(dash.params(),g.data);let n0=0,a=0,r=0;
+  g.data.forEach(x=>{if(S.some(s=>has(x.sprintNames,s)&&!has(x.addedIn,s)))n0++;if(S.some(s=>has(x.sprintNames,s)&&has(x.addedIn,s)))a++;if(S.some(s=>has(x.removedFrom,s)&&!has(x.sprintNames,s)))r++;});
+  checklist(box,[{k:'ground',t:'Ground tickets (no changes)',n:n0},{k:'added',t:'Added to the sprint',n:a},{k:'removed',t:'Removed from the sprint',n:r}],changesGet,v=>dash.setParams({changes:v.length?v:['all']}));});
+dash.draw('f-changes-label',el=>{const s=changesGet(),N={ground:'Ground',added:'Added',removed:'Removed'};el.textContent=(!s.length||s.length===CHANGE_KINDS.length)?'All':s.map(k=>N[k]).join(' + ');});
 dash.draw('f-changes-note',el=>{const g=SCOPE.generated;
   el.textContent=g?'Change history read from Jira on '+new Date(g).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+' (not live).':'No change history yet: run scope_changes.py and rebuild.';});
 
@@ -704,6 +707,7 @@ on('sprint-active',()=>{const g=dash.data('sprintlist');if(g.status!=='ok'||!g.d
 on('team-clear',()=>dash.setParams({team:[]}));
 on('group-clear',()=>dash.setParams({group:[]}));
 on('carried-clear',()=>dash.setParams({carried:[]}));
+on('changes-clear',()=>dash.setParams({changes:['all']}));
 on('project-clear',()=>dash.setParams({project:[]}));
 on('epic-clear',()=>dash.setParams({epic:[]}));
 on('epic-all',()=>{const s=new Set(epicSel());document.querySelectorAll('#epic-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({epic:[...s]});});

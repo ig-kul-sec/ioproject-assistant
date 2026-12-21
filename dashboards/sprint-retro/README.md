@@ -45,6 +45,7 @@ python dashboards/sprint-retro/build.py --env dev   # embeds scope.json in the p
 
 Run it before each publish you want fresh numbers for: the page shows the time the history was read, it is not live. `scope.json` is git-ignored; without it the filter shows 0 and does nothing.
 
+- **Ground tickets (no changes)**: in the sprint at its start time and still there, not counted as added. The default shows Ground and Added together, which is every issue currently in the sprint; Clear (nothing ticked) shows all three kinds.
 - **Added**: not in the sprint at its start time and joined after it (also when it left again: Jira's own "added during the sprint"). An issue created straight into the sprint has no history entry; its creation time counts.
 - **Removed**: left the sprint after its start and is not in it now. Changes after the sprint's planned end are not counted: leftovers are usually moved on by hand after the end, and sprints are often completed a day late.
 - A sprint carried over when the previous one is completed shows as added when that happened after the start (Jira counts it too). In the cross-check against Jira's Sprint Report the added sets matched for I&O 26.49 and 26.51 and differed by a few issues for 26.50.
