@@ -252,25 +252,20 @@ def test_every_source_file_is_json():
     json.loads((DASH / "config.json").read_text(encoding="utf-8"))
 
 
-def test_teams_come_live_from_ardoq_not_a_hardcoded_list(page):
-    ds = json.loads((DASH / "src" / "datasets" / "org.json").read_text(encoding="utf-8"))
-    assert ds["source"]["kind"] == "call" and ds["source"]["connector"] == "Ardoq"
-    assert ds["source"]["tool"] == "get_neighbors_data" and ds["source"]["args"]["directions"] == ["outgoing"]
-    seeds = re.search(r"const SEEDS=\[(.*?)\];\n", page).group(1)
-    ids = re.findall(r"'([0-9a-f]{24})'", seeds)
-    assert ids == ds["source"]["args"]["start_component_ids"]  # one list of managers, in both places
-    assert re.findall(r"\['([^']+)','[0-9a-f]{24}'\]", seeds) == ["Network", "DBA", "SRE Cloud", "SRE Project"]
-    assert "const TEAMS=" not in page and "TEAM_OF" not in page and "const MGR={" not in page  # no hard-coded people
-    assert "typeName==='Manager Of'" in page and "account_enabled" in page
+def test_teams_do_not_call_ardoq_live(page):
+    assert not (DASH / "src" / "datasets" / "org.json").exists()
+    assert "dash.loader('org'" not in page and "dash.data('org')" not in page and "SEEDS" not in page
+    assert "'org'" not in page and "get_neighbors_data" not in page
 
 
-def test_refresh_reloads_jira_and_ardoq_together(page):
-    assert "dash.refresh('issues');dash.refresh('org');" in page
-    assert "Refresh from Jira and Ardoq</button>" in page
-    assert 'Teams from Ardoq: <span data-draw="org-at">' in page and "dash.draw('org-at'" in page
+def test_refresh_reloads_jira_only(page):
+    assert "on('refresh',()=>{dash.refresh('issues');});" in page
+    assert "dash.refresh('org')" not in page
+    assert "Refresh from Jira</button>" in page and "Refresh from Jira and Ardoq" not in page
+    assert 'Teams from the last report run: <span data-draw="org-at">' in page and "dash.draw('org-at'" in page
 
 
-def test_without_the_ardoq_connector_the_last_pull_is_used(page):
+def test_teams_come_from_the_last_report_pull(page):
     snap = build.org_snapshot()
     roster = json.loads(build.ORG_SNAPSHOT.read_text(encoding="utf-8"))
     assert snap["asOf"] == roster["as_of"]
@@ -278,10 +273,10 @@ def test_without_the_ardoq_connector_the_last_pull_is_used(page):
     assert {r[0] for r in snap["rows"]} == {"Network", "DBA", "SRE Cloud", "SRE Project"}
     assert "@@ORGSNAP@@" not in page and "const ORG_SNAP={" in page and snap["rows"][0][2] in page
     assert "@" not in json.dumps(snap)  # names only, no emails in the page
-    assert "orgRows=(live,snap)=>" in page and "using the last pull from" in page
-    # order: live Ardoq rows, then the saved snapshot file (dataset orgsnap), then the pull embedded in the page
-    assert page.index("live&&live.length?live:") < page.index("snap&&snap.length?snap:") < page.index("ORG_SNAP.rows.map")
-    assert "inputs:['issues','org','orgsnap']" in page and "inputs:['fissues','statuslist','org','orgsnap']" in page
+    assert "orgRows=snap=>" in page
+    # order: the saved snapshot file (dataset orgsnap), then the pull embedded in the page
+    assert page.index("snap&&snap.length?snap:") < page.index("ORG_SNAP.rows.map")
+    assert "inputs:['issues','orgsnap']" in page and "inputs:['fissues','statuslist','orgsnap']" in page
 
 
 def test_the_saved_snapshot_file_is_built_from_a_live_pull_only(tmp_path):

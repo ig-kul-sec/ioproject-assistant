@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.4] - 2026-12-22
+
+### Changed
+- **Sprint Dashboard: no live Ardoq call.** The page no longer reads the Ardoq connector, so a viewer without it no longer sees "Couldn't load from Ardoq". Teams come from the last report run's Ardoq pull (the `orgsnap` dataset that step 3b of `run-report` refreshes), else the pull embedded at build time; the header reads "Teams from the last report run: <date>". The `org` dataset (`src/datasets/org.json`) is removed. **The refresh button is "Refresh from Jira"** and reloads Jira only.
+
 ## [2.0.3] - 2026-12-21
 
 ### Changed

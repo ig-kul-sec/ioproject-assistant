@@ -215,11 +215,10 @@ def meta_for(env: str) -> dict:
 def deploy_prompt(env: str) -> str:
     e = load_config()["environments"][env]
     return ("Publish dashboards/sprint-retro/dist/%s to the artifact %s (%s). Read the current versions of "
-            "files/index.html, datasets/issues, datasets/org, dash/params and dash/meta first (datasets/org may not exist "
-            "yet), then write all five with db_write_files and ifVersion where the document exists "
-            "(dist/%s/files-index.json -> files/index.html, datasets-issues.json -> datasets/issues, "
-            "datasets-org.json -> datasets/org, dash-params.json -> dash/params, dash-meta.json -> dash/meta). "
-            "The org dataset reads the Ardoq connector: tell me if its display name differs from the one stored. Then read the check and "
+            "files/index.html, datasets/issues, dash/params and dash/meta first, then write all four with db_write_files "
+            "and ifVersion (dist/%s/files-index.json -> files/index.html, datasets-issues.json -> datasets/issues, "
+            "dash-params.json -> dash/params, dash-meta.json -> dash/meta). Delete the old live datasets/org document if it "
+            "exists (the page no longer reads it) and leave datasets/orgsnap alone. Then read the check and "
             "runs documents and tell me if anything failed." % (env, e["slug"], e["url"], env))
 
 
@@ -286,7 +285,6 @@ def main(argv=None) -> int:
     (dist / "index.html").write_text(page, encoding="utf-8")
     (dist / "files-index.json").write_text(json.dumps({"text": page}), encoding="utf-8")
     shutil.copy(HERE / "src" / "datasets" / "issues.json", dist / "datasets-issues.json")
-    shutil.copy(HERE / "src" / "datasets" / "org.json", dist / "datasets-org.json")
     shutil.copy(HERE / "src" / "params.json", dist / "dash-params.json")
     (dist / "dash-meta.json").write_text(json.dumps(meta_for(args.env), indent=2) + "\n", encoding="utf-8")
     scope = load_scope()
