@@ -138,6 +138,15 @@ def test_sprints_carried_filter(page):
     assert json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["carried"] == []
 
 
+def test_pivot_tables_are_sortable(page):
+    assert "function pvSorted(" in page and "function pvToggle(" in page
+    assert "pvSorted(src,g.data).forEach" in page  # one drawing path for both tables
+    for name in ("pivot-head", "pivot-body", "tpivot-head", "tpivot-body"):
+        assert "dash.draw('%s'," % name in page  # literal names, one registration per data-draw element
+    assert "const body=rows.filter(r=>r.rowKey!=='total'),tot=rows.filter(r=>r.rowKey==='total')" in page and "body.concat(tot)" in page  # Total stays last
+    assert page.count("const natural=") == 1  # shared with the Issues table, defined once
+
+
 def test_script_is_valid_javascript(page, tmp_path):
     node = shutil.which("node")
     if not node:

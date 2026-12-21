@@ -86,6 +86,11 @@
 .rs-empty{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
 .rs-form{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);margin:var(--cds-gap-sm) 0}
 .rs-form .rs-input{flex:1 1 220px}
+.rs-pivot th[aria-sort]{cursor:pointer;user-select:none}
+.rs-pivot th[aria-sort]:hover{background:color-mix(in srgb,var(--mint) 22%,var(--ow))}
+.rs-pivot th[aria-sort]:focus-visible{outline:2px solid var(--forest);outline-offset:-2px}
+.rs-pivot th[aria-sort=ascending]::after{content:" \25B2";font-size:10px}
+.rs-pivot th[aria-sort=descending]::after{content:" \25BC";font-size:10px}
 .rs-pivot td.n,.rs-pivot th.n{text-align:right;font-variant-numeric:tabular-nums}
 .rs-pivot td.z{color:var(--color-fg-muted)}
 .rs-pivot tr.tot td{font-weight:700;border-top:2px solid color-mix(in srgb,var(--forest) 35%,var(--ow))}
@@ -300,6 +305,7 @@ const GROUPS=['In Progress','To Do','Done','Rejected'];
 const ORDER=['Backlog','Unassigned','To Do','In Progress','Documentation','QA','Done','Rejected'];
 const sidx=s=>{const i=ORDER.indexOf(s);return i<0?5.5:i;};
 const PRI={Blocker:0,High:1,Medium:2,Low:3};
+const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 const MGR={Network:'Jaime Larsen',DBA:'Prajeet Singh Kahlon','SRE Cloud':'Calvin Cochran','SRE Project':'Maarten Broekman'};
 const TEAM_ORDER=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassigned'];
 // Say/Do % of a pivot row: Done divided by the tickets that are not Rejected (the rule of the completion tile)
@@ -496,18 +502,38 @@ dash.draw('work-chart',el=>{const g=dash.data('byassignee');if(!ready(el,g))retu
     onClick:d=>dash.setParams({assignee:cur===d.assignee?'':d.assignee})});});
 
 function jlink(td,key){if(!key){td.textContent='—';return;}const a=document.createElement('a');a.textContent=key;a.href='https://sectigo.atlassian.net/browse/'+encodeURIComponent(key);a.target='_blank';a.rel='noopener';td.appendChild(a);}
+// Pivot sorting (both tables): click a header (asc, desc, back to the default order). The Total row stays last; empty values sort last.
+const PSORT={pivot:{f:'',d:1},tpivot:{f:'',d:1}};
+function pvSorted(src,rows){
+  const st=PSORT[src],f=st.f;if(!f)return rows;
+  const body=rows.filter(r=>r.rowKey!=='total'),tot=rows.filter(r=>r.rowKey==='total');
+  const num=f==='sayDo'||f==='total'||f.indexOf('s_')===0;
+  const empty=r=>num?(f==='sayDo'&&r.sayDo==null):!r[f];
+  const at=new Map(body.map((r,i)=>[r,i]));
+  body.sort((a,b)=>{const x=empty(a),y=empty(b);if(x!==y)return x?1:-1;
+    return st.d*(num?(a[f]||0)-(b[f]||0):natural(a[f]||'',b[f]||''))||at.get(a)-at.get(b);});
+  return body.concat(tot);}
+function pvToggle(src,f){const st=PSORT[src];
+  if(st.f!==f){st.f=f;st.d=1;}else if(st.d===1)st.d=-1;else{st.f='';st.d=1;}
+  const th=document.querySelector('[data-draw="'+src+'-head"]'),tb=document.querySelector('[data-draw="'+src+'-body"]');
+  if(th)pvHead(th,src,PVLEAD[src]);if(tb)pvBody(tb,src,PVCELLS[src]);
+  const h=th&&th.querySelector('th[data-field="'+f+'"]');if(h)h.focus({preventScroll:true});}
 function pvHead(th,src,lead){const g=dash.data(src),sl=dash.data('statuslist');
   const w=$(src+'-scroll');if(w&&g.status!=='loading')w.classList.remove('dash-skeleton');
   th.replaceChildren();if(g.status!=='ok'||sl.status!=='ok'||!g.data.length)return;
   const tr=document.createElement('tr');
-  const add=(t,f,cls)=>{const e=document.createElement('th');e.textContent=t;e.setAttribute('data-field',f);if(cls)e.className=cls;tr.appendChild(e);};
+  const st=PSORT[src];
+  const add=(t,f,cls)=>{const e=document.createElement('th');e.textContent=t;e.setAttribute('data-field',f);if(cls)e.className=cls;
+    e.tabIndex=0;e.title='Click to sort';e.setAttribute('aria-sort',st.f===f?(st.d===1?'ascending':'descending'):'none');
+    e.addEventListener('click',()=>pvToggle(src,f));
+    e.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pvToggle(src,f);}});tr.appendChild(e);};
   lead.forEach(l=>add(l[0],l[1]));add('Say/Do %','sayDo','n');add('Total','total','n');
   sl.data.forEach(s=>add(s.status,'s_'+s.status,'n'));th.appendChild(tr);}
 function pvBody(tb,src,lead){const g=dash.data(src),sl=dash.data('statuslist');
   tb.replaceChildren();if(g.status!=='ok'||sl.status!=='ok')return;
   const c=C();
   if(!g.data.length){const tr=document.createElement('tr');const e=document.createElement('td');e.className='rs-empty';e.textContent='No issues match the filters.';tr.appendChild(e);tb.appendChild(tr);return;}
-  g.data.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.rowKey);if(r.rowKey==='total')tr.className='tot';
+  pvSorted(src,g.data).forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.rowKey);if(r.rowKey==='total')tr.className='tot';
     const td=(t,cls)=>{const e=document.createElement('td');if(cls)e.className=cls;e.textContent=t;tr.appendChild(e);return e;};
     lead(r,td);
     td(r.sayDo==null?'—':r.sayDo+'%','n'+(r.sayDo==null?' z':''));td(String(r.total),'n tc');
@@ -516,10 +542,13 @@ function pvBody(tb,src,lead){const g=dash.data(src),sl=dash.data('statuslist');
     tb.appendChild(tr);});}
 const EPIC_LEAD=[['Story number','epicKey'],['Name','epicName']];
 const TEAM_LEAD=[['Team name','team'],['Manager name','manager']];
-dash.draw('pivot-head',th=>pvHead(th,'pivot',EPIC_LEAD));
-dash.draw('pivot-body',tb=>pvBody(tb,'pivot',(r,td)=>{const k=td('');if(r.rowKey==='total')k.textContent='';else jlink(k,r.epicKey);td(r.epicName,'sum');}));
-dash.draw('tpivot-head',th=>pvHead(th,'tpivot',TEAM_LEAD));
-dash.draw('tpivot-body',tb=>pvBody(tb,'tpivot',(r,td)=>{td(r.team);td(r.manager||(r.rowKey==='total'?'':'—'));}));
+const PVLEAD={pivot:EPIC_LEAD,tpivot:TEAM_LEAD};
+const PVCELLS={pivot:(r,td)=>{const k=td('');if(r.rowKey==='total')k.textContent='';else jlink(k,r.epicKey);td(r.epicName,'sum');},
+  tpivot:(r,td)=>{td(r.team);td(r.manager||(r.rowKey==='total'?'':'—'));}};
+dash.draw('pivot-head',th=>pvHead(th,'pivot',PVLEAD.pivot));
+dash.draw('pivot-body',tb=>pvBody(tb,'pivot',PVCELLS.pivot));
+dash.draw('tpivot-head',th=>pvHead(th,'tpivot',PVLEAD.tpivot));
+dash.draw('tpivot-body',tb=>pvBody(tb,'tpivot',PVCELLS.tpivot));
 
 // ---------- filters ----------
 function checklist(box,opts,get,set){
@@ -588,7 +617,6 @@ dash.draw('f-count',el=>{const a=dash.data('scoped'),f=dash.data('fissues');
   el.textContent=a.status==='ok'&&f.status==='ok'?'Showing '+f.data.length+' of '+a.data.length+' issues':'';});
 // Issues table sorting: click a header (asc, desc, back to the default order). Empty values always sort last.
 const ISORT={f:'',d:1};
-const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 const SORTERS={key:(a,b)=>natural(a.key,b.key),summary:(a,b)=>natural(a.summary,b.summary),
   status:(a,b)=>sidx(a.status)-sidx(b.status)||natural(a.status,b.status),
   priority:(a,b)=>(PRI[a.priority]??9)-(PRI[b.priority]??9),parent:(a,b)=>natural(a.parent,b.parent),
