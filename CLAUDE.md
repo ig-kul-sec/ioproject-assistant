@@ -13,6 +13,7 @@ Python project packaged as a Claude Code plugin. This repo is also its marketpla
   - config/ - pricing.json, defaults.env (non-secret settings)
 - tests/ - pytest tests (conftest.py puts the plugin's src/ on the path)
 - tools/bump_version.py - release helper: `python tools/bump_version.py X.Y.Z` bumps plugin.json, marketplace.json and `__init__.py` together and dates the CHANGELOG section (not part of the plugin)
+- dashboards/sprint-retro/ - source of the Sprint retro dashboard (a Claude Data artifact, not part of the plugin); `python dashboards/sprint-retro/build.py --env dev|prod` builds it (dev = branch DEV, prod = branch main), README.md there says how to deploy
 - docs/PLUGIN_GUIDE.md - sharing and end-user guide
 - output/ - local report runs (not part of the plugin)
 

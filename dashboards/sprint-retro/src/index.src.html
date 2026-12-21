@@ -1,0 +1,610 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+@@FONTS@@
+#dash-root{--dash-gutter:0}
+.rs-page{--forest:#015258;--mint:#06DFC7;--ow:#F3F2EA;--ob:#333132;--coral:#FF9479;--scout:#7FA9B4;
+  --g:color-mix(in srgb,var(--ow) 95%,var(--ob));
+  --c-done:var(--forest);--c-prog:var(--mint);--c-todo:var(--scout);--c-rej:var(--coral);
+  --color-fg:var(--ob);--color-fg-muted:color-mix(in srgb,var(--ob) 70%,var(--ow));--color-bg:var(--g);--color-panel:var(--ow);
+  --color-border-line:color-mix(in srgb,var(--ob) 16%,var(--ow));--color-ok:var(--forest);--color-warn:var(--coral);--color-bad:var(--coral);
+  --cds-text-secondary:color-mix(in srgb,var(--ob) 78%,var(--ow));--cds-surface-popover:var(--ow);--cds-border:color-mix(in srgb,var(--ob) 24%,var(--ow));
+  --cds-shadow-popover:0 8px 24px rgba(51,49,50,.16);--cds-chart-muted:var(--scout);--cds-radius:10px;
+  --font-anthropic-sans:'DM Sans',Arial,sans-serif;--font-anthropic-serif:'Urbanist','DM Sans',Arial,sans-serif;
+  background:var(--g);color:var(--ob);font-family:'DM Sans',Arial,sans-serif;line-height:1.45;padding:clamp(12px,3vw,32px);box-sizing:border-box;min-height:100vh}
+.rs{max-width:1120px;margin:0 auto;color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.rs h2{font-family:'Urbanist','DM Sans',Arial,sans-serif;font-weight:700;font-size:19px;line-height:1.25;color:var(--forest);margin:0 0 var(--cds-gap-sm)}
+.rs-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:2px 0 0}
+.rs-lead{font-size:18px;line-height:1.5;margin:var(--cds-gap-sm) 0 0}
+.rs-lead b,.rs-tp b{font-variant-numeric:tabular-nums;color:var(--forest);font-weight:700}
+.rs-hero{position:relative;overflow:hidden;border-radius:16px;background-color:var(--forest);background-image:url(@@BG@@);background-size:cover;background-position:right center;color:var(--ow);padding:32px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rs-logo{display:block;width:150px;height:auto;margin:0 0 32px}
+.rs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--cds-gap-md);flex-wrap:wrap}
+.rs-hero h1{font-family:'Urbanist','DM Sans',Arial,sans-serif;font-weight:700;font-size:clamp(28px,4.2vw,42px);line-height:1.08;letter-spacing:-.01em;margin:0;color:var(--ow)}
+.rs-hero .rs-sub{color:color-mix(in srgb,var(--ow) 85%,var(--forest));font-size:14px;margin-top:8px}
+.rs-btn{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border:1px solid color-mix(in srgb,var(--forest) 45%,var(--ow));border-radius:8px;background:transparent;color:var(--forest);cursor:pointer}
+.rs-btn:hover{background:color-mix(in srgb,var(--forest) 8%,var(--ow));border-color:var(--forest)}
+.rs-btn[aria-expanded="true"]{background:var(--forest);border-color:var(--forest);color:var(--ow)}
+.rs-btn.rs-cta{background:var(--mint);border-color:var(--mint);color:var(--forest);padding:9px 18px}
+.rs-btn.rs-cta:hover{background:color-mix(in srgb,var(--mint) 80%,var(--ow));border-color:transparent}
+.rs-btn:focus-visible,.rs-input:focus-visible,.rs-hit:focus-visible,.rs .dash-select:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+.rs-hero .rs-btn:focus-visible{outline-color:var(--ow)}
+.rs-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.rs-tile,.rs-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:12px;padding:var(--cds-pad-lg)}
+.rs-tl{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-weight:600}
+.rs-tn{font-family:'Urbanist','DM Sans',Arial,sans-serif;font-size:36px;font-weight:700;line-height:1.15;color:var(--forest);font-variant-numeric:tabular-nums;margin-top:2px}
+.rs-tn b{font-weight:700}
+.rs-ts{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:2px}
+.rs-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.rs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--cds-gap-md)}
+.rs-chart{position:relative;min-height:120px}
+.rs-lbl{font-size:12px;fill:var(--cds-text-secondary)}
+.rs-val{font-size:12px;fill:var(--cds-text-secondary);font-variant-numeric:tabular-nums;font-weight:600}
+.rs-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);color:var(--ob);font-size:12px;padding:6px 8px;border-radius:8px;white-space:pre;z-index:5}
+.rs-hit{fill:transparent;cursor:pointer}
+.rs-legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--cds-text-secondary);margin-top:var(--cds-gap-sm)}
+.rs-filters{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:center}
+.rs-ms{position:relative}
+.rs-ms-pop{position:absolute;top:calc(100% + 4px);left:0;z-index:10;width:min(400px,86vw);background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:12px;padding:10px}
+.rs-ms-actions{display:flex;gap:6px;margin:6px 0}
+.rs-ms-list{max-height:260px;overflow:auto}
+.rs-ms-opt{display:flex;gap:8px;align-items:flex-start;padding:4px 2px;font-size:var(--cds-font-size-caption);color:var(--color-fg);cursor:pointer;line-height:1.35}
+.rs-ms-opt[hidden]{display:none}
+.rs-ms-opt input{margin-top:2px;accent-color:var(--forest)}
+.rs-ms-opt span.n{color:var(--color-fg-muted);margin-left:auto;font-variant-numeric:tabular-nums;padding-left:8px}
+.rs-tabs{display:flex;gap:4px;border-bottom:1px solid var(--color-border-line)}
+.rs-tab{font:inherit;font-size:15px;font-weight:600;padding:10px 18px;border:0;border-bottom:3px solid transparent;background:none;color:var(--color-fg-muted);cursor:pointer;margin-bottom:-1px}
+.rs-tab:hover{color:var(--forest)}
+.rs-tab[aria-selected="true"]{color:var(--forest);border-bottom-color:var(--mint)}
+.rs-tab:focus-visible{outline:2px solid var(--forest);outline-offset:-2px}
+.rs-panel{display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.rs-panel[hidden]{display:none}
+.rs-bar{position:sticky;top:0;z-index:6;background:var(--g);padding:var(--cds-pad-sm) 0;border-bottom:1px solid var(--color-border-line)}
+.rs-filters label{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);font-weight:600;display:flex;gap:6px;align-items:center}
+.rs-input{font:inherit;font-size:var(--cds-font-size-body);padding:7px 10px;border:1px solid color-mix(in srgb,var(--ob) 28%,var(--ow));border-radius:8px;background:var(--ow);color:var(--ob);min-width:0}
+.rs .dash-select{font:inherit;font-size:var(--cds-font-size-body);background-color:var(--ow);color:var(--ob);border:1px solid color-mix(in srgb,var(--ob) 28%,var(--ow));border-radius:8px;appearance:none;-webkit-appearance:none;padding:7px 28px 7px 10px;background-repeat:no-repeat;background-position:right 9px center;background-size:10px 6px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23015258' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rs-scroll{overflow-x:auto;max-height:520px;overflow-y:auto}
+.rs table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption)}
+.rs th{position:sticky;top:0;background:var(--color-panel);text-align:left;font-weight:600;color:var(--forest);padding:7px 8px;border-bottom:2px solid color-mix(in srgb,var(--forest) 35%,var(--ow));white-space:nowrap}
+.rs td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.rs td.sum{min-width:220px}
+.rs td a{color:var(--forest);text-decoration-color:color-mix(in srgb,var(--forest) 40%,var(--ow))}
+.rs td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rs-retro{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--cds-gap-md);align-items:start}
+.rs-col h3{font-family:'Urbanist','DM Sans',Arial,sans-serif;font-size:16px;font-weight:700;color:var(--forest);margin:0 0 var(--cds-gap-sm);display:flex;align-items:center}
+.rs-note{background:var(--g);border:1px solid var(--color-border-line);border-radius:10px;padding:8px 10px;margin-bottom:var(--cds-gap-sm);font-size:var(--cds-font-size-body);display:flex;gap:8px;justify-content:space-between;align-items:flex-start;overflow-wrap:anywhere}
+.rs-x{font:inherit;border:0;background:none;color:var(--color-fg-muted);cursor:pointer;padding:0 2px}
+.rs-x:hover{color:var(--forest)}
+.rs-cardhead{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--cds-gap-sm);flex-wrap:wrap}
+.rs-ex{display:flex;gap:6px;flex-wrap:wrap}
+.rs-ex[hidden]{display:none}
+.rs-empty{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.rs-form{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);margin:var(--cds-gap-sm) 0}
+.rs-form .rs-input{flex:1 1 220px}
+.rs-pivot td.n,.rs-pivot th.n{text-align:right;font-variant-numeric:tabular-nums}
+.rs-pivot td.z{color:var(--color-fg-muted)}
+.rs-pivot tr.tot td{font-weight:700;border-top:2px solid color-mix(in srgb,var(--forest) 35%,var(--ow))}
+.rs-pivot td.tc{font-weight:700}
+.rs-tp{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.5}
+.rs-warn{color:var(--ob);font-size:var(--cds-font-size-caption);border-left:3px solid var(--coral);padding-left:8px}
+.rs-foot{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.rs-env{position:absolute;top:14px;right:16px;padding:3px 10px;border-radius:999px;background:var(--coral);color:var(--ob);font:700 12px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.06em}
+.rs-build{margin-top:6px;opacity:.75}
+@media print{.rs-ex{display:none}.rs-page{background:none;padding:0;min-height:0}.rs-form,.rs-btn,.rs-filters{display:none}.rs-scroll{max-height:none;overflow:visible}}
+</style>
+
+<div class="rs-page"><div class="rs">
+  <header class="rs-hero">
+    @@ENVBADGE@@<img class="rs-logo" src="@@LOGO@@" alt="Sectigo">
+    <div class="rs-head">
+      <div>
+        <h1 id="title" data-draw="title">—</h1>
+        <p class="rs-sub"><span data-draw="k-sprintStart" data-source="kpi" data-field="sprintStart" data-row="0">—</span> to <span data-draw="k-sprintEnd" data-source="kpi" data-field="sprintEnd" data-row="0">—</span> · <span data-draw="sprint-names">—</span> · live from Jira</p>
+      </div>
+      <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
+    </div>
+  </header>
+
+  <div class="rs-tabs" role="tablist" aria-label="Sections">
+    <button class="rs-tab" id="tab-btn-dash" type="button" role="tab" aria-selected="true" aria-controls="tab-dash" data-tab="dash">Dashboard</button>
+    <button class="rs-tab" id="tab-btn-retro" type="button" role="tab" aria-selected="false" aria-controls="tab-retro" data-tab="retro" tabindex="-1">Retro</button>
+  </div>
+
+  <div class="rs-bar" id="filterbar">
+    <div class="rs-filters">
+      <div class="rs-ms" id="sprint-ms">
+        <button class="rs-btn" id="sprint-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="sprint-pop">Sprint: <span data-draw="f-sprint-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="sprint-pop" hidden>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="sprint-active" type="button">Active sprint</button><button class="rs-btn" id="sprint-clear" type="button">All sprints</button></div>
+          <div class="rs-ms-list" role="group" aria-label="Sprints" data-draw="f-sprint" data-source="sprintlist"></div>
+        </div>
+      </div>
+      <label>Person <select class="dash-select" data-draw="f-assignee" aria-label="Filter by person" data-source="scoped"></select></label>
+      <div class="rs-ms" id="team-ms">
+        <button class="rs-btn" id="team-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="team-pop">Team: <span data-draw="f-team-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="team-pop" hidden>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="team-clear" type="button">Clear</button></div>
+          <div class="rs-ms-list" role="group" aria-label="Teams" data-draw="f-team" data-source="scoped"></div>
+        </div>
+      </div>
+      <div class="rs-ms" id="project-ms">
+        <button class="rs-btn" id="project-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="project-pop">Project: <span data-draw="f-project-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="project-pop" hidden>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="project-clear" type="button">Clear</button></div>
+          <div class="rs-ms-list" role="group" aria-label="Projects" data-draw="f-project" data-source="scoped"></div>
+        </div>
+      </div>
+      <div class="rs-ms" id="epic-ms">
+        <button class="rs-btn" id="epic-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="epic-pop">Epic: <span data-draw="f-epic-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="epic-pop" hidden>
+          <input class="rs-input" id="epic-search" type="search" placeholder="Search epics by key or name…" aria-label="Search epics" style="width:100%;box-sizing:border-box">
+          <div class="rs-ms-actions"><button class="rs-btn" id="epic-all" type="button">Select shown</button><button class="rs-btn" id="epic-clear" type="button">Clear</button></div>
+          <div class="rs-ms-list" role="group" aria-label="Epics" data-draw="f-epic" data-source="scoped"></div>
+        </div>
+      </div>
+      <label>Group <select class="dash-select" id="f-group" aria-label="Filter by status group">
+        <option value="">All</option><option value="In Progress">In progress</option><option value="To Do">Not started</option><option value="Done">Done</option><option value="Rejected">Rejected</option></select></label>
+      <input class="rs-input" id="f-q" type="search" placeholder="Search key or summary" aria-label="Search issues">
+      <button class="rs-btn" id="f-reset" type="button">Reset filters</button>
+      <span class="rs-sub" data-draw="f-count"></span>
+    </div>
+  </div>
+
+  <div class="rs-panel" id="tab-dash" role="tabpanel" aria-labelledby="tab-btn-dash">
+  <p class="rs-lead" id="headline">
+    <b data-draw="k-done" data-source="kpi" data-field="done" data-row="0">—</b> of
+    <b data-draw="k-scope" data-source="kpi" data-field="scope" data-row="0">—</b> in-scope issues are delivered
+    (<b data-draw="k-completion" data-source="kpi" data-field="completion" data-row="0">—</b>%), <b data-draw="timeleft">—</b>.
+    <b data-draw="k-open" data-source="kpi" data-field="open" data-row="0">—</b> remain open and
+    <b data-draw="k-rejected" data-source="kpi" data-field="rejected" data-row="0">—</b> were rejected.
+  </p>
+
+  <section class="rs-tiles" id="tiles" aria-label="Sprint totals">
+    <div class="rs-tile" id="tile-done" data-embeddable><div class="rs-tl"><span class="rs-dot" style="background:var(--c-done)"></span>Delivered</div><div class="rs-tn"><b data-draw="k-done" data-source="kpi" data-field="done" data-row="0">—</b></div><div class="rs-ts">Done or QA</div></div>
+    <div class="rs-tile" id="tile-progress" data-embeddable><div class="rs-tl"><span class="rs-dot" style="background:var(--c-prog)"></span>In progress</div><div class="rs-tn"><b data-draw="k-inprogress" data-source="kpi" data-field="inprogress" data-row="0">—</b></div><div class="rs-ts">Incl. documentation</div></div>
+    <div class="rs-tile" id="tile-todo" data-embeddable><div class="rs-tl"><span class="rs-dot" style="background:var(--c-todo)"></span>Not started</div><div class="rs-tn"><b data-draw="k-todo" data-source="kpi" data-field="todo" data-row="0">—</b></div><div class="rs-ts">Backlog, To Do, Unassigned</div></div>
+    <div class="rs-tile" id="tile-rejected" data-embeddable><div class="rs-tl"><span class="rs-dot" style="background:var(--c-rej)"></span>Rejected</div><div class="rs-tn"><b data-draw="k-rejected" data-source="kpi" data-field="rejected" data-row="0">—</b></div><div class="rs-ts"><span data-draw="k-rejectedPct" data-source="kpi" data-field="rejectedPct" data-row="0">—</span>% of all issues</div></div>
+    <div class="rs-tile" id="tile-blockers" data-embeddable><div class="rs-tl">Open blockers</div><div class="rs-tn"><b data-draw="k-blockers" data-source="kpi" data-field="blockers" data-row="0">—</b></div><div class="rs-ts">Priority Blocker, not done</div></div>
+    <div class="rs-tile" id="tile-carried" data-embeddable><div class="rs-tl">Carried over</div><div class="rs-tn"><b data-draw="k-carried" data-source="kpi" data-field="carried" data-row="0">—</b></div><div class="rs-ts">Open, in 2+ sprints</div></div>
+  </section>
+
+  <section class="rs-grid">
+    <div class="rs-card" id="status-card" data-embeddable>
+      <h2>Issues by status</h2>
+      <div class="rs-chart dash-skeleton" data-draw="status-chart" data-source="bystatus">—</div>
+    </div>
+    <div class="rs-card" id="carry-card" data-embeddable>
+      <h2>Open issues by sprints carried</h2>
+      <div class="rs-chart dash-skeleton" data-draw="carry-chart" data-source="carry">—</div>
+      <p class="rs-sub">How many sprints each open issue has been part of, this one included.</p>
+    </div>
+  </section>
+
+  <section class="rs-card" id="pivot-card" data-embeddable>
+    <h2>Tickets by epic, per status</h2>
+    <div class="rs-scroll dash-skeleton" id="pivot-scroll" style="max-height:none">
+      <table class="rs-pivot" data-source="pivot" data-row-key="rowKey">
+        <thead data-draw="pivot-head"></thead>
+        <tbody data-draw="pivot-body"></tbody>
+      </table>
+    </div>
+    <p class="rs-sub">Number of tickets per epic or parent issue. Statuses run in lifecycle order (backlog first, then in progress, done, rejected) and are shaded by group. Follows the filters at the top.</p>
+  </section>
+
+  <section class="rs-card" id="workload-card" data-embeddable>
+    <h2>Workload by person</h2>
+    <div class="rs-chart dash-skeleton" data-draw="work-chart" data-source="byassignee">—</div>
+    <div class="rs-legend" aria-hidden="true">
+      <span><span class="rs-dot" style="background:var(--c-done)"></span>Done</span>
+      <span><span class="rs-dot" style="background:var(--c-prog)"></span>In progress</span>
+      <span><span class="rs-dot" style="background:var(--c-todo)"></span>Not started</span>
+      <span><span class="rs-dot" style="background:var(--c-rej)"></span>Rejected</span>
+    </div>
+    <p class="rs-sub">Click a person to filter the table below. Sorted by open work.</p>
+  </section>
+
+  <section class="rs-card" id="issues-card">
+    <h2>Issues</h2>
+    <div class="rs-scroll dash-skeleton" id="issues-scroll">
+      <table data-source="fissues" data-row-key="key">
+        <thead><tr>
+          <th data-field="key">Key</th><th data-field="summary">Summary</th><th data-field="status">Status</th>
+          <th data-field="priority">Priority</th><th data-field="parent">Epic</th><th data-field="assignee">Assignee</th><th data-field="sprints">Sprints</th><th data-field="updated">Updated</th>
+        </tr></thead>
+        <tbody data-draw="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  </div>
+
+  <div class="rs-panel" id="tab-retro" role="tabpanel" aria-labelledby="tab-btn-retro" hidden>
+  <section class="rs-card" id="retro-card">
+    <div class="rs-cardhead"><h2>Retro board</h2>
+      <div class="rs-ex" id="ex-wrap" hidden><button class="rs-btn" id="ex-txt" type="button">Export as text</button><button class="rs-btn" id="ex-csv" type="button">Export as CSV</button></div></div>
+    <form class="rs-form" id="retro-form" autocomplete="off">
+      <select class="dash-select" id="r-col" aria-label="Column">
+        <option value="well">Went well</option><option value="improve">To improve</option><option value="action">Action item</option>
+      </select>
+      <input class="rs-input" id="r-text" type="text" maxlength="280" placeholder="Add a card…" aria-label="Card text">
+      <button class="rs-btn" type="submit">Add</button>
+    </form>
+    <p class="rs-warn" id="r-err" hidden>That wasn’t saved. Only people who can edit this dashboard can add or remove cards.</p>
+    <div class="rs-retro" data-draw="retro-board" data-source="retro">—</div>
+  </section>
+
+  <section class="rs-card" id="talk-card" data-embeddable>
+    <h2>Questions to open the discussion</h2>
+    <ol class="rs-tp">
+      <li class="rs-tp"><b data-draw="k-rejected" data-source="kpi" data-field="rejected" data-row="0">—</b> issues were rejected (<b data-draw="k-rejectedPct" data-source="kpi" data-field="rejectedPct" data-row="0">—</b>% of the selection). Was scope pulled in too eagerly, or did requirements change?</li>
+      <li class="rs-tp"><b data-draw="k-blockers" data-source="kpi" data-field="blockers" data-row="0">—</b> blocker-priority issues are still open. What is stopping them?</li>
+      <li class="rs-tp"><b data-draw="k-carried" data-source="kpi" data-field="carried" data-row="0">—</b> open issues have rolled over from earlier sprints. Should any be split, re-scoped or dropped?</li>
+      <li class="rs-tp"><b data-draw="top-name" data-source="byassignee" data-field="assignee" data-row="0">—</b> carries the most open work (<b data-draw="top-open" data-source="byassignee" data-field="open" data-row="0">—</b> issues). Is the load balanced?</li>
+      <li class="rs-tp"><b data-draw="k-unassigned" data-source="kpi" data-field="unassigned" data-row="0">—</b> open issues have no assignee. Who owns them?</li>
+    </ol>
+  </section>
+
+  </div>
+
+  <p class="rs-foot">Source: Jira, issues in the sprints listed in the Sprint filter (<code>sprint in ("I&amp;O 26.49", "I&amp;O 26.50", "I&amp;O 26.51")</code>). Statuses are current, not as they stood at the end of each sprint, and an issue that sits in several selected sprints is counted once. Story points are not filled in on these issues, so everything counts issues. QA counts as Done. Rejected issues are treated as removed scope.</p>
+  <p class="rs-foot rs-build">@@BUILD@@</p>
+</div></div>
+
+<script>
+(function(){
+const GROUPS=['In Progress','To Do','Done','Rejected'];
+const ORDER=['Backlog','Unassigned','To Do','In Progress','Documentation','QA','Done','Rejected'];
+const sidx=s=>{const i=ORDER.indexOf(s);return i<0?5.5:i;};
+const PRI={Blocker:0,High:1,Medium:2,Low:3};
+const nf=d3.format(',');
+const fmt=v=>typeof v==='number'?(Number.isInteger(v)?nf(v):d3.format('.1f')(v)):(v==null?'—':String(v));
+const fd=d3.utcFormat('%b %-d');
+const arr=p=>Array.isArray(p)?p:(p?[p]:[]);
+const $=id=>document.getElementById(id);
+function C(){return {Done:'var(--c-done)','In Progress':'var(--c-prog)','To Do':'var(--c-todo)',Rejected:'var(--c-rej)'};}
+function ready(el,g){if(g.status!=='loading')el.classList.remove('dash-skeleton');
+  if(g.status==='error'){el.textContent='This part failed to load.';return false;}
+  if(g.status!=='ok'){el.textContent='—';return false;}
+  return true;}
+
+// ---------- data ----------
+dash.loader('issues',{description:'One row per Jira issue across the loaded sprints; follows the Jira result pages and flattens status, assignee, parent and sprint fields.',fn:async ({answer,items,args,call})=>{
+  const parse=v=>{if(typeof v==='string'){try{return JSON.parse(v);}catch(e){return null;}}return v;};
+  const view=(list)=>{let iss=null,tok=null,last=null;
+    for(const x of list){let v=parse(x);if(v&&!v.issues&&v.result)v=parse(v.result);
+      if(!v||typeof v!=='object')continue;
+      if(!iss&&Array.isArray(v.issues))iss=v.issues;
+      if(!tok&&v.nextPageToken)tok=v.nextPageToken;
+      if(last===null&&typeof v.isLast==='boolean')last=v.isLast;}
+    return iss?{issues:iss,next:(last===false||(last===null&&tok))?tok:null}:null;};
+  const first=view([answer,...(items||[])]);
+  if(!first)throw new Error('The Jira answer had no issues list.');
+  const all=new Map();first.issues.forEach(i=>all.set(i.key,i));
+  let next=first.next,pages=1;
+  while(next&&pages<8){
+    const r=await call('searchJiraIssuesUsingJql',Object.assign({},args,{nextPageToken:next}),{items:true});
+    const b=view(Array.isArray(r)?r:[r]);
+    if(!b)throw new Error('A later page of the Jira answer could not be read (got '+(Array.isArray(r)?'a list of '+r.length:typeof r)+').');
+    b.issues.forEach(i=>all.set(i.key,i));
+    next=b.next;pages++;}
+  const LOADED=(String(args.jql||'').match(/"[^"]+"/g)||[]).map(s=>s.slice(1,-1));
+  const keep=n=>!LOADED.length||LOADED.indexOf(n)>=0;
+  const TEAMS={"Network": ["Jaime Larsen", "Shane Feola", "Ruben Cocheno", "Morgan Josepher", "Arnaud Tawuo", "Abin Thoonkuzhy", "Akshane Appanah"], "DBA": ["Prajeet Singh Kahlon", "Nkafu Fomenky", "Vlad Serbanescu", "Aurel Antici", "Earle Long", "Mohammed Shaik"], "SRE Cloud": ["Calvin Cochran", "Andrey Shabotov", "Deepa Madheswaran", "Ademola Lawal", "Meenasekhar N", "Akhil Kumar", "Priya Muttum", "Joseph Trottier", "Luck Peiris", "Ramana Chowdary", "Olu Senbanjo", "Alexandru Rosu", "SriChand Myla", "Raymond Raiani", "Adam Theis"], "SRE Project": ["Maarten Broekman", "Andrey Kozudaev", "Ashwadeep Vaishnav", "Edino Moniz", "Jay Patel", "Oleg Mandrychenko", "Ruslan Jabbarov"]};const TEAM_OF={};Object.keys(TEAMS).forEach(t=>TEAMS[t].forEach(n=>{TEAM_OF[n]=t;}));
+  const rows=[...all.values()].map(i=>{const f=i.fields||{};const sp=(f.customfield_10020||[]).filter(Boolean);const inl=sp.filter(s=>keep(s.name));
+    const st=f.status||{};const cat=(st.statusCategory||{}).name||'To Do';
+    return {key:i.key,project:String(i.key).split('-')[0],summary:f.summary||'',type:(f.issuetype||{}).name||'',status:st.name||'',cat:cat,
+      group:st.name==='Rejected'?'Rejected':(st.name==='QA'?'Done':cat),priority:(f.priority||{}).name||'',
+      assignee:(f.assignee||{}).displayName||'',parent:(f.parent||{}).key||'',parentSummary:((f.parent||{}).fields||{}).summary||'',
+      team:(f.assignee?(TEAM_OF[f.assignee.displayName]||'Unmapped'):'Unassigned'),created:f.created||'',updated:f.updated||'',sprints:sp.length,
+      sprintNames:'|'+inl.map(s=>s.name).join('|')+'|',
+      sprintInfo:inl.map(s=>[s.name,s.startDate||'',s.endDate||'',s.state||''].join('|')).join(';')};});
+  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','team','created','updated','sprints','sprintNames','sprintInfo'],truncated:!!next};
+}});
+
+dash.calc('sprintlist',{title:'Sprints loaded',description:'Each sprint in the data, with its dates, state and number of issues.',inputs:['issues'],fn:(issues)=>{
+  const m=new Map();
+  issues.forEach(r=>{String(r.sprintInfo||'').split(';').filter(Boolean).forEach(e=>{const p=e.split('|');
+    if(!m.has(p[0]))m.set(p[0],{name:p[0],start:p[1],end:p[2],state:p[3],n:0});m.get(p[0]).n++;});});
+  return [...m.values()].sort((a,b)=>String(b.start).localeCompare(String(a.start))||b.name.localeCompare(a.name));
+}});
+
+dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues that belong to at least one sprint picked in the Sprint filter. With none picked, every loaded sprint.',inputs:['issues'],fn:(issues)=>{
+  const p=dash.params().sprint,sel=Array.isArray(p)?p:(p?[p]:[]);
+  return sel.length?issues.filter(r=>sel.some(s=>String(r.sprintNames).indexOf('|'+s+'|')>=0)):issues;
+}});
+
+dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, group, search).',inputs:['scoped'],fn:(issues)=>{
+  const p=dash.params(),a=p.assignee||'',t=Array.isArray(p.team)?p.team:(p.team?[p.team]:[]),pj=Array.isArray(p.project)?p.project:(p.project?[p.project]:[]),ep=Array.isArray(p.epic)?p.epic:(p.epic?[p.epic]:[]),gr=p.group||'',q=(p.q||'').toLowerCase();
+  return issues.filter(r=>(!a||(a==='Unassigned'?!r.assignee:r.assignee===a))&&(!t.length||t.includes(r.team))&&(!pj.length||pj.includes(r.project))&&(!ep.length||ep.includes(r.parent||'-'))&&(!gr||r.group===gr)&&(!q||(r.key+' '+r.summary).toLowerCase().includes(q)));
+}});
+
+dash.calc('statuslist',{title:'Statuses in lifecycle order',description:'Every status used in the chosen sprints, backlog first.',inputs:['scoped'],fn:(issues)=>{
+  const m=new Map();issues.forEach(r=>{if(!m.has(r.status))m.set(r.status,{status:r.status,group:r.group});});
+  return [...m.values()].sort((a,b)=>sidx(a.status)-sidx(b.status)||a.status.localeCompare(b.status));
+}});
+
+dash.calc('kpi',{title:'Sprint totals',description:'Counts of the filtered issues by outcome, with the dates of the chosen sprints.',inputs:['fissues','scoped','sprintlist'],fn:(issues,scoped,sl)=>{
+  if(!scoped.length)return [];
+  const p=dash.params().sprint,sel=Array.isArray(p)?p:(p?[p]:[]);
+  let use=sl.filter(s=>!sel.length||sel.indexOf(s.name)>=0);if(!use.length)use=sl;
+  const st=use.map(s=>s.start).filter(Boolean).sort(),en=use.map(s=>s.end).filter(Boolean).sort();
+  const n=g=>issues.filter(r=>r.group===g).length;
+  const total=issues.length,done=issues.filter(r=>r.group==='Done').length,rejected=n('Rejected');
+  const open=issues.filter(r=>r.group==='In Progress'||r.group==='To Do').length;
+  const scope=total-rejected;
+  return [{sprintStart:st[0]||'',sprintEnd:en[en.length-1]||'',sprintCount:use.length,
+    total,scope,done,rejected,inprogress:n('In Progress'),todo:n('To Do'),open,
+    completion:scope?Math.round(done/scope*1000)/10:0,rejectedPct:total?Math.round(rejected/total*1000)/10:0,
+    blockers:issues.filter(r=>r.priority==='Blocker'&&(r.group==='In Progress'||r.group==='To Do')).length,
+    carried:issues.filter(r=>(r.group==='In Progress'||r.group==='To Do')&&r.sprints>1).length,
+    unassigned:issues.filter(r=>(r.group==='In Progress'||r.group==='To Do')&&!r.assignee).length}];
+}});
+
+dash.calc('bystatus',{title:'Issues by status',description:'Issue count per workflow status.',inputs:['fissues'],fn:(issues)=>{
+  const m=new Map();
+  issues.forEach(r=>{const k=r.status;if(!m.has(k))m.set(k,{status:k,group:r.group,n:0});m.get(k).n++;});
+  return [...m.values()].sort((a,b)=>sidx(a.status)-sidx(b.status)||a.status.localeCompare(b.status));
+}});
+
+dash.calc('byassignee',{title:'Workload by person',description:'Issues per assignee by outcome, sorted by open work.',inputs:['fissues'],fn:(issues)=>{
+  const m=new Map();
+  issues.forEach(r=>{const k=r.assignee||'Unassigned';if(!m.has(k))m.set(k,{assignee:k,done:0,inprogress:0,todo:0,rejected:0,open:0,total:0});
+    const o=m.get(k);o.total++;
+    if(r.group==='Done')o.done++;else if(r.group==='Rejected')o.rejected++;else if(r.group==='In Progress'){o.inprogress++;o.open++;}else{o.todo++;o.open++;}});
+  return [...m.values()].sort((a,b)=>b.open-a.open||b.total-a.total||a.assignee.localeCompare(b.assignee));
+}});
+
+dash.calc('carry',{title:'Open issues by sprints carried',description:'Open issues grouped by how many sprints they have been in.',inputs:['fissues'],fn:(issues)=>{
+  const open=issues.filter(r=>r.group==='In Progress'||r.group==='To Do');
+  return [1,2,3,4].map(k=>({label:k<4?k+(k===1?' sprint':' sprints'):'4+ sprints',sprints:k,n:open.filter(r=>k<4?r.sprints===k:r.sprints>=4).length}));
+}});
+
+dash.calc('pivot',{title:'Tickets by epic and status',description:'Issue counts per epic or parent issue, one column per status in lifecycle order.',inputs:['fissues','statuslist'],fn:(issues,sl)=>{
+  const blank=(o)=>{sl.forEach(s=>{o['s_'+s.status]=0;});return o;};
+  const m=new Map();
+  issues.forEach(r=>{const k=r.parent||'-';
+    if(!m.has(k))m.set(k,blank({rowKey:k,epicName:r.parent?(String(r.parentSummary||'').trim()||r.parent):'No epic / parent',epicKey:r.parent||'',total:0}));
+    const o=m.get(k);o['s_'+r.status]++;o.total++;});
+  const rows=[...m.values()].sort((a,b)=>b.total-a.total||a.epicName.localeCompare(b.epicName));
+  const tot=blank({rowKey:'total',epicName:'Total',epicKey:'',total:0});
+  issues.forEach(r=>{tot['s_'+r.status]++;tot.total++;});
+  return rows.length?rows.concat([tot]):[];
+}});
+
+// ---------- numbers ----------
+const names=new Set();
+document.querySelectorAll('[data-draw^="k-"]').forEach(e=>{const n=e.getAttribute('data-draw');if(n.indexOf('k-sprint')!==0||n==='k-sprintStart'||n==='k-sprintEnd')names.add(n);});
+names.forEach(nm=>{const field=nm.slice(2);
+  dash.draw(nm,el=>{const g=dash.data('kpi');
+    if(g.status!=='loading')el.classList.remove('dash-skeleton');
+    if(g.status!=='ok'||!g.data.length){el.textContent='—';return;}
+    const v=g.data[0][field];
+    el.textContent=(field==='sprintStart'||field==='sprintEnd')?(v?fd(new Date(v)):'—'):fmt(v);});});
+const selSprints=()=>arr(dash.params().sprint);
+function chosen(){const g=dash.data('sprintlist');if(g.status!=='ok')return [];const sel=selSprints();
+  const l=g.data.filter(s=>!sel.length||sel.indexOf(s.name)>=0);return l.length?l:g.data;}
+dash.draw('title',el=>{const l=chosen();
+  el.textContent=!l.length?'Sprint retro':(l.length===1?'Sprint '+l[0].name+' retro':l.length+' sprints retro');});
+dash.draw('sprint-names',el=>{const l=chosen();el.textContent=l.length?l.map(s=>s.name).join(', '):'—';});
+dash.draw('timeleft',el=>{const g=dash.data('kpi');
+  if(g.status!=='ok'||!g.data.length||!g.data[0].sprintEnd){el.textContent='—';return;}
+  const d=Math.ceil((Date.parse(g.data[0].sprintEnd)-Date.now())/864e5),multi=g.data[0].sprintCount>1;
+  el.textContent=d>0?d+(d===1?' day':' days')+(multi?' left in the latest sprint':' left'):(multi?'all chosen sprints have ended':'the sprint has ended');});
+dash.draw('top-name',el=>{const g=dash.data('byassignee');el.textContent=g.status==='ok'&&g.data.length?g.data[0].assignee:'—';});
+dash.draw('top-open',el=>{const g=dash.data('byassignee');el.textContent=g.status==='ok'&&g.data.length?fmt(g.data[0].open):'—';});
+
+// ---------- charts ----------
+function hbar(el,rows,o){
+  el.replaceChildren();
+  const W=Math.max(240,el.clientWidth),rh=o.rowH||26;
+  const svg=d3.select(el).append('svg').attr('role','img').attr('aria-label',o.aria).style('display','block');
+  const tmp=svg.append('g').selectAll('text').data(rows).join('text').attr('class','rs-lbl').text(o.label);
+  let lw=0;tmp.each(function(){lw=Math.max(lw,this.getComputedTextLength());});tmp.remove();
+  lw=Math.min(lw+10,W*0.5);const vw=34,xw=Math.max(40,W-lw-vw);
+  const max=d3.max(rows,d=>d3.sum(o.segs(d),s=>s.val))||1;const x=d3.scaleLinear([0,max],[0,xw]);
+  const H=rows.length*rh+4;svg.attr('width',W).attr('height',H).attr('viewBox','0 0 '+W+' '+H);
+  const tip=d3.select(el).append('div').attr('class','rs-tip').style('display','none');
+  const g=svg.selectAll('g.row').data(rows).join('g').attr('class','row').attr('transform',(d,i)=>'translate(0,'+(i*rh+2)+')');
+  g.each(function(d){const gg=d3.select(this);let acc=0;
+    if(o.selected&&o.selected(d))gg.append('rect').attr('x',0).attr('y',0).attr('width',W).attr('height',rh).attr('rx',4).style('fill','var(--color-border-line)').style('opacity',.7);
+    gg.append('text').attr('class','rs-lbl').attr('x',lw-6).attr('y',rh/2).attr('dy','0.35em').attr('text-anchor','end').text(o.label(d));
+    o.segs(d).forEach(s=>{if(!s.val)return;gg.append('rect').attr('x',lw+x(acc)).attr('y',4).attr('height',rh-8).attr('width',Math.max(2,x(s.val)-1)).attr('rx',2).style('fill',s.color);acc+=s.val;});
+    gg.append('text').attr('class','rs-val').attr('x',lw+x(acc)+6).attr('y',rh/2).attr('dy','0.35em').text(nf(acc));
+    const hit=gg.append('rect').attr('class','rs-hit').attr('x',0).attr('y',0).attr('width',W).attr('height',rh);
+    if(o.onClick)hit.attr('tabindex',0).attr('role','button').attr('aria-label',o.label(d)+': '+o.tip(d).replace(/\n/g,', ')).on('click',()=>o.onClick(d)).on('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();o.onClick(d);}});
+    hit.on('mousemove',ev=>{const p=d3.pointer(ev,el);tip.style('display','block').text(o.tip(d));
+      const tw=tip.node().offsetWidth;tip.style('left',Math.max(0,Math.min(p[0]+12,el.clientWidth-tw))+'px').style('top',(p[1]+12)+'px');})
+     .on('mouseleave',()=>tip.style('display','none'));});
+}
+dash.draw('status-chart',el=>{const g=dash.data('bystatus');if(!ready(el,g))return;
+  const c=C();hbar(el,g.data,{aria:'Issue count per status',label:d=>d.status,segs:d=>[{val:d.n,color:c[d.group]}],tip:d=>d.status+'\n'+d.n+' issues ('+d.group+')'});});
+dash.draw('carry-chart',el=>{const g=dash.data('carry');if(!ready(el,g))return;
+  hbar(el,g.data,{aria:'Open issues by number of sprints carried',label:d=>d.label,segs:d=>[{val:d.n,color:d.sprints===1?'var(--scout)':'var(--coral)'}],tip:d=>d.n+' open issues in '+d.label});});
+dash.draw('work-chart',el=>{const g=dash.data('byassignee');if(!ready(el,g))return;
+  const c=C(),cur=dash.params().assignee||'';
+  hbar(el,g.data,{aria:'Issues per person by outcome',rowH:24,label:d=>d.assignee,selected:d=>d.assignee===cur,
+    segs:d=>[{val:d.done,color:c.Done},{val:d.inprogress,color:c['In Progress']},{val:d.todo,color:c['To Do']},{val:d.rejected,color:c.Rejected}],
+    tip:d=>d.assignee+'\nDone '+d.done+' · In progress '+d.inprogress+'\nNot started '+d.todo+' · Rejected '+d.rejected,
+    onClick:d=>dash.setParams({assignee:cur===d.assignee?'':d.assignee})});});
+
+function jlink(td,key){if(!key){td.textContent='—';return;}const a=document.createElement('a');a.textContent=key;a.href='https://sectigo.atlassian.net/browse/'+encodeURIComponent(key);a.target='_blank';a.rel='noopener';td.appendChild(a);}
+dash.draw('pivot-head',th=>{const g=dash.data('pivot'),sl=dash.data('statuslist');
+  const w=$('pivot-scroll');if(w&&g.status!=='loading')w.classList.remove('dash-skeleton');
+  th.replaceChildren();if(g.status!=='ok'||sl.status!=='ok'||!g.data.length)return;
+  const tr=document.createElement('tr');
+  const add=(t,f,cls)=>{const e=document.createElement('th');e.textContent=t;e.setAttribute('data-field',f);if(cls)e.className=cls;tr.appendChild(e);};
+  add('Story number','epicKey');add('Name','epicName');
+  sl.data.forEach(s=>add(s.status,'s_'+s.status,'n'));
+  add('Total','total','n');th.appendChild(tr);});
+dash.draw('pivot-body',tb=>{const g=dash.data('pivot'),sl=dash.data('statuslist');
+  tb.replaceChildren();if(g.status!=='ok'||sl.status!=='ok')return;
+  const c=C();
+  if(!g.data.length){const tr=document.createElement('tr');const e=document.createElement('td');e.className='rs-empty';e.textContent='No issues match the filters.';tr.appendChild(e);tb.appendChild(tr);return;}
+  g.data.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.rowKey);if(r.rowKey==='total')tr.className='tot';
+    const td=(t,cls)=>{const e=document.createElement('td');if(cls)e.className=cls;e.textContent=t;tr.appendChild(e);return e;};
+    const k=td('');if(r.rowKey==='total')k.textContent='';else jlink(k,r.epicKey);td(r.epicName,'sum');
+    sl.data.forEach(s=>{const v=r['s_'+s.status]||0;const e=td(String(v),'n'+(v?'':' z'));
+      if(v&&r.rowKey!=='total')e.style.background='color-mix(in srgb, '+c[s.group]+' '+Math.min(40,12+v*6)+'%, transparent)';});
+    td(String(r.total),'n tc');tb.appendChild(tr);});
+});
+
+// ---------- filters ----------
+function checklist(box,opts,get,set){
+  const had=document.activeElement&&box.contains(document.activeElement)?document.activeElement.getAttribute('data-key'):null;
+  box.replaceChildren();const cur=new Set(get());
+  opts.forEach(o=>{const lb=document.createElement('label');lb.className='rs-ms-opt';lb.setAttribute('data-key',o.k);lb.setAttribute('data-text',(o.t||'').toLowerCase());
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=cur.has(o.k);cb.setAttribute('data-key',o.k);
+    cb.onchange=()=>{const s=new Set(get());if(cb.checked)s.add(o.k);else s.delete(o.k);set([...s]);};
+    const t=document.createElement('span');t.textContent=o.t;const n=document.createElement('span');n.className='n';n.textContent=String(o.n);
+    lb.append(cb,t,n);box.appendChild(lb);if(had===o.k)cb.focus();});}
+const countBy=(rows,f)=>{const m=new Map();rows.forEach(r=>{const k=f(r);m.set(k,(m.get(k)||0)+1);});return m;};
+const label=(n,all,one)=>s=>{return !s.length?all:(s.length===1?(one?one(s[0]):s[0]):s.length+' '+n);};
+
+dash.draw('f-sprint',box=>{const g=dash.data('sprintlist');box.replaceChildren();if(g.status!=='ok')return;
+  checklist(box,g.data.map(s=>({k:s.name,t:s.name+(s.state==='active'?' · active':''),n:s.n})),selSprints,v=>dash.setParams({sprint:v}));});
+dash.draw('f-sprint-label',el=>{const s=selSprints();el.textContent=!s.length?'All sprints':(s.length===1?s[0]:s.length+' sprints');});
+
+dash.draw('f-assignee',sel=>{const g=dash.data('scoped');
+  const m=g.status==='ok'?countBy(g.data,r=>r.assignee||'Unassigned'):new Map();
+  sel.replaceChildren(new Option('Everyone',''),...[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>new Option(k+' ('+n+')',k)));
+  sel.value=dash.params().assignee||'';
+  sel.onchange=()=>dash.setParams({assignee:sel.value});});
+
+const teamSel=()=>arr(dash.params().team);
+dash.draw('f-team',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
+  const mgr={Network:'Jaime Larsen',DBA:'Prajeet Singh Kahlon','SRE Cloud':'Calvin Cochran','SRE Project':'Maarten Broekman'};
+  const order=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassigned'];
+  const m=countBy(g.data,r=>r.team);
+  checklist(box,order.filter(k=>m.has(k)).map(k=>({k,t:k+(mgr[k]?' · '+mgr[k]:''),n:m.get(k)})),teamSel,v=>dash.setParams({team:v}));});
+dash.draw('f-team-label',el=>{el.textContent=label('teams','All teams')(teamSel());});
+
+const projSel=()=>arr(dash.params().project);
+dash.draw('f-project',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
+  const m=countBy(g.data,r=>r.project);
+  checklist(box,[...m].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([k,n])=>({k,t:k,n})),projSel,v=>dash.setParams({project:v}));});
+dash.draw('f-project-label',el=>{el.textContent=label('projects','All projects')(projSel());});
+
+const epicSel=()=>arr(dash.params().epic);
+function epicSearch(){const q=(($('epic-search')||{}).value||'').toLowerCase();
+  document.querySelectorAll('#epic-pop .rs-ms-opt').forEach(o=>{o.hidden=!!q&&!(o.getAttribute('data-text')||'').includes(q);});}
+dash.draw('f-epic',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
+  const m=new Map();let none=0;
+  g.data.forEach(r=>{if(!r.parent){none++;return;}const e=m.get(r.parent)||{n:0,t:String(r.parentSummary||'').trim()};e.n++;m.set(r.parent,e);});
+  const list=[...m].sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0])).map(([k,e])=>({k,t:k+' · '+e.t,n:e.n}));
+  if(none)list.push({k:'-',t:'No epic / parent',n:none});
+  checklist(box,list,epicSel,v=>dash.setParams({epic:v}));
+  epicSearch();});
+dash.draw('f-epic-label',el=>{el.textContent=label('epics','All epics',k=>k==='-'?'No epic':k)(epicSel());});
+
+dash.draw('f-count',el=>{const a=dash.data('scoped'),f=dash.data('fissues');
+  const p=dash.params();
+  const fg=$('f-group');if(fg)fg.value=p.group||'';
+  const fq=$('f-q');if(fq&&document.activeElement!==fq)fq.value=p.q||'';
+  el.textContent=a.status==='ok'&&f.status==='ok'?'Showing '+f.data.length+' of '+a.data.length+' issues':'';});
+dash.draw('rows',tb=>{const g=dash.data('fissues');
+  const wrap=$('issues-scroll');
+  if(wrap&&g.status!=='loading')wrap.classList.remove('dash-skeleton');
+  tb.replaceChildren();
+  if(g.status!=='ok')return;
+  const rows=g.data.slice().sort((x,y)=>GROUPS.indexOf(x.group)-GROUPS.indexOf(y.group)||(PRI[x.priority]??9)-(PRI[y.priority]??9)||x.key.localeCompare(y.key,undefined,{numeric:true}));
+  const c=C();
+  rows.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.key);
+    const td=(t,cls)=>{const e=document.createElement('td');if(cls)e.className=cls;e.textContent=t;tr.appendChild(e);return e;};
+    jlink(td(''),r.key);
+    td(r.summary,'sum');
+    const s=td('');const dot=document.createElement('span');dot.className='rs-dot';dot.style.background=c[r.group];s.appendChild(dot);s.appendChild(document.createTextNode(r.status));
+    td(r.priority);jlink(td(''),r.parent);td(r.assignee||'—');td(String(r.sprints),'num');td(r.updated?fd(new Date(r.updated)):'—','num');
+    tb.appendChild(tr);});
+  if(!rows.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=8;e.className='rs-empty';e.textContent='No issues match these filters.';tr.appendChild(e);tb.appendChild(tr);}
+});
+const fg=$('f-group');if(fg)fg.addEventListener('change',()=>dash.setParams({group:fg.value}));
+const fq=$('f-q');if(fq)fq.addEventListener('input',()=>dash.setParams({q:fq.value}));
+
+// popovers: one open at a time, closed by an outside click or Escape
+const POPS=['sprint','team','project','epic'];
+function setPop(id,open){const b=$(id+'-btn'),p=$(id+'-pop');if(!b||!p)return;p.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');
+  if(open){POPS.forEach(o=>{if(o!==id)setPop(o,false);});if(id==='epic'){const s=$('epic-search');if(s)s.focus();}}}
+POPS.forEach(id=>{const b=$(id+'-btn'),p=$(id+'-pop');if(b&&p)b.addEventListener('click',()=>setPop(id,p.hidden));});
+document.addEventListener('click',ev=>{POPS.forEach(id=>{const ms=$(id+'-ms'),p=$(id+'-pop');if(ms&&p&&!p.hidden&&!ms.contains(ev.target))setPop(id,false);});});
+document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;POPS.forEach(id=>{const p=$(id+'-pop');if(p&&!p.hidden){setPop(id,false);const b=$(id+'-btn');if(b)b.focus();}});});
+const on=(id,fn)=>{const e=$(id);if(e)e.addEventListener('click',fn);};
+on('sprint-clear',()=>dash.setParams({sprint:[]}));
+on('sprint-active',()=>{const g=dash.data('sprintlist');if(g.status!=='ok'||!g.data.length)return;
+  const a=g.data.filter(s=>s.state==='active').map(s=>s.name);dash.setParams({sprint:a.length?a:[g.data[0].name]});});
+on('team-clear',()=>dash.setParams({team:[]}));
+on('project-clear',()=>dash.setParams({project:[]}));
+on('epic-clear',()=>dash.setParams({epic:[]}));
+on('epic-all',()=>{const s=new Set(epicSel());document.querySelectorAll('#epic-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({epic:[...s]});});
+const es=$('epic-search');if(es)es.addEventListener('input',epicSearch);
+on('f-reset',()=>dash.resetParams());
+on('refresh',()=>{dash.refresh('issues');});
+
+// ---------- retro board ----------
+const COLS=[['well','Went well','var(--c-done)'],['improve','To improve','var(--c-rej)'],['action','Action items','var(--c-prog)']];
+dash.draw('retro-board',el=>{const g=dash.data('retro');
+  if(g.status==='loading'){el.textContent='—';return;}
+  if(g.status==='error'){el.textContent='The board failed to load.';return;}
+  if(g.status!=='ok'){el.textContent='—';return;}
+  el.replaceChildren();
+  const rows=g.data.slice().sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
+  COLS.forEach(([k,title,color])=>{
+    const col=d3.select(el).append('div').attr('class','rs-col');
+    const h=col.append('h3');h.append('span').attr('class','rs-dot').style('background',color);h.append('span').text(title);
+    const mine=rows.filter(r=>r.col===k);
+    if(!mine.length)col.append('div').attr('class','rs-empty').text('No cards yet.');
+    mine.forEach(r=>{const n=col.append('div').attr('class','rs-note');
+      n.append('span').text(r.text||'');
+      n.append('button').attr('class','rs-x').attr('type','button').attr('aria-label','Remove card').text('×').on('click',()=>{
+        claude.use('db').then(db=>db.doc('data/team/retro/'+r.id).delete()).then(()=>showErr(false),()=>showErr(true));});});});
+});
+function showErr(b){document.querySelectorAll('#r-err').forEach(p=>{p.hidden=!b;});}
+const form=$('retro-form');
+if(form)form.addEventListener('submit',ev=>{ev.preventDefault();
+  const t=$('r-text'),c=$('r-col');
+  const text=(t.value||'').trim();if(!text)return;
+  claude.use('db').then(db=>db.collection('data/team/retro').add({col:c.value,text:text,at:new Date().toISOString()}))
+    .then(()=>{t.value='';showErr(false);},()=>showErr(true));});
+// ---------- tabs ----------
+const TABS=['dash','retro'];
+function showTab(name,focus){if(TABS.indexOf(name)<0)name='dash';
+  TABS.forEach(t=>{const b=$('tab-btn-'+t),p=$('tab-'+t);
+    if(b){b.setAttribute('aria-selected',t===name?'true':'false');b.tabIndex=t===name?0:-1;}
+    if(p)p.hidden=t!==name;});
+  if(focus){const b=$('tab-btn-'+name);if(b)b.focus();}
+  try{dash.setLink(name);}catch(e){}}
+document.querySelectorAll('.rs-tab').forEach(b=>{
+  b.addEventListener('click',()=>showTab(b.getAttribute('data-tab')));
+  b.addEventListener('keydown',ev=>{const i=TABS.indexOf(b.getAttribute('data-tab'));
+    if(ev.key==='ArrowRight'){ev.preventDefault();showTab(TABS[(i+1)%TABS.length],true);}
+    if(ev.key==='ArrowLeft'){ev.preventDefault();showTab(TABS[(i+TABS.length-1)%TABS.length],true);}});});
+if(location.hash==='#retro'||location.hash==='#tab-retro')showTab('retro');
+let tabBefore=null;
+window.addEventListener('beforeprint',()=>{tabBefore=TABS.find(t=>{const p=$('tab-'+t);return p&&!p.hidden;})||'dash';
+  TABS.forEach(t=>{const p=$('tab-'+t);if(p)p.hidden=false;});});
+window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBefore=null;});
+
+// ---------- export ----------
+(function(){
+  const wrap=$('ex-wrap');if(!wrap)return;
+  const NAMES={well:'Went well',improve:'To improve',action:'Action items'};
+  const cards=()=>{const g=dash.data('retro');return g.status==='ok'?g.data.slice().sort((a,b)=>String(a.at||'').localeCompare(String(b.at||''))):[];};
+  const day=()=>new Date().toISOString().slice(0,10);
+  const slug=()=>(($('title')||{}).textContent||'retro').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'retro';
+  const cell=v=>{let t=String(v==null?'':v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+  function body(kind){
+    const rows=cards();
+    if(kind==='csv')return ['column,text,added'].concat(rows.map(r=>[cell(NAMES[r.col]||r.col),cell(r.text),cell(r.at)].join(','))).join('\r\n')+'\r\n';
+    const head=(($('title')||{}).textContent||'Retro')+' ('+day()+')';
+    let out=head+'\n'+'='.repeat(head.length)+'\n';
+    Object.keys(NAMES).forEach(k=>{const m=rows.filter(r=>r.col===k);out+='\n'+NAMES[k]+' ('+m.length+')\n';
+      if(!m.length)out+='- none\n';m.forEach(r=>{out+='- '+String(r.text||'').replace(/\s*\n\s*/g,' ')+'\n';});});
+    return out;}
+  claude.use('downloads').then(dl=>{if(!dl)return;wrap.hidden=false;
+    const go=(kind,ext,mime)=>()=>{if(!cards().length){showErr(false);return;}
+      Promise.resolve(dl.save({filename:slug()+'-retro-'+day()+'.'+ext,data:body(kind),mimeType:mime})).catch(()=>{});};
+    $('ex-txt').addEventListener('click',go('txt','txt','text/plain'));
+    $('ex-csv').addEventListener('click',go('csv','csv','text/csv'));
+  },()=>{});
+})();
+})();
+</script>

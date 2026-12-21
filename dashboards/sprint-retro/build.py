@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Build the Sprint retro dashboard from its source.
+
+    python dashboards/sprint-retro/build.py --env dev      # builds dist/dev/  (git branch DEV)
+    python dashboards/sprint-retro/build.py --env prod     # builds dist/prod/ (git branch main)
+    python dashboards/sprint-retro/build.py --env dev --check   # build and verify only
+
+Two environments, one artifact each, one git branch each (see config.json):
+
+    prod  <->  branch main  <->  the live dashboard
+    dev   <->  branch DEV   <->  the test dashboard, with a DEV badge
+
+The build refuses to run when the checked-out branch is not the environment's branch, so a
+dev build cannot be published as prod by accident. ``--no-branch-check`` skips that guard.
+
+The dashboard is a Claude "Data" artifact. Its page lives in the artifact's database as
+the document ``files/index.html`` (``{"text": "<html>"}``), so the page is built here
+into one self-contained document and then written there (see README.md).
+
+Needs ``fonttools`` and ``brotli`` (see requirements.txt). The brand fonts and logos come
+from the plugin's own brand folder, so there is one copy of them in the repo.
+"""
+import argparse
+import base64
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+BRAND = REPO / "plugins" / "ioproject-assistant" / "src" / "ioassistant" / "brand"
+MAX_DOC_BYTES = 250_000  # a database document holds at most 256 KiB
+GLYPHS = ("U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,"
+          "U+2022,U+2026,U+00B7,U+25BE,U+00D7")
+
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+def subset_font(ttf: Path, limits: dict) -> bytes:
+    """Variable TTF -> small Latin woff2, with the axes cut to the range the page uses."""
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+    from fontTools.varLib import instancer
+    import io
+    font = instancer.instantiateVariableFont(TTFont(str(ttf)), limits)
+    tmp = io.BytesIO()
+    font.save(tmp)
+    tmp.seek(0)
+    opts = subset.Options()
+    opts.flavor = "woff2"
+    opts.layout_features = ["kern", "liga", "tnum", "lnum", "calt"]
+    opts.notdef_outline = True
+    ft = subset.load_font(tmp, opts)
+    sub = subset.Subsetter(opts)
+    sub.populate(unicodes=subset.parse_unicodes(GLYPHS))
+    sub.subset(ft)
+    out = io.BytesIO()
+    subset.save_font(ft, out, opts)
+    return out.getvalue()
+
+
+def fonts_css() -> str:
+    urb = subset_font(BRAND / "Urbanist-VariableFont_wght.ttf", {"wght": (600, 800)})
+    dm = subset_font(BRAND / "DMSans-VariableFont_opsz,wght.ttf", {"wght": (400, 700), "opsz": 14})
+    face = ("@font-face{{font-family:'{name}';src:url(data:font/woff2;base64,{data}) format('woff2');"
+            "font-weight:{w};font-style:normal;font-display:swap}}")
+    return face.format(name="Urbanist", data=_b64(urb), w="600 800") + "\n" + \
+        face.format(name="DM Sans", data=_b64(dm), w="400 700")
+
+
+def load_config() -> dict:
+    return json.loads((HERE / "config.json").read_text(encoding="utf-8"))
+
+
+def git(*args) -> str:
+    """Output of a git command in the repo, or '' when git or the repo is not there."""
+    try:
+        r = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def current_branch() -> str:
+    return git("rev-parse", "--abbrev-ref", "HEAD")
+
+
+def check_branch(env: str, cfg: dict, branch: str = None) -> str:
+    """Return an error message when the checked-out branch is not the one this environment follows."""
+    want = cfg["environments"][env]["branch"]
+    branch = current_branch() if branch is None else branch
+    if branch != want:
+        return ("environment '%s' is built from branch '%s' but the checked-out branch is '%s'. "
+                "Switch branch, or pass --no-branch-check." % (env, want, branch or "(unknown)"))
+    return ""
+
+
+def build_stamp(env: str, branch: str, sha: str) -> str:
+    return "Build: %s · branch %s · %s" % (env, branch, sha or "no git sha")
+
+
+def build_page(env: str = "prod", branch: str = None, sha: str = None) -> str:
+    cfg = load_config()
+    e = cfg["environments"][env]
+    branch = e["branch"] if branch is None else branch
+    sha = git("rev-parse", "--short", "HEAD") if sha is None else sha
+    page = (HERE / "src" / "index.src.html").read_text(encoding="utf-8")
+    logo = "data:image/png;base64," + _b64((BRAND / "sectigo-logo-light.png").read_bytes())
+    badge = '<span class="rs-env">%s</span>' % e["badge"] if e.get("badge") else ""
+    page = (page.replace("@@FONTS@@", fonts_css())
+                .replace("@@LOGO@@", logo)
+                .replace("@@BG@@", e["heroBlob"])
+                .replace("@@ENVBADGE@@", badge)
+                .replace("@@BUILD@@", build_stamp(env, branch, sha)))
+    return page
+
+
+def meta_for(env: str) -> dict:
+    meta = json.loads((HERE / "src" / "meta.json").read_text(encoding="utf-8"))
+    meta["title"] = load_config()["environments"][env]["title"]
+    return meta
+
+
+def deploy_prompt(env: str) -> str:
+    e = load_config()["environments"][env]
+    return ("Publish dashboards/sprint-retro/dist/%s to the artifact %s (%s). Read the current versions of "
+            "files/index.html, datasets/issues, dash/params and dash/meta first, then write all four with "
+            "db_write_files and ifVersion (dist/%s/files-index.json -> files/index.html, datasets-issues.json -> "
+            "datasets/issues, dash-params.json -> dash/params, dash-meta.json -> dash/meta). Then read the check and "
+            "runs documents and tell me if anything failed." % (env, e["slug"], e["url"], env))
+
+
+def verify(page: str) -> list:
+    """Return a list of problems; empty means the page is fine to publish."""
+    bad = []
+    if "@@" in page:
+        bad.append("an @@placeholder@@ was left in the page")
+    size = len(json.dumps({"text": page}).encode("utf-8"))
+    if size > MAX_DOC_BYTES:
+        bad.append("the page document is %d bytes, over the %d limit" % (size, MAX_DOC_BYTES))
+    css = re.sub(r"data:[^)\"']+", "", page)
+    for m in re.finditer(r"#(?:fff(?:fff)?|000(?:000)?)\b", css, re.I):
+        bad.append("pure white or black in the page: " + m.group(0))
+    for m in re.finditer(r"<script>(.*?)</script>", page, re.S):
+        if "innerHTML" in m.group(1):
+            bad.append("innerHTML in the script (data must go in with textContent)")
+    return bad
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    cfg = load_config()
+    ap.add_argument("--env", choices=sorted(cfg["environments"]), required=True,
+                    help="prod = branch main, dev = branch DEV")
+    ap.add_argument("--check", action="store_true", help="build and verify, write nothing")
+    ap.add_argument("--no-branch-check", action="store_true", help="build even if the git branch does not match")
+    args = ap.parse_args(argv)
+    branch = current_branch()
+    if not args.no_branch_check:
+        err = check_branch(args.env, cfg, branch)
+        if err:
+            print("STOP:", err, file=sys.stderr)
+            return 2
+    page = build_page(args.env, branch=branch or cfg["environments"][args.env]["branch"])
+    problems = verify(page)
+    for p in problems:
+        print("PROBLEM:", p, file=sys.stderr)
+    if problems:
+        return 1
+    size = len(json.dumps({"text": page}).encode("utf-8"))
+    if args.check:
+        print("ok: page document is %d bytes" % size)
+        return 0
+    dist = HERE / "dist" / args.env
+    dist.mkdir(parents=True, exist_ok=True)
+    (dist / "index.html").write_text(page, encoding="utf-8")
+    (dist / "files-index.json").write_text(json.dumps({"text": page}), encoding="utf-8")
+    shutil.copy(HERE / "src" / "datasets" / "issues.json", dist / "datasets-issues.json")
+    shutil.copy(HERE / "src" / "params.json", dist / "dash-params.json")
+    (dist / "dash-meta.json").write_text(json.dumps(meta_for(args.env), indent=2) + "\n", encoding="utf-8")
+    print("built dist/%s/ (page document %d bytes)" % (args.env, size))
+    print("\nNext, ask Claude (a session with the claude.ai artifact tools):\n\n  " + deploy_prompt(args.env))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

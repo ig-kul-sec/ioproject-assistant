@@ -1,0 +1,77 @@
+# Sprint retro dashboard
+
+Live dashboard for the sprint retro: Jira issues for the loaded sprints (I&O 26.49 to 26.51), a multi-select Sprint filter, filters for person, team, project, epic, group and search, an epic-by-status pivot, workload per person and a retro board with text and CSV export. Styled to the Sectigo brand 2026.
+
+It is a Claude **Data** artifact, not part of the plugin: the plugin users install does not contain it.
+
+- Source of truth: this folder. The artifact's database is the deployed copy.
+
+## Environments: one artifact per branch
+
+| Environment | Git branch | Artifact | Look |
+|---|---|---|---|
+| `prod` | `main` | https://claude.ai/artifact/P2hUi4WiYpLAxUCBazTBm6 | the dashboard the team uses |
+| `dev` | `DEV` | https://claude.ai/artifact/FfVTa44y4UWMdhzZpAZQnQ | title ends in "(DEV)", coral DEV badge in the header |
+
+Both pages carry a footer stamp: environment, branch and short commit. Work on `DEV`, check the change on the dev artifact, then release `DEV` to `main` (the existing deploy workflow) and publish `prod` from `main`.
+
+What "connected" means: a git branch cannot write into an artifact by itself, because the artifact's database is only writable through Claude's artifact tools. So the link is by configuration (`config.json` maps each environment to a branch and an artifact) and by a guard: `build.py --env dev` stops unless the checked-out branch is `DEV`, and `--env prod` unless it is `main`. A deploy is then one request to Claude (see Deploy). Nothing updates an artifact on push.
+
+## Layout
+
+| Path | What it is | Artifact document |
+|---|---|---|
+| `src/index.src.html` | The page: styles, markup and one script. Holds `@@FONTS@@`, `@@LOGO@@`, `@@BG@@`, `@@ENVBADGE@@` and `@@BUILD@@` placeholders | `files/index.html` |
+| `src/datasets/issues.json` | The Jira call (JQL, fields) | `datasets/issues` |
+| `src/params.json` | Filter defaults (sprint default is I&O 26.51) | `dash/params` |
+| `src/meta.json` | Title and language | `dash/meta` |
+| `assets/sectigo-hero-pattern.png` | Brand background of the header, uploaded to the artifact | `/_blob/...` (id in `config.json`) |
+| `config.json` | Per environment: branch, artifact slug, link, hero image blob, title, badge; plus Jira site | not deployed |
+| `build.py` | Builds `dist/` (embeds the subset brand fonts and the logo) | |
+| `dist/<env>/` | Build output, not committed | |
+
+The retro cards are saved rows in the artifact (`data/team/retro`), not in this repo.
+
+## Everyday changes
+
+Most changes are one of these:
+
+- **Add a sprint to the filter:** add its name to the `sprint in (...)` list in `src/datasets/issues.json`. The page reads the sprint names from the JQL, so nothing else changes. Keep `maxResults` at 100; the page follows the Jira result pages (up to 8 pages).
+- **Change the default sprint:** edit `sprint` in `src/params.json`.
+- **Move a person to another team:** edit the `TEAMS` map in the `issues` loader in `src/index.src.html`. The four managers are listed in the Team filter script (`mgr`).
+- **Change colours or fonts:** the brand variables are at the top of the style block (`.rs-page{--forest:...}`). Use only the palette in the Sectigo brand 2026 skill and no pure white or black; `build.py` fails on `#fff` and `#000`.
+
+## Build and test
+
+```bash
+pip install -r requirements.txt            # needs fonttools and brotli
+git switch DEV
+python dashboards/sprint-retro/build.py --env dev     # writes dist/dev/ (refuses on any other branch)
+git switch main
+python dashboards/sprint-retro/build.py --env prod    # writes dist/prod/ (refuses on any other branch)
+python -m pytest tests/test_sprint_dashboard.py
+```
+
+The page must stay under 250,000 bytes as a database document (the limit is 256 KiB). Fonts are cut to Latin and to the weights the page uses to stay under it; do not embed the full TTFs.
+
+## Deploy
+
+The artifacts are edited with the claude.ai artifact tools, so a deploy is a request to Claude in a session that has them (a Claude chat or Claude Code with the claude.ai connectors). `build.py` prints this request with the right slug when it finishes:
+
+> Publish `dashboards/sprint-retro/dist/<env>` to the artifact `<slug>`. Read the current versions of `files/index.html`, `datasets/issues`, `dash/params` and `dash/meta` first and write all four with `db_write_files` and `ifVersion`. Then read the `check` and `runs` documents and tell me if anything failed.
+
+Mapping: `dist/<env>/files-index.json` to `files/index.html`, `datasets-issues.json` to `datasets/issues`, `dash-params.json` to `dash/params`, `dash-meta.json` to `dash/meta`. Use `set` for each. Wait about 15 seconds after the write, then `data/users/<your id>/check` should say `passed` and `data/users/<your id>/runs` should not exist.
+
+Publish `dev` only from a `DEV` build and `prod` only from a `main` build. The dev artifact has its own retro board (`data/team/retro`), so retro cards written there do not reach prod.
+
+If `assets/sectigo-hero-pattern.png` changes, upload it to each artifact (`upload_asset`) and put each new `/_blob/<id>` in that environment's `heroBlob` in `config.json`, then rebuild. Blob ids are per artifact.
+
+Before you overwrite the live page, read its version: if someone edited the artifact directly, `ifVersion` fails and nothing is written. Copy their change into `src/` first.
+
+## Rules that keep the page working
+
+- The page is a Data artifact with one script writer: scripts change the page only inside `data-draw` elements (plus `hidden`, class, style, value and aria attributes). Numbers carry `data-source` and `data-field`.
+- Data goes into the page with `textContent`, never `innerHTML`.
+- Statuses are the current ones, not as of the end of each sprint. QA counts as Done; Rejected is removed scope.
+- The Jira connector runs with each viewer's own access.
+- Atlassian's `/v1/mcp` endpoint is deprecated (removal 2027-03-01). If the source stops loading, re-add the Atlassian connector or recreate it at `https://mcp.atlassian.com/v2/mcp`.

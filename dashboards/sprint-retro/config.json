@@ -1,0 +1,22 @@
+{
+  "jiraSite": "https://sectigo.atlassian.net",
+  "cloudId": "a003ac56-9e97-4379-84ef-d26bdd95fdfc",
+  "environments": {
+    "prod": {
+      "branch": "main",
+      "slug": "b265bd54-a734-4590-98a1-3083363936a5",
+      "url": "https://claude.ai/artifact/P2hUi4WiYpLAxUCBazTBm6",
+      "heroBlob": "/_blob/794109497967dd515e0543b48068a497",
+      "title": "Sprint I&O 26.51 retro dashboard",
+      "badge": ""
+    },
+    "dev": {
+      "branch": "DEV",
+      "slug": "76bfbe0f-c1ae-4bdb-9681-c22d0de0e1f5",
+      "url": "https://claude.ai/artifact/FfVTa44y4UWMdhzZpAZQnQ",
+      "heroBlob": "/_blob/6349d983bdecaff216ab20c9d247e06d",
+      "title": "Sprint I&O 26.51 retro dashboard (DEV)",
+      "badge": "DEV"
+    }
+  }
+}

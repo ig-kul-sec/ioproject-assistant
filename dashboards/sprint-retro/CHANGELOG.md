@@ -1,0 +1,19 @@
+# Changelog
+
+Dashboard changes only; the plugin has its own `CHANGELOG.md` at the repo root.
+
+## [Unreleased]
+### Added
+- Two environments: `prod` (branch `main`, the live artifact) and `dev` (branch `DEV`, a second artifact with a DEV badge and a "(DEV)" title). `build.py --env prod|dev` writes `dist/<env>/` and stops when the checked-out branch does not match.
+- Footer build stamp: environment, branch, short commit.
+### Changed
+- `config.json` now holds an `environments` map. `dist/` is split per environment.
+
+## 2026-12-18
+### Added
+- Multi-select Sprint filter over I&O 26.49 to 26.51 (default I&O 26.51); every number, chart and table follows it. The loader pages through the Jira result.
+- Sectigo brand 2026 look: palette, Urbanist and DM Sans, logo, background pattern.
+- Retro board export as text and CSV.
+
+### Earlier
+- Dashboard with filters for person, team, project, epic, group and search; epic-by-status pivot; workload per person; Retro tab with the board and discussion questions; QA counted as Done.

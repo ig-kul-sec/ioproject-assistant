@@ -1,0 +1,92 @@
+"""The Sprint retro dashboard builds into one self-contained page that fits its database document."""
+import importlib.util
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fontTools")
+pytest.importorskip("brotli")
+
+DASH = Path(__file__).resolve().parents[1] / "dashboards" / "sprint-retro"
+spec = importlib.util.spec_from_file_location("sprint_retro_build", DASH / "build.py")
+build = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(build)
+
+
+ENVS = ["prod", "dev"]
+
+
+@pytest.fixture(scope="module", params=ENVS)
+def env(request):
+    return request.param
+
+
+@pytest.fixture(scope="module")
+def page(env):
+    return build.build_page(env, sha="abc1234")
+
+
+def test_page_passes_the_build_checks(page):
+    assert build.verify(page) == []
+
+
+def test_environments_map_to_branches_and_separate_artifacts():
+    envs = build.load_config()["environments"]
+    assert envs["prod"]["branch"] == "main" and envs["dev"]["branch"] == "DEV"
+    assert envs["prod"]["slug"] != envs["dev"]["slug"]
+    assert envs["prod"]["heroBlob"] != envs["dev"]["heroBlob"]  # blob ids are per artifact
+
+
+def test_branch_guard():
+    cfg = build.load_config()
+    assert build.check_branch("prod", cfg, "main") == ""
+    assert build.check_branch("dev", cfg, "DEV") == ""
+    assert "DEV" in build.check_branch("dev", cfg, "main")
+    assert "main" in build.check_branch("prod", cfg, "DEV")
+    assert build.main(["--env", "dev", "--check", "--no-branch-check"]) == 0
+
+
+def test_only_dev_carries_the_badge_and_every_page_the_stamp(env, page):
+    assert ('class="rs-env"' in page) == (env == "dev")
+    assert "Build: %s" % env in page and "abc1234" in page
+
+
+def test_dev_title_is_marked():
+    assert build.meta_for("dev")["title"].endswith("(DEV)")
+    assert not build.meta_for("prod")["title"].endswith("(DEV)")
+
+
+def test_page_uses_the_brand_fonts_and_logo(page):
+    assert "font-family:'Urbanist'" in page and "font-family:'DM Sans'" in page
+    assert 'src="data:image/png;base64,' in page
+
+
+def test_script_is_valid_javascript(page, tmp_path):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    script = re.search(r"<script>(.*)</script>", page, re.S).group(1)
+    f = tmp_path / "page.js"
+    f.write_text(script, encoding="utf-8")
+    run = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+    assert run.returncode == 0, run.stderr
+
+
+def test_dataset_reads_the_chosen_sprints():
+    ds = json.loads((DASH / "src" / "datasets" / "issues.json").read_text(encoding="utf-8"))
+    args = ds["source"]["args"]
+    assert args["maxResults"] <= 100
+    named = re.findall(r'"([^"]+)"', args["jql"])
+    assert named, "the JQL must name its sprints in quotes: the page reads the sprint list from it"
+    default = json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["sprint"]
+    assert set(default) <= set(named)
+
+
+def test_every_source_file_is_json():
+    for p in (DASH / "src").rglob("*.json"):
+        json.loads(p.read_text(encoding="utf-8"))
+    json.loads((DASH / "config.json").read_text(encoding="utf-8"))
