@@ -6,6 +6,12 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.0] - 2026-12-21
+
+### Added
+- **I&O Sprint Dashboard.** The Sprint dashboard in `dashboards/sprint-retro/` (a Claude Data artifact, not part of the plugin) gets the report header and footer (AI AGENT FACTORY, SharePoint Report Archive, Confluence Parent Page, JIRA ScrumBoard and SprintDashboard links; version footer from `ioassistant.brand`), a DEV prefix on the dev build, a multi-select Status filter, "Sprints carried" and "Changes after start" filters (ground, added to and removed from the sprint after it started, from the Jira change history via `scope_changes.py`), a "Say/Do status per team" section and Say/Do % in the epic pivot, sortable columns in all three tables, and a "Last refreshed from Jira" line in Eastern time. Details: `dashboards/sprint-retro/CHANGELOG.md`.
+- **Export HTML and Save SharePoint buttons.** "Export HTML" saves the dashboard as one self-contained file (`IO_SprintDashboardReport_<IOxx.xx>_<yyyymmdd>_<hhmm>.html`); "Save SharePoint" uploads the same snapshot to the PMO folder `PMO AI Agent Factory/IO Project Assistant Reports` through the viewer's own Microsoft 365 connector (never overwrites; `DEV_` prefix on the dev build).
+
 ## [1.1.29] - 2026-12-21
 
 ### Added
