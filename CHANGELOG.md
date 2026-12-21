@@ -6,6 +6,15 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.3] - 2026-12-21
+
+### Changed
+- **Sprint management tab: "Questions to open the discussion" removed** from "Sprint charts" (the dashboard keeps it). "Employees without tickets" and "Tickets added or removed" are now sections 8 and 9.
+- **Sprint management tab: link to the Sprint AI Dashboard** on the right of the "JIRA ScrumBoard Link" (the DEV dashboard in DEV_ runs).
+- **Sprint Dashboard: overdue tickets highlighted** in the "JIRA Tickets" table: the row is tinted (same coral as the report) and the Due date cell shows an "overdue N d" badge. Overdue means open (not Done, QA or Rejected) and due before today, as in the Due status filter.
+- **Daily report: saves the Ardoq team mapping in the Sprint Dashboard.** New step 3b of `run-report`: after the run, the session saves the run's live Ardoq pull (`org_teams.json`, names only) as the dashboard's `orgsnap` file, so viewers without the Ardoq connector see the last pull from the latest report. New command `ioassistant.cli dashboard-snapshot`. Writes only `datasets/orgsnap` of the dashboard artifact (PROD, or DEV for `DEV_` runs); needs the claude.ai artifact tools and edit rights on the artifact, otherwise it is skipped with one line in the summary. Never blocks the report.
+- **Sprint Dashboard: teams read live from Ardoq.** The hard-coded team lists are gone. A new `org` dataset reads the "Manager Of" reports of the four team managers from the Ardoq connector, and **Refresh from Jira and Ardoq** reloads both. Viewers with a claude.ai connector named `Ardoq` get the live teams; without it the page uses the last pull from Ardoq (a saved file `orgsnap` made from a report run with `build.py --org-snapshot <run>/org_teams.json`, else the bundled roster embedded at build time) and the header says which date. New `tools/refresh_org_snapshot.py <run>/org_teams.json` saves a fresh pull as that snapshot. Not part of the plugin (the dashboard is a separate artifact); deploy with `build.py` as before.
+
 ## [2.0.2] - 2026-12-21
 
 ### Changed

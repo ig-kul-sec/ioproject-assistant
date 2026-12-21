@@ -5,7 +5,7 @@ import argparse
 from datetime import datetime
 from pathlib import Path
 
-from . import confluence, emaildraft, leadership, presentation, releaselog, report, spend, sprintchanges, sprinttickets, versioncheck
+from . import confluence, dashboard, emaildraft, leadership, presentation, releaselog, report, spend, sprintchanges, sprinttickets, versioncheck
 
 
 def _when(text: str) -> datetime:
@@ -20,7 +20,7 @@ def _when(text: str) -> datetime:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="ioassistant")
     ap.add_argument("command", choices=["report", "spend", "confluence", "email", "presentation", "version-check", "sprint-changes", "sprint-tickets", "release-log",
-                                        "leadership-collect", "leadership-report"])
+                                        "leadership-collect", "leadership-report", "dashboard-snapshot"])
     ap.add_argument("path", type=Path, nargs="?",
                     help="data/usage json (CHANGELOG.md for release-log; the run folder for leadership-collect; not needed for presentation and version-check)")
     ap.add_argument("--from", dest="window_from", type=_when, metavar="ISO", help="leadership-collect: start of the analysis period")
@@ -45,6 +45,8 @@ def main(argv=None) -> None:
         out = versioncheck.build(allow_stale=args.allow_stale)
     elif args.path is None:
         ap.error("path is required for this command")
+    elif args.command == "dashboard-snapshot":
+        out = dashboard.build(args.path)
     elif args.command == "release-log":
         out = releaselog.build(args.path, args.page_body, args.out)
     elif args.command == "sprint-changes":

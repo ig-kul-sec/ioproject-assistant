@@ -1,0 +1,20 @@
+{
+  "title": "Team members from Ardoq",
+  "description": "Who reports to the four team managers (Manager Of references in the Entra Users workspace), read live from Ardoq.",
+  "source": {
+    "kind": "call",
+    "connector": "Ardoq",
+    "tool": "get_neighbors_data",
+    "args": {
+      "start_component_ids": [
+        "0bd407db948f7278d1c1757d",
+        "b97dfc592bc073ea57913a70",
+        "1969f258472d4450f74b2ee8",
+        "c36dc24d5c6848cfbfc40e49"
+      ],
+      "directions": [
+        "outgoing"
+      ]
+    }
+  }
+}

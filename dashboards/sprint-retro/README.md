@@ -27,6 +27,7 @@ What "connected" means: a git branch cannot write into an artifact by itself, be
 |---|---|---|
 | `src/index.src.html` | The page: styles, markup and one script. Holds `@@FONTS@@`, `@@LOGO@@`, `@@BG@@`, `@@ENVBADGE@@`, `@@DEVMARK@@`, `@@LINKS@@` and `@@FOOTER@@` placeholders | `files/index.html` |
 | `src/datasets/issues.json` | The Jira call (JQL, fields) | `datasets/issues` |
+| `src/datasets/org.json` | The Ardoq call: who each team manager is "Manager Of" (teams) | `datasets/org` |
 | `src/params.json` | Filter defaults (sprint default is I&O 26.51) | `dash/params` |
 | `src/meta.json` | Title and language | `dash/meta` |
 | `assets/sectigo-hero-pattern.png` | Brand background of the header, uploaded to the artifact | `/_blob/...` (id in `config.json`) |
@@ -58,7 +59,7 @@ Most changes are one of these:
 
 - **Add a sprint to the filter:** add its name to the `sprint in (...)` list in `src/datasets/issues.json`. The page reads the sprint names from the JQL, so nothing else changes. Keep `maxResults` at 100; the page follows the Jira result pages (up to 8 pages).
 - **Change the default sprint:** edit `sprint` in `src/params.json`.
-- **Move a person to another team:** edit the `TEAMS` map in the `issues` loader in `src/index.src.html`. The four managers are listed in the Team filter script (`mgr`).
+- **Move a person to another team:** do it in Ardoq (the person's "Manager Of" reference, which follows the Entra manager). The page reads the teams live from Ardoq when it loads and on Refresh, nothing is hard-coded. Only the four manager ids and their team labels are fixed: the `SEEDS` list in the `org` loader in `src/index.src.html` and the same ids in `src/datasets/org.json` (a test keeps them equal). The `org` dataset uses the Ardoq connector of each viewer (display name `Ardoq`). A viewer without it, or an Ardoq error, gets the last pull, best source first: (1) the file dataset `orgsnap`, a snapshot of the latest report run's Ardoq pull; (2) the pull embedded in the page at build time (`plugins/ioproject-assistant/config/org-teams.json`, names only). The header names the date. (1) is refreshed automatically by step 3b of the assistant's `run-report` skill after each daily report (live Ardoq pulls only). By hand after a report run: `python dashboards/sprint-retro/build.py --env dev --org-snapshot output/<RUN_ID>/org_teams.json` writes `dist/org-snapshot.json` and prints the request to give Claude (upload the file, rewrite `datasets/orgsnap`). It accepts only a live pull. `orgsnap` lives only in the artifact (build/deploy does not touch it). To refresh (2): `python tools/refresh_org_snapshot.py output/<RUN_ID>/org_teams.json`, then build and deploy.
 - **Change colours or fonts:** the brand variables are at the top of the style block (`.rs-page{--forest:...}`). Use only the palette in the Sectigo brand 2026 skill and no pure white or black; `build.py` fails on `#fff` and `#000`.
 
 ## Build and test

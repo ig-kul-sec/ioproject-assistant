@@ -250,3 +250,56 @@ def test_every_source_file_is_json():
     for p in (DASH / "src").rglob("*.json"):
         json.loads(p.read_text(encoding="utf-8"))
     json.loads((DASH / "config.json").read_text(encoding="utf-8"))
+
+
+def test_teams_come_live_from_ardoq_not_a_hardcoded_list(page):
+    ds = json.loads((DASH / "src" / "datasets" / "org.json").read_text(encoding="utf-8"))
+    assert ds["source"]["kind"] == "call" and ds["source"]["connector"] == "Ardoq"
+    assert ds["source"]["tool"] == "get_neighbors_data" and ds["source"]["args"]["directions"] == ["outgoing"]
+    seeds = re.search(r"const SEEDS=\[(.*?)\];\n", page).group(1)
+    ids = re.findall(r"'([0-9a-f]{24})'", seeds)
+    assert ids == ds["source"]["args"]["start_component_ids"]  # one list of managers, in both places
+    assert re.findall(r"\['([^']+)','[0-9a-f]{24}'\]", seeds) == ["Network", "DBA", "SRE Cloud", "SRE Project"]
+    assert "const TEAMS=" not in page and "TEAM_OF" not in page and "const MGR={" not in page  # no hard-coded people
+    assert "typeName==='Manager Of'" in page and "account_enabled" in page
+
+
+def test_refresh_reloads_jira_and_ardoq_together(page):
+    assert "dash.refresh('issues');dash.refresh('org');" in page
+    assert "Refresh from Jira and Ardoq</button>" in page
+    assert 'Teams from Ardoq: <span data-draw="org-at">' in page and "dash.draw('org-at'" in page
+
+
+def test_without_the_ardoq_connector_the_last_pull_is_used(page):
+    snap = build.org_snapshot()
+    roster = json.loads(build.ORG_SNAPSHOT.read_text(encoding="utf-8"))
+    assert snap["asOf"] == roster["as_of"]
+    assert len(snap["rows"]) == sum(1 + len(t["members"]) for t in roster["teams"])  # each manager plus their members
+    assert {r[0] for r in snap["rows"]} == {"Network", "DBA", "SRE Cloud", "SRE Project"}
+    assert "@@ORGSNAP@@" not in page and "const ORG_SNAP={" in page and snap["rows"][0][2] in page
+    assert "@" not in json.dumps(snap)  # names only, no emails in the page
+    assert "orgRows=(live,snap)=>" in page and "using the last pull from" in page
+    # order: live Ardoq rows, then the saved snapshot file (dataset orgsnap), then the pull embedded in the page
+    assert page.index("live&&live.length?live:") < page.index("snap&&snap.length?snap:") < page.index("ORG_SNAP.rows.map")
+    assert "inputs:['issues','org','orgsnap']" in page and "inputs:['fissues','statuslist','org','orgsnap']" in page
+
+
+def test_the_saved_snapshot_file_is_built_from_a_live_pull_only(tmp_path):
+    roster = json.loads(build.ORG_SNAPSHOT.read_text(encoding="utf-8"))
+    live = {"org_teams": {**roster, "source": "Ardoq (live)", "as_of": "2026-12-22"}, "gap": None}
+    snap = build.org_snapshot_file(live)
+    assert snap["rows"][0] == {"team": "DBA", "manager": roster["teams"][0]["manager"], "person": roster["teams"][0]["manager"], "asOf": "2026-12-22"}
+    assert {r["team"] for r in snap["rows"]} == {"Network", "DBA", "SRE Cloud", "SRE Project"}
+    assert snap["meta"][0] == {"label": "Pulled from Ardoq", "value": "2026-12-22"}  # the {rows, meta} form of a file source
+    assert "@" not in json.dumps(snap)  # names only
+    for bad in ({"org_teams": None, "gap": "Ardoq not signed in"}, {"org_teams": {**roster, "source": "bundled snapshot"}},
+                {"org_teams": {**live["org_teams"], "teams": live["org_teams"]["teams"][:3]}}):
+        with pytest.raises(ValueError):
+            build.org_snapshot_file(bad)
+
+
+def test_overdue_tickets_are_highlighted_in_the_jira_tickets_table(page):
+    assert ".rs tr.overdue td{background:color-mix(in srgb,var(--coral) 22%,transparent)}" in page  # same tint as the report
+    assert "if(late)tr.className='overdue'" in page and "const late=dueKind(r)==='overdue'" in page
+    assert "o.className='odn'" in page and "'overdue '+daysLate(r)+' d'" in page  # the days late in words, not only a colour
+    assert "dueKind(r)==='overdue'?' · overdue'" not in page

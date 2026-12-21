@@ -612,7 +612,7 @@ def test_totals_cover_all_tickets_and_employees_show_their_team():
     html = report.render({"sprint": {"name": "S1", "tickets": tickets}, "org_teams": TEAMS, "projects": []}, "R")
     status = html[html.index("Tickets by status"):html.index("Tickets by sprints carried")]
     team = html[html.index("Say/Do status per team"):html.index("Say/Do status per Epic")]
-    work = html[html.index("Workload by person"):html.index("Questions to open the discussion")]
+    work = html[html.index("Workload by person"):html.index("Employees without tickets")]
     assert "<span class='bl'>Total</span><span class='bt'></span><span class='bv'>4</span>" in status
     assert "<span class='bl'>Total</span><span class='bt'></span><span class='bv'>4</span>" in work
     assert "<td>Unassigned</td><td>no assignee</td><td class='n'>0%</td><td class='n tc'>2</td>" in team
@@ -628,11 +628,11 @@ def test_employee_chart_has_unassigned_row_and_total():
         {"key": "IOSP-4", "status": "Done"},
     ]
     html = report.render({"sprint": {"name": "S1", "tickets": tickets}, "org_teams": TEAMS, "projects": []}, "R")
-    emp = html[html.index("Workload by person"):html.index("Questions to open the discussion")]
+    emp = html[html.index("Workload by person"):html.index("Employees without tickets")]
     assert "<span class='bl'>Unassigned</span>" in emp and "<span class='bv'>2</span></div>" in emp
     assert "<span class='bl'>Total</span><span class='bt'></span><span class='bv'>4</span>" in emp
     no_gap = report.render({"sprint": {"name": "S1", "tickets": tickets[:2]}, "org_teams": TEAMS, "projects": []}, "R")
-    assert "<span class='bl'>Unassigned</span>" not in no_gap[no_gap.index("Workload by person"):no_gap.index("Questions to open the discussion")]
+    assert "<span class='bl'>Unassigned</span>" not in no_gap[no_gap.index("Workload by person"):no_gap.index("Employees without tickets")]
 
 
 def _issue(key, *histories):
@@ -933,7 +933,7 @@ def test_sprint_dashboard_totals_follow_the_dashboard_rules():
     assert "20% of all tickets" in sec and "Open, in 2+ sprints" in sec
 
 
-def test_sprint_dashboard_sprints_carried_epics_and_questions():
+def test_sprint_dashboard_sprints_carried_and_epics():
     html = _dash_html()
     carried = html[html.index("Tickets by sprints carried"):html.index("Sprint burndown")]
     assert carried.count("<span class='bv'>") == 4  # only open tickets: IOSP-3 (3 sprints) and IOSP-4 (4+)
@@ -944,10 +944,10 @@ def test_sprint_dashboard_sprints_carried_epics_and_questions():
     assert "<td></td><td>No epic / parent</td><td class='n'>0%</td><td class='n tc'>3</td>" in epic  # 0 done of the 2 not rejected
     assert epic.index("No epic / parent") < epic.index("Epic nine")  # most tickets first (3 against 2)
     assert "<tfoot><tr class='tot'>" in epic
-    talk = html[html.index("Questions to open the discussion"):html.index("Employees without tickets")]
-    assert "<b>1</b> tickets were rejected (<b>20%</b>" in talk and "<b>1</b> blocker-priority tickets are still open" in talk
-    assert "<b>2</b> open tickets have rolled over" in talk and "<b>Shane Feola</b> carries the most open work (<b>1</b> tickets)" in talk
-    assert "<b>1</b> open tickets have no assignee" in talk
+    assert "Questions to open the discussion" not in html  # the section was removed from the report
+    links = html[html.index("<p class='sprint-links'>"):].split("</p>")[0]  # board link left, dashboard link right
+    assert links.index("JIRA ScrumBoard Link") < links.index("Sprint AI Dashboard")
+    assert "claude.ai/artifact/P2hUi4WiYpLAxUCBazTBm6" in links
 
 
 def test_sprint_dashboard_burndown_leaves_rejected_out_and_counts_qa_done():

@@ -92,6 +92,31 @@ def scope_js(scope: dict) -> str:
     return json.dumps(scope, separators=(",", ":")).replace("</", "<\\/")
 
 
+ORG_SNAPSHOT = HERE.parents[1] / "plugins" / "ioproject-assistant" / "config" / "org-teams.json"
+sys.path.insert(0, str(HERE.parents[1] / "plugins" / "ioproject-assistant" / "src"))
+from ioassistant import dashboard as _snap  # noqa: E402  (the snapshot file is built by the plugin, which the daily report also uses)
+
+ORG_TEAM_LABELS = _snap.ORG_TEAM_LABELS
+_snapshot_rows = _snap.snapshot_rows
+org_snapshot_file = _snap.snapshot_file
+
+
+def org_snapshot() -> dict:
+    """The pull embedded in the page (the assistant's bundled roster): the last resort when neither the Ardoq connector
+    nor the saved snapshot file (dataset orgsnap) can be read."""
+    data = json.loads(ORG_SNAPSHOT.read_text(encoding="utf-8"))
+    return {"asOf": data["as_of"], "rows": _snapshot_rows(data)}
+
+
+def refresh_prompt(env: str, path: Path) -> str:
+    e = load_config()["environments"][env]
+    return ("Update the Ardoq snapshot of the artifact %s (%s) from %s: upload that file as an asset (upload_asset, name "
+            "org-snapshot.json), then write the document datasets/orgsnap with db_write (use ifVersion if it exists): "
+            "{title: \"Last pull from Ardoq (team mapping)\", description: \"The team mapping the daily report read from "
+            "Ardoq, used when the viewer has no Ardoq connector.\", source: {kind: \"file\", url: <the asset url>, name: "
+            "\"org-snapshot.json\", format: \"json\"}, updated: {at: <now, ISO>, by: <my name>}}. Then read the check and "
+            "runs documents and tell me if anything failed." % (e["slug"], e["url"], path))
+
 def load_config() -> dict:
     """config.json, plus config.local.json when it exists (git-ignored: share links with their ?sk= keys)."""
     cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
@@ -176,7 +201,8 @@ def build_page(env: str = "prod") -> str:
                 .replace("@@ENVBADGE@@", badge)
                 .replace("@@DEVMARK@@", devmark)
                 .replace("@@SPCFG@@", sharepoint_js(cfg, env))
-                .replace("@@SCOPE@@", scope_js(load_scope())))
+                .replace("@@SCOPE@@", scope_js(load_scope()))
+                .replace("@@ORGSNAP@@", scope_js(org_snapshot())))
     return page
 
 
@@ -189,9 +215,11 @@ def meta_for(env: str) -> dict:
 def deploy_prompt(env: str) -> str:
     e = load_config()["environments"][env]
     return ("Publish dashboards/sprint-retro/dist/%s to the artifact %s (%s). Read the current versions of "
-            "files/index.html, datasets/issues, dash/params and dash/meta first, then write all four with "
-            "db_write_files and ifVersion (dist/%s/files-index.json -> files/index.html, datasets-issues.json -> "
-            "datasets/issues, dash-params.json -> dash/params, dash-meta.json -> dash/meta). Then read the check and "
+            "files/index.html, datasets/issues, datasets/org, dash/params and dash/meta first (datasets/org may not exist "
+            "yet), then write all five with db_write_files and ifVersion where the document exists "
+            "(dist/%s/files-index.json -> files/index.html, datasets-issues.json -> datasets/issues, "
+            "datasets-org.json -> datasets/org, dash-params.json -> dash/params, dash-meta.json -> dash/meta). "
+            "The org dataset reads the Ardoq connector: tell me if its display name differs from the one stored. Then read the check and "
             "runs documents and tell me if anything failed." % (env, e["slug"], e["url"], env))
 
 
@@ -215,11 +243,28 @@ def verify(page: str) -> list:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     cfg = load_config()
-    ap.add_argument("--env", choices=sorted(cfg["environments"]), required=True,
+    ap.add_argument("--env", choices=sorted(cfg["environments"]),
                     help="prod = branch main, dev = branch DEV")
+    ap.add_argument("--org-snapshot", metavar="ORG_TEAMS_JSON",
+                    help="write dist/org-snapshot.json from a live collector-org pull (output/<RUN_ID>/org_teams.json) and "
+                         "print the request that publishes it; needs --env for the artifact to update")
     ap.add_argument("--check", action="store_true", help="build and verify, write nothing")
     ap.add_argument("--no-branch-check", action="store_true", help="build even if the git branch does not match")
     args = ap.parse_args(argv)
+    if not args.env:
+        ap.error("--env is required")
+    if args.org_snapshot:
+        try:
+            snap = org_snapshot_file(json.loads(Path(args.org_snapshot).read_text(encoding="utf-8")))
+        except (OSError, ValueError) as e:
+            print("STOP:", e, file=sys.stderr)
+            return 1
+        out = HERE / "dist" / "org-snapshot.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(snap, ensure_ascii=False), encoding="utf-8")
+        print("wrote %s (%d people, pulled %s)\n\nNext, ask Claude (a session with the claude.ai artifact tools):\n\n  %s"
+              % (out, len(snap["rows"]), snap["meta"][0]["value"], refresh_prompt(args.env, out)))
+        return 0
     branch = current_branch()
     if not args.no_branch_check:
         err = check_branch(args.env, cfg, branch)
@@ -241,6 +286,7 @@ def main(argv=None) -> int:
     (dist / "index.html").write_text(page, encoding="utf-8")
     (dist / "files-index.json").write_text(json.dumps({"text": page}), encoding="utf-8")
     shutil.copy(HERE / "src" / "datasets" / "issues.json", dist / "datasets-issues.json")
+    shutil.copy(HERE / "src" / "datasets" / "org.json", dist / "datasets-org.json")
     shutil.copy(HERE / "src" / "params.json", dist / "dash-params.json")
     (dist / "dash-meta.json").write_text(json.dumps(meta_for(args.env), indent=2) + "\n", encoding="utf-8")
     scope = load_scope()

@@ -38,6 +38,20 @@ The first command fills the row and renders the local report; the second rebuild
 
 The SharePoint copy of the spending report was uploaded before the orchestrator's figures existed, so refresh it when the main report is on SharePoint (the upload succeeded, or in resume mode `Continue from upload` verified it): launch `ioproject-assistant:collector-sharepoint` in upload mode for `output/<RUN_ID>/upload/<RUN_ID>_spending.html` with "Replace mode: this is the run's own spending report, refreshed with the final figures; replace only that file." Do not retry a denied or failed refresh; say that only the local copy has the final figures. If the main report was never uploaded (blocked upload), skip the refresh and say the same. The refresh itself is not added to the spending report.
 
+## 3b. Refresh the Sprint Dashboard's team mapping (never blocks the report)
+
+The report just read the reporting lines from Ardoq (`output/<RUN_ID>/org_teams.json`). Save that pull in the shared Sprint Dashboard artifact too, as the "last pulled" team mapping that viewers without the Ardoq connector see. Do this yourself, not through a subagent (the artifact tools live in this session). Skip it in resume mode (`continue from upload`). Any problem is one line in step 4, never a retry and never a failed run.
+
+1. Run `PYTHONPATH="${CLAUDE_PLUGIN_ROOT}/src" python -m ioassistant.cli dashboard-snapshot output/<RUN_ID>/org_teams.json`. It prints JSON. With `skip` (Ardoq was not live in this run, or the pull is incomplete) there is nothing to save: keep that text for step 4 and go on. Otherwise it gives `file` (the snapshot, names only), `slug` and `url` of the artifact (PROD, or the DEV one for `DEV_` runs), `pulled` and `rows`.
+2. ToolSearch `select:mcp__claude-artifacts__get_artifact,mcp__claude-artifacts__upload_asset,mcp__claude-artifacts__db_get,mcp__claude-artifacts__db_write,mcp__claude-artifacts__delete_asset`. If `upload_asset` or `db_write` is missing, skip with "Dashboard team mapping not refreshed: the claude.ai artifact tools are not available here".
+3. Update the artifact (`slug`), in this order, stopping at the first refusal (for example you are not an editor of the artifact):
+   - `get_artifact` for its `read` value and title (pass `shared_live` and `artifact_title` to the calls below when `read` is not `owner`).
+   - `db_get` `datasets/orgsnap`: keep its `version` and its source `url` (it may not exist yet).
+   - `upload_asset` the `file`, as `org-snapshot.json`. It returns the asset `url`.
+   - `db_write` `set` `datasets/orgsnap` with `{title: "Last pull from Ardoq (team mapping)", description: "The team mapping the daily report read from Ardoq, used when the viewer has no Ardoq connector.", source: {kind: "file", url: <the new url>, name: "org-snapshot.json", format: "json"}, updated: {at: <now, ISO with Z>, by: "IO Project Assistant run <RUN_ID>"}}`, with `ifVersion` when the document existed.
+   - Only after that write succeeded, if the old document's source `name` was `org-snapshot.json` and its `url` was `/_blob/<id>`, `delete_asset` that `<id>` (ignore a failure). Never delete any other asset.
+   Write only `datasets/orgsnap`. Never touch the page, the other datasets or the sharing of the artifact.
+
 ## 4. Tell the user what they got
 
 A short summary, plain language:
@@ -46,4 +60,5 @@ A short summary, plain language:
 - The Confluence draft page link.
 - Projects needing attention (At risk / Off track), one line each.
 - If the SharePoint upload was blocked: say so first, give the full path of `output/<RUN_ID>/upload/<RUN_ID>.html`, ask the user to upload it to the report folder by hand, and offer to continue with the Outlook draft and Confluence page (`/ioproject-assistant:run-report continue from upload <RUN_ID>`). If the reason mentions reads outside the working directories, tell them to type `/add-dir <the folder that holds output>` first, because the next run would be blocked the same way. Do not retry the upload yourself.
+- The Sprint Dashboard team mapping: one line, either "refreshed from this run (pulled <date>) on the <PROD|DEV> dashboard: <url>" or why it was not (the `skip` text, tools not available, or the refusal).
 - Any data gaps, one line each, with what the user can do about them (for example "Jira: token expired; run /ioproject-assistant:setup").

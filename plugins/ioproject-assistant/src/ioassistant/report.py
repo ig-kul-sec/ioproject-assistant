@@ -574,38 +574,16 @@ def _dash_workload(tickets: list, roster: dict) -> tuple:
     return html, ranked
 
 
-def _dash_questions(tickets: list, ranked: list) -> str:
-    """The dashboard's "Questions to open the discussion", with this sprint's numbers."""
-    groups = [_tgroup(t) for t in tickets]
-    total, rejected = len(tickets), groups.count("Rejected")
-    open_t = [t for t, g in zip(tickets, groups) if _is_open(g)]
-    blockers = sum(1 for t in open_t if t.get("priority") == "Blocker")
-    carried = sum(1 for t in open_t if int(t.get("sprints") or 0) > 1)
-    unassigned = sum(1 for t in open_t if not t.get("assignee"))
-    top = None
-    for name, v in ranked:  # the first of the list with the most open work
-        if top is None or v["In Progress"] + v["To Do"] > top[1]:
-            top = (name, v["In Progress"] + v["To Do"])
-    items = [
-        f"<b>{rejected}</b> tickets were rejected (<b>{_pct(rejected, total):g}%</b> of the sprint). Was scope pulled in too eagerly, or did requirements change?",
-        f"<b>{blockers}</b> blocker-priority tickets are still open. What is stopping them?",
-        f"<b>{carried}</b> open tickets have rolled over from earlier sprints. Should any be split, re-scoped or dropped?",
-        (f"<b>{escape(top[0])}</b> carries the most open work (<b>{top[1]}</b> tickets). Is the load balanced?" if top else ""),
-        f"<b>{unassigned}</b> open tickets have no assignee. Who owns them?",
-    ]
-    return "<ol class='talk'>" + "".join(f"<li>{i}</li>" for i in items if i) + "</ol>"
-
-
 def _sprint_charts(sprint: dict, roster: dict | None = None, window=None, base: str = "", today: date | None = None) -> str:
     """The Sprint Dashboard sections for one sprint (no filters or buttons): totals, tickets by status, by sprints carried,
-    burndown, Say/Do per team and per epic, workload by person, discussion questions; then the report's own sections
+    burndown, Say/Do per team and per epic, workload by person; then the report's own sections
     (employees without tickets, tickets added or removed during the analysis period)."""
     tickets = sprint.get("tickets", [])
     if not tickets:
         return ""
     roster = roster if roster is not None else orgteams.load()
     base, today = base or JIRA_BROWSE, today or _ref_date({"window": window})
-    workload, ranked = _dash_workload(tickets, roster)
+    workload, _ = _dash_workload(tickets, roster)
     return (
         _sec(1, "Sprint at a glance",
              (f"<p>{_link('JIRA Tickets Link: Active sprint ' + str(sprint['name']), _sprint_url(sprint['name']))}</p>"
@@ -619,9 +597,8 @@ def _sprint_charts(sprint: dict, roster: dict | None = None, window=None, base: 
         + _sec(5, "Say/Do status per team", _dash_teams(tickets, roster))
         + _sec(6, "Say/Do status per Epic", _dash_epics(tickets, base))
         + _sec(7, "Workload by person", workload)
-        + _sec(8, "Questions to open the discussion", _dash_questions(tickets, ranked))
-        + _sec(9, "Employees without tickets assigned in sprint (IOSP, COR, CITN, DBA)", _idle_employees(tickets, roster))
-        + (_sec(10, "Tickets added or removed from the sprint (during analyzed period)", _sprint_changes(sprint, window))
+        + _sec(8, "Employees without tickets assigned in sprint (IOSP, COR, CITN, DBA)", _idle_employees(tickets, roster))
+        + (_sec(9, "Tickets added or removed from the sprint (during analyzed period)", _sprint_changes(sprint, window))
            if sprint.get("changes") is not None else "")
     )
 
@@ -637,11 +614,12 @@ def _sprint(sprint: dict, past: list[dict] | None = None, base: str = "", today:
 
 
 def _sprint_management(sprint: dict, past: list[dict] | None = None, roster: dict | None = None, window=None,
-                       base: str = "", today: date | None = None) -> str:
-    """Sprint management tab: board link, then the "Sprint charts" and "JIRA tickets" sections (each foldable)."""
+                       base: str = "", today: date | None = None, dev: bool = False) -> str:
+    """Sprint management tab: board link (left) and Sprint AI Dashboard link (right), then the "Sprint charts" and "JIRA tickets" sections (each foldable)."""
     board = _link("JIRA ScrumBoard Link", brand.JIRA_BOARD_URL)
+    dash = _link("Sprint AI Dashboard", brand.SPRINT_DASHBOARD_DEV_URL if dev else brand.SPRINT_DASHBOARD_URL)
     charts = _sprint_charts(sprint or {}, roster, window, base, today) or "<p>No sprint tickets.</p>"
-    return (f"<p>{board}</p>" + _top("Sprint charts", charts, ident="sprint-charts")
+    return (f"<p class='sprint-links'><span>{board}</span><span>{dash}</span></p>" + _top("Sprint charts", charts, ident="sprint-charts")
             + _top("JIRA tickets", _sprint(sprint, past, base, today), ident="sprint"))
 
 
@@ -1087,7 +1065,7 @@ p.tools{margin:20px 0 0}
 .bar.total{border-top:1px solid var(--forest);padding-top:4px}.bar.total .bt{background:none}
 .legend{font-size:13px;margin:6px 0}.legend .seg{width:12px;height:12px;vertical-align:-1px;margin-left:8px;border-radius:2px}
 .seg.g-done{background:var(--forest)}.seg.g-prog{background:var(--spearmint)}.seg.g-todo{background:var(--scout)}.seg.g-rej{background:var(--coral)}
-p.lead{font-size:16px;margin:.4rem 0 .8rem}ol.talk{margin:.4rem 0;padding-left:1.4rem}ol.talk li{margin:.3rem 0}
+p.lead{font-size:16px;margin:.4rem 0 .8rem}p.sprint-links{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}ol.talk{margin:.4rem 0;padding-left:1.4rem}ol.talk li{margin:.3rem 0}
 table.pv td.n,table.pv th.n{text-align:right;font-variant-numeric:tabular-nums}table.pv td.z{opacity:.45}table.pv td.tc{font-weight:700}
 table.pv tr.tot td{font-weight:700;border-top:2px solid var(--forest)}
 .note{font-size:12px;opacity:.8}
@@ -1273,7 +1251,7 @@ def _render(data: dict, title: str, compact: bool) -> str:
                  + "<h2>Project status</h2>"
                  f"{''.join(_project(p, base, compact, sprint_of, _ref_date(data)) for p in projects)}")
         + _panel("tab-ops", _top(OPS_TITLE, _non_project(non_project, base), fold=True, ident="ops"))
-        + _panel("tab-sprint", _sprint_management(sprint, past, roster, data.get("window"), base, _ref_date(data)))
+        + _panel("tab-sprint", _sprint_management(sprint, past, roster, data.get("window"), base, _ref_date(data), brand.is_dev(title)))
         + (_panel("tab-gaps", gap_html) if gaps else "")
         + brand.footer()
         + "</main></div>" + brand.foot(base)

@@ -129,6 +129,9 @@ AUTHOR_EMAIL = "igor.kulyk@sectigo.com"
 REPO_URL = "https://github.com/ig-kul-sec/ioproject-assistant"
 GUIDE_URL = "https://claude.ai/artifact/PvvZeQj7adETgzUuCpRhog?sk=sheeUB2-jY3qJTuYhUBMTQ"
 JIRA_BOARD_URL = "https://sectigo.atlassian.net/jira/software/c/projects/IOSP/boards/318/backlog"
+# Sprint AI Dashboard (dashboards/sprint-retro, a Claude Data artifact): PROD build, and the DEV build for DEV_ runs
+SPRINT_DASHBOARD_URL = "https://claude.ai/artifact/P2hUi4WiYpLAxUCBazTBm6"
+SPRINT_DASHBOARD_DEV_URL = "https://claude.ai/artifact/FfVTa44y4UWMdhzZpAZQnQ"
 CONFLUENCE_PARENT_URL = "https://sectigo.atlassian.net/wiki/spaces/CO/pages/110166017/PMO+AI+Agent+Factory+IO+Project+Assistant"
 REPORT_FOLDER_URL = (
     "https://comodoca.sharepoint.com/sites/IOProjectTeam/Shared%20Documents/"

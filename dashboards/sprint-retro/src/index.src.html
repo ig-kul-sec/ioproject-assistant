@@ -76,6 +76,8 @@
 .rs td.sum{min-width:220px}
 .rs td a{color:var(--forest);text-decoration-color:color-mix(in srgb,var(--forest) 40%,var(--ow))}
 .rs td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rs tr.overdue td{background:color-mix(in srgb,var(--coral) 22%,transparent)}
+.rs .odn{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--coral);color:var(--ob);font-size:12px;font-weight:600;white-space:nowrap}
 .rs-retro{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--cds-gap-md);align-items:start}
 .rs-col h3{font-family:'Urbanist','DM Sans',Arial,sans-serif;font-size:16px;font-weight:700;color:var(--forest);margin:0 0 var(--cds-gap-sm);display:flex;align-items:center}
 .rs-note{background:var(--g);border:1px solid var(--color-border-line);border-radius:10px;padding:8px 10px;margin-bottom:var(--cds-gap-sm);font-size:var(--cds-font-size-body);display:flex;gap:8px;justify-content:space-between;align-items:flex-start;overflow-wrap:anywhere}
@@ -138,10 +140,10 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
       <div>
         <h1>@@DEVMARK@@<span id="title" data-draw="title">—</span></h1>
         <p class="rs-sub"><span data-draw="k-sprintStart" data-source="kpi" data-field="sprintStart" data-row="0">—</span> to <span data-draw="k-sprintEnd" data-source="kpi" data-field="sprintEnd" data-row="0">—</span> · <span data-draw="sprint-names">—</span> · live from Jira</p>
-        <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span></p>
+        <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span> · Teams from Ardoq: <span data-draw="org-at">—</span></p>
       </div>
       <div class="rs-actions">
-        <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
+        <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira and Ardoq</button>
         <button class="rs-btn rs-ghost" id="save-sharepoint" type="button" hidden>Save SharePoint</button>
         <button class="rs-btn rs-ghost" id="export-html" type="button" hidden>Export HTML</button>
         <p class="rs-sub rs-spmsg" id="sp-status" data-draw="sp-status" role="status" hidden></p>
@@ -296,7 +298,7 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
         <tbody data-draw="tpivot-body"></tbody>
       </table>
     </div>
-    <p class="rs-sub">Number of tickets per team, with the team's manager. Teams come from the assignee (Unmapped: not in the team list; Unassigned: no assignee). Statuses run in lifecycle order and are shaded by group. Say/Do % is Done divided by the tickets that are not Rejected. Follows the filters at the top.</p>
+    <p class="rs-sub">Number of tickets per team, with the team's manager. Teams come from the assignee, read live from Ardoq (the people each team manager is Manager Of). Unmapped: not under any of the four managers in Ardoq; Unassigned: no assignee. Statuses run in lifecycle order and are shaded by group. Say/Do % is Done divided by the tickets that are not Rejected. Follows the filters at the top.</p>
   </section>
 
   <section class="rs-card" id="pivot-card" data-embeddable>
@@ -379,10 +381,10 @@ const ORDER=['Backlog','Unassigned','To Do','In Progress','Documentation','QA','
 const sidx=s=>{const i=ORDER.indexOf(s);return i<0?5.5:i;};
 const PRI={Blocker:0,High:1,Medium:2,Low:3};
 const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
-const MGR={Network:'Jaime Larsen',DBA:'Prajeet Singh Kahlon','SRE Cloud':'Calvin Cochran','SRE Project':'Maarten Broekman'};
 const TEAM_ORDER=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassigned'];
 // Changes after the sprint started, from the Jira change history (scope_changes.py, embedded at build time)
 const SCOPE=@@SCOPE@@;
+const ORG_SNAP=@@ORGSNAP@@;  // last resort: the pull from Ardoq embedded at build time
 const has=(list,name)=>String(list||'').indexOf('|'+name+'|')>=0;
 // the Changes filter: ground (in the sprint at its start, unchanged), added, removed. Default: ground + added ticked, removed not;
 // Clear goes back to it. Unticking every box by hand means no restriction, i.e. all three; that is stored as ['all'] because an empty list could read as unset.
@@ -396,6 +398,7 @@ function dueKind(r){
   const today=NYD(new Date().toISOString());if(r.due<today)return 'overdue';
   const d=new Date(today+'T12:00:00Z'),end=new Date(d.getTime()+((7-d.getUTCDay())%7)*864e5).toISOString().slice(0,10);
   return r.due<=end?'approach':'ontrack';}
+const daysLate=r=>Math.max(1,Math.round((Date.parse(NYD(new Date().toISOString())+'T00:00:00Z')-Date.parse(r.due+'T00:00:00Z'))/864e5));
 const changesSel=p=>CHANGE_KINDS.filter(k=>(Array.isArray(p.changes)?p.changes:(p.changes===undefined?CHANGE_DEFAULT:(p.changes?[p.changes]:[]))).indexOf(k)>=0);
 function allNames(issues){const m=new Set(Object.keys(SCOPE.sprints||{}));issues.forEach(r=>String(r.sprintNames||'').split('|').forEach(n=>{if(n)m.add(n);}));return [...m];}
 function sprintScope(p,issues){const sel=Array.isArray(p.sprint)?p.sprint:(p.sprint?[p.sprint]:[]);return sel.length?sel:allNames(issues);}
@@ -443,17 +446,40 @@ dash.loader('issues',{description:'One row per Jira issue across the loaded spri
   const fetchedAt=new Date().toISOString();
   const LOADED=(String(args.jql||'').match(/"[^"]+"/g)||[]).map(s=>s.slice(1,-1));
   const keep=n=>!LOADED.length||LOADED.indexOf(n)>=0;
-  const TEAMS={"Network": ["Jaime Larsen", "Shane Feola", "Ruben Cocheno", "Morgan Josepher", "Arnaud Tawuo", "Abin Thoonkuzhy", "Akshane Appanah"], "DBA": ["Prajeet Singh Kahlon", "Nkafu Fomenky", "Vlad Serbanescu", "Aurel Antici", "Earle Long", "Mohammed Shaik"], "SRE Cloud": ["Calvin Cochran", "Andrey Shabotov", "Deepa Madheswaran", "Ademola Lawal", "Meenasekhar N", "Akhil Kumar", "Priya Muttum", "Joseph Trottier", "Luck Peiris", "Ramana Chowdary", "Olu Senbanjo", "Alexandru Rosu", "SriChand Myla", "Raymond Raiani", "Adam Theis"], "SRE Project": ["Maarten Broekman", "Andrey Kozudaev", "Ashwadeep Vaishnav", "Edino Moniz", "Jay Patel", "Oleg Mandrychenko", "Ruslan Jabbarov"]};const TEAM_OF={};Object.keys(TEAMS).forEach(t=>TEAMS[t].forEach(n=>{TEAM_OF[n]=t;}));
   const rows=[...all.values()].map(i=>{const f=i.fields||{};const sp=(f.customfield_10020||[]).filter(Boolean);const inl=sp.filter(s=>keep(s.name));
     const st=f.status||{};const cat=(st.statusCategory||{}).name||'To Do';
     return {key:i.key,project:String(i.key).split('-')[0],summary:f.summary||'',type:(f.issuetype||{}).name||'',status:st.name||'',cat:cat,
       group:st.name==='Rejected'?'Rejected':(st.name==='QA'?'Done':cat),priority:(f.priority||{}).name||'',
       assignee:(f.assignee||{}).displayName||'',parent:(f.parent||{}).key||'',parentSummary:((f.parent||{}).fields||{}).summary||'',
-      team:(f.assignee?(TEAM_OF[f.assignee.displayName]||'Unmapped'):'Unassigned'),created:f.created||'',updated:f.updated||'',due:String(f.customfield_10023||f.duedate||'').slice(0,10),resolved:f.resolutiondate||'',sprints:sp.length,
+      created:f.created||'',updated:f.updated||'',due:String(f.customfield_10023||f.duedate||'').slice(0,10),resolved:f.resolutiondate||'',sprints:sp.length,
       sprintNames:'|'+inl.map(s=>s.name).join('|')+'|',addedIn:'|'+(addedIn[i.key]||[]).join('|')+'|',removedFrom:'|'+(removedFrom[i.key]||[]).join('|')+'|',fetchedAt:fetchedAt,
       sprintInfo:inl.map(s=>[s.name,s.startDate||'',s.endDate||'',s.state||''].join('|')).join(';')};});
-  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','team','created','updated','due','resolved','sprints','sprintNames','sprintInfo','addedIn','removedFrom','fetchedAt'],truncated:!!next};
+  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','created','updated','due','resolved','sprints','sprintNames','sprintInfo','addedIn','removedFrom','fetchedAt'],truncated:!!next};
 }});
+
+// Teams come live from Ardoq (not hard-coded): the people the four managers are "Manager Of" in the Entra Users workspace.
+// The manager ids are the only seeds (the same managers as the assistant's config/org-teams.json); the team labels are the dashboard's.
+dash.loader('org',{description:'One row per person who reports to one of the four team managers in Ardoq ("Manager Of" references, enabled accounts only), with the team label, manager and email. The manager is a row of their own team.',fn:({answer,items})=>{
+  const SEEDS=[['Network','0bd407db948f7278d1c1757d'],['DBA','b97dfc592bc073ea57913a70'],['SRE Cloud','1969f258472d4450f74b2ee8'],['SRE Project','c36dc24d5c6848cfbfc40e49']];
+  const has=a=>a&&Array.isArray(a.components)&&Array.isArray(a.references);
+  const a=has(answer)?answer:(Array.isArray(items)?items.map(x=>(x&&x.result)||x).find(has):null);
+  if(!a)throw new Error('The Ardoq answer had no components and references.');
+  const byId=new Map(a.components.map(c=>[c._id,c]));
+  const rows=[],seen=new Set(),asOf=new Date().toISOString();
+  SEEDS.forEach(([team,id])=>{
+    const mgr=byId.get(id);if(!mgr)return;
+    const members=a.references.filter(r=>r.typeName==='Manager Of'&&r.source===id).map(r=>byId.get(r.target)).filter(c=>c&&c.typeName==='Person'&&String((c.fields||{}).account_enabled)!=='false');
+    [mgr].concat(members).forEach(c=>{if(seen.has(c._id))return;seen.add(c._id);
+      rows.push({team:team,manager:mgr.name,person:c.name,email:(c.fields||{}).contact_email||'',personId:c._id,asOf:asOf});});});
+  if(rows.length<SEEDS.length)throw new Error('Ardoq returned no "Manager Of" reports for the team managers.');
+  return {data:rows,columns:['team','manager','person','email','personId','asOf']};
+}});
+const normName=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+// Team rows, best source first: live from Ardoq (viewer has the connector), else the last pull the daily report saved
+// as a file (dataset orgsnap), else the pull embedded at build time.
+const orgRows=(live,snap)=>live&&live.length?live:(snap&&snap.length?snap:ORG_SNAP.rows.map(r=>({team:r[0],manager:r[1],person:r[2],asOf:ORG_SNAP.asOf})));
+const teamIndex=(live,snap)=>{const m=new Map();orgRows(live,snap).forEach(r=>m.set(normName(r.person),r.team));return m;};
+const managerOf=(live,snap)=>{const o={};orgRows(live,snap).forEach(r=>{o[r.team]=r.manager;});return o;};
 
 dash.calc('fetched',{title:'Last refresh from Jira',description:'When the Jira call last ran: the fetch time carried by the loaded issues.',inputs:['issues'],fn:(issues)=>[{at:issues.reduce((m,r)=>(r.fetchedAt&&r.fetchedAt>m?r.fetchedAt:m),'')}]});
 dash.calc('sprintlist',{title:'Sprints loaded',description:'Each sprint in the data, with its dates, state and number of issues.',inputs:['issues'],fn:(issues)=>{
@@ -463,9 +489,10 @@ dash.calc('sprintlist',{title:'Sprints loaded',description:'Each sprint in the d
   return [...m.values()].sort((a,b)=>String(b.start).localeCompare(String(a.start))||b.name.localeCompare(a.name));
 }});
 
-dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues that belong to at least one sprint picked in the Sprint filter (with none picked, every loaded sprint), by the Changes filter: ground tickets (in the sprint at its start, unchanged), tickets added after the start, and tickets removed after the start. Nothing ticked means all three.',inputs:['issues'],fn:(issues)=>{
+dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues that belong to at least one sprint picked in the Sprint filter (with none picked, every loaded sprint), by the Changes filter: ground tickets (in the sprint at its start, unchanged), tickets added after the start, and tickets removed after the start. Nothing ticked means all three.',inputs:['issues','org','orgsnap'],fn:(issues,org,orgsnap)=>{
+  const idx=teamIndex(org,orgsnap);
   const p=dash.params(),ch=changesSel(p),inc=k=>!ch.length||ch.includes(k),S=sprintScope(p,issues);
-  return issues.filter(r=>S.some(s=>has(r.sprintNames,s)?inc(has(r.addedIn,s)?'added':'ground'):(inc('removed')&&has(r.removedFrom,s))));
+  return issues.filter(r=>S.some(s=>has(r.sprintNames,s)?inc(has(r.addedIn,s)?'added':'ground'):(inc('removed')&&has(r.removedFrom,s)))).map(r=>Object.assign({},r,{team:r.assignee?(idx.get(normName(r.assignee))||'Unmapped'):'Unassigned'}));
 }});
 
 dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, status, sprints carried, search).',inputs:['scoped'],fn:(issues)=>{
@@ -526,7 +553,8 @@ dash.calc('pivot',{title:'Tickets by epic and status',description:'Issue counts 
   rows.forEach(o=>addSayDo(o,sl));addSayDo(tot,sl);
   return rows.length?rows.concat([tot]):[];
 }});
-dash.calc('tpivot',{title:'Say/Do status per team',description:'Issue counts per team (with its manager), one column per status in lifecycle order, plus Say/Do % (Done divided by tickets without Rejected) and the total.',inputs:['fissues','statuslist'],fn:(issues,sl)=>{
+dash.calc('tpivot',{title:'Say/Do status per team',description:'Issue counts per team (with its manager), one column per status in lifecycle order, plus Say/Do % (Done divided by tickets without Rejected) and the total.',inputs:['fissues','statuslist','org','orgsnap'],fn:(issues,sl,org,orgsnap)=>{
+  const MGR=managerOf(org,orgsnap);
   const blank=(o)=>{sl.forEach(s=>{o['s_'+s.status]=0;});return o;};
   const m=new Map();
   issues.forEach(r=>{const k=r.team;
@@ -557,6 +585,11 @@ dash.draw('fetched-at',el=>{const g=dash.data('fetched');
   if(g.status==='loading'){el.textContent='updating…';return;}
   const t=g.status==='ok'&&g.data[0]?g.data[0].at:'';
   el.textContent=t?new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'—';});
+dash.draw('org-at',el=>{const g=dash.data('org');
+  if(g.status==='loading'){el.textContent='updating…';return;}
+  if(g.status==='ok'&&g.data[0]){el.textContent=new Date(g.data[0].asOf).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});return;}
+  const f=dash.data('orgsnap'),at=f.status==='ok'&&f.data[0]?f.data[0].asOf:ORG_SNAP.asOf;
+  el.textContent='Ardoq connector not available; using the last pull from '+String(at).slice(0,10);});
 dash.draw('sprint-names',el=>{const l=chosen();el.textContent=l.length?l.map(s=>s.name).join(', '):'—';});
 dash.draw('timeleft',el=>{const g=dash.data('kpi');
   if(g.status!=='ok'||!g.data.length||!g.data[0].sprintEnd){el.textContent='—';return;}
@@ -725,7 +758,7 @@ dash.draw('f-assignee-label',el=>{el.textContent=label('people','All people')(as
 
 const teamSel=()=>arr(dash.params().team);
 dash.draw('f-team',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
-  const mgr=MGR,order=TEAM_ORDER;
+  const mgr=managerOf(dash.data('org').data,dash.data('orgsnap').data),order=TEAM_ORDER;
   const m=countBy(g.data,r=>r.team);
   checklist(box,order.filter(k=>m.has(k)).map(k=>({k,t:k+(mgr[k]?' · '+mgr[k]:''),n:m.get(k)})),teamSel,v=>dash.setParams({team:v}));});
 dash.draw('f-team-label',el=>{el.textContent=label('teams','All teams')(teamSel());});
@@ -806,11 +839,12 @@ function paintRows(tb){const g=dash.data('fissues');
   const rows=sortIssues(g.data.slice());
   const c=C();
   rows.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.key);
+    const late=dueKind(r)==='overdue';if(late)tr.className='overdue';  // open and due before today: tinted row, plus the days late in words
     const td=(t,cls)=>{const e=document.createElement('td');if(cls)e.className=cls;e.textContent=t;tr.appendChild(e);return e;};
     jlink(td(''),r.key);
     td(r.summary,'sum');
     const s=td('');const dot=document.createElement('span');dot.className='rs-dot';dot.style.background=c[r.group];s.appendChild(dot);s.appendChild(document.createTextNode(r.status));
-    td(r.priority);jlink(td(''),r.parent);td(r.assignee||'—');td(r.due?fd(new Date(r.due+'T00:00:00Z'))+(dueKind(r)==='overdue'?' · overdue':''):'—','num');td(String(r.sprints),'num');td(r.updated?fd(new Date(r.updated)):'—','num');td(CHG.get(r)||'—');
+    td(r.priority);jlink(td(''),r.parent);td(r.assignee||'—');const dc=td(r.due?fd(new Date(r.due+'T00:00:00Z')):'—','num');if(late){const o=document.createElement('span');o.className='odn';o.textContent='overdue '+daysLate(r)+' d';dc.appendChild(o);}td(String(r.sprints),'num');td(r.updated?fd(new Date(r.updated)):'—','num');td(CHG.get(r)||'—');
     tb.appendChild(tr);});
   if(!rows.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=10;e.className='rs-empty';e.textContent='No issues match these filters.';tr.appendChild(e);tb.appendChild(tr);}
 }
@@ -848,7 +882,7 @@ on('epic-clear',()=>dash.setParams({epic:[]}));
 on('epic-all',()=>{const s=new Set(epicSel());document.querySelectorAll('#epic-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({epic:[...s]});});
 const es=$('epic-search');if(es)es.addEventListener('input',epicSearch);
 on('f-reset',()=>dash.resetParams());
-on('refresh',()=>{dash.refresh('issues');});
+on('refresh',()=>{dash.refresh('issues');dash.refresh('org');});
 
 // ---------- retro board ----------
 const COLS=[['well','Went well','var(--c-done)'],['improve','To improve','var(--c-rej)'],['action','Action items','var(--c-prog)']];
