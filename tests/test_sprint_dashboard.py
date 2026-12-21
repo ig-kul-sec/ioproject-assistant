@@ -127,7 +127,7 @@ def test_issues_columns_are_sortable(page):
 def test_export_html_button_sits_under_refresh(page):
     assert page.index('id="refresh"') < page.index('id="export-html"') < page.index("</header>")
     assert 'id="export-html" type="button" hidden>Export HTML</button>' in page
-    assert "'IO_SprintDashboardReport_'+sp+'_'+p.year+p.month+p.day+'_'+p.hour+p.minute+'.html'" in page
+    assert "SP.prefix+'IO_SprintDashboardReport_'+sp+'_'+p.year+p.month+p.day+'_'+p.hour+p.minute+'.html'" in page
     assert "filename:fileName()" in page and "hourCycle:'h23'" in page
     assert "mimeType:'text/html'" in page and "claude.use('downloads')" in page
 
@@ -155,9 +155,17 @@ def test_save_sharepoint_target_is_the_pmo_report_folder(env, prefix):
     assert sp["driveId"].startswith("b!") and sp["folderId"].startswith("016KZBD6")
 
 
+@pytest.mark.parametrize("env,prefix", [("prod", ""), ("dev", "DEV_")])
+def test_export_and_upload_share_one_file_name_with_the_dev_prefix(env, prefix):
+    page = build.build_page(env)
+    assert _sp(page)["prefix"] == prefix
+    assert page.count("fileName()") == 3  # definition, Export HTML, Save SharePoint
+    assert "SP.prefix+'IO_SprintDashboardReport_'" in page and "SP.prefix+fileName()" not in page
+
+
 def test_save_sharepoint_upload_call(page):
     # same snapshot and file name as Export HTML; never overwrites; one message per error code, no auto retry
-    assert "const name=SP.prefix+fileName();" in page
+    assert "const name=fileName();" in page
     assert "{driveId:SP.driveId,parentItemId:SP.folderId,filename:name,content:r.html,conflictBehavior:'fail'}" in page
     assert "1048576" in page and "dash.draw('sp-status',spPaint)" in page
     for code in ("needs_reauth", "server_not_connected", "not_in_manifest", "blocked_by_policy", "upstream_error"):
