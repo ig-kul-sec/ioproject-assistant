@@ -161,13 +161,19 @@ def sharepoint_file_url(filename: str) -> str:
     return folder if "?" in folder else folder.rstrip("/") + "/" + filename
 
 
-def header_links() -> str:
-    """Raw HTML links line for the status report header."""
+def header_links(dashboard: bool | None = None) -> str:
+    """Raw HTML links line for the status report header. With `dashboard` set, the Sprint Dashboard link follows the JIRA
+    ScrumBoard one: False = the PROD dashboard, True = the DEV dashboard (DEV_ runs). None (default) leaves it out, for
+    callers that add their own (the dashboard's own header)."""
+    dash = "" if dashboard is None else (
+        f' &nbsp;|&nbsp; <a href="{SPRINT_DASHBOARD_DEV_URL if dashboard else SPRINT_DASHBOARD_URL}" target="_blank" '
+        'rel="noopener">Sprint Dashboard</a>')
     return (
         f'<a href="{GUIDE_URL}" target="_blank" rel="noopener">AI AGENT FACTORY</a> &nbsp;|&nbsp; '
         f'<a href="{escape(sharepoint_folder_url(), quote=True)}" target="_blank" rel="noopener">SharePoint Report Archive Link</a>'
         f' &nbsp;|&nbsp; <a href="{CONFLUENCE_PARENT_URL}" target="_blank" rel="noopener">Confluence Parent Page</a>'
         f' &nbsp;|&nbsp; <a href="{escape(JIRA_BOARD_URL, quote=True)}" target="_blank" rel="noopener">JIRA ScrumBoard</a>'
+        + dash
     )
 
 

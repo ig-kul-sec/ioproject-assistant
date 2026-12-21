@@ -1231,7 +1231,7 @@ def _render(data: dict, title: str, compact: bool) -> str:
         brand.head(title, EXTRA_CSS, fonts=not compact)
         + "<body id='top'>"
         + brand.banner("I&O PROJECT STATUS REPORT", f"Generated: {_stamp(data.get('generated_at'))}",
-                       _range(data.get("window")), compact=compact, note_html=brand.header_links(),
+                       _range(data.get("window")), compact=compact, note_html=brand.header_links(brand.is_dev(title)),
                        subtitle_last=True, dev=brand.is_dev(title))
         + "<div class='wrap layout'>"
         + _contents(projects, bool(gaps))

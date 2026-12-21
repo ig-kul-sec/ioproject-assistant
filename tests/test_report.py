@@ -962,3 +962,14 @@ def test_sprint_dashboard_has_no_filters_or_buttons_and_old_data_still_renders()
     assert "<button" not in panel and "<input" not in panel and "<select" not in panel
     old = report.render({"sprint": {"name": "S1", "tickets": [{"key": "IOSP-1", "status": "Open"}]}, "projects": []}, "R")
     assert "Carried over" in old and "n/a: the ticket data carries no sprint counts." in old
+
+
+def test_header_link_box_has_the_sprint_dashboard_after_the_scrumboard():
+    from ioassistant import brand
+    base = {"sprint": {"name": "S1", "tickets": []}, "projects": []}
+    for run, url in (("R", brand.SPRINT_DASHBOARD_URL), ("DEV_R", brand.SPRINT_DASHBOARD_DEV_URL)):
+        head = report.render(base, run).split("<nav", 1)[0]
+        box = re.search(r"AI AGENT FACTORY</a>.*?Sprint Dashboard</a>", head, re.S)
+        assert box and box.group(0).index("JIRA ScrumBoard</a>") < box.group(0).index("Sprint Dashboard</a>")
+        assert 'href="%s" target="_blank" rel="noopener">Sprint Dashboard</a>' % url in head
+    assert "Sprint Dashboard" not in brand.header_links()  # no link unless the caller asks (the dashboard adds its own)

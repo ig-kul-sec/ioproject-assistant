@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.7] - 2026-12-22
+
+### Changed
+- **Status report: the header link box has a "Sprint Dashboard" link** after "JIRA ScrumBoard" (the PROD dashboard, the DEV dashboard in `DEV_` runs). `brand.header_links(dashboard=...)`; the Sprint Dashboard's own header and the leadership report keep their links as they were.
+
 ## [2.0.6] - 2026-12-22
 
 ### Added
