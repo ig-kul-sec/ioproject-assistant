@@ -110,6 +110,13 @@ def test_last_refresh_line_sits_under_the_sprint_dates_in_eastern_time(page):
     assert "fetchedAt:fetchedAt" in page and "dash.calc('fetched'" in page and "dash.draw('fetched-at'" in page
 
 
+def test_issues_columns_are_sortable(page):
+    card = page[page.index('id="issues-card"'):]
+    heads = re.findall(r'<th data-field="(\w+)" data-sort="\1" tabindex="0" aria-sort="none"', card)
+    assert heads == ["key", "summary", "status", "priority", "parent", "assignee", "sprints", "updated"]
+    assert "function sortIssues(" in page and "dash.draw('rows',paintRows)" in page
+
+
 def test_script_is_valid_javascript(page, tmp_path):
     node = shutil.which("node")
     if not node:

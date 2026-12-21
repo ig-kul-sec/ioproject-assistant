@@ -66,6 +66,11 @@
 .rs-scroll{overflow-x:auto;max-height:520px;overflow-y:auto}
 .rs table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption)}
 .rs th{position:sticky;top:0;background:var(--color-panel);text-align:left;font-weight:600;color:var(--forest);padding:7px 8px;border-bottom:2px solid color-mix(in srgb,var(--forest) 35%,var(--ow));white-space:nowrap}
+#issues-card th[data-sort]{cursor:pointer;user-select:none}
+#issues-card th[data-sort]:hover{background:color-mix(in srgb,var(--mint) 22%,var(--ow))}
+#issues-card th[data-sort]:focus-visible{outline:2px solid var(--forest);outline-offset:-2px}
+#issues-card th[aria-sort=ascending]::after{content:" \25B2";font-size:10px}
+#issues-card th[aria-sort=descending]::after{content:" \25BC";font-size:10px}
 .rs td{padding:6px 8px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
 .rs td.sum{min-width:220px}
 .rs td a{color:var(--forest);text-decoration-color:color-mix(in srgb,var(--forest) 40%,var(--ow))}
@@ -234,8 +239,8 @@
     <div class="rs-scroll dash-skeleton" id="issues-scroll">
       <table data-source="fissues" data-row-key="key">
         <thead><tr>
-          <th data-field="key">Key</th><th data-field="summary">Summary</th><th data-field="status">Status</th>
-          <th data-field="priority">Priority</th><th data-field="parent">Epic</th><th data-field="assignee">Assignee</th><th data-field="sprints">Sprints</th><th data-field="updated">Updated</th>
+          <th data-field="key" data-sort="key" tabindex="0" aria-sort="none" title="Click to sort">Key</th><th data-field="summary" data-sort="summary" tabindex="0" aria-sort="none" title="Click to sort">Summary</th><th data-field="status" data-sort="status" tabindex="0" aria-sort="none" title="Click to sort">Status</th>
+          <th data-field="priority" data-sort="priority" tabindex="0" aria-sort="none" title="Click to sort">Priority</th><th data-field="parent" data-sort="parent" tabindex="0" aria-sort="none" title="Click to sort">Epic</th><th data-field="assignee" data-sort="assignee" tabindex="0" aria-sort="none" title="Click to sort">Assignee</th><th data-field="sprints" data-sort="sprints" tabindex="0" aria-sort="none" title="Click to sort">Sprints</th><th data-field="updated" data-sort="updated" tabindex="0" aria-sort="none" title="Click to sort">Updated</th>
         </tr></thead>
         <tbody data-draw="rows"></tbody>
       </table>
@@ -561,12 +566,26 @@ dash.draw('f-count',el=>{const a=dash.data('scoped'),f=dash.data('fissues');
   const p=dash.params();
   const fq=$('f-q');if(fq&&document.activeElement!==fq)fq.value=p.q||'';
   el.textContent=a.status==='ok'&&f.status==='ok'?'Showing '+f.data.length+' of '+a.data.length+' issues':'';});
-dash.draw('rows',tb=>{const g=dash.data('fissues');
+// Issues table sorting: click a header (asc, desc, back to the default order). Empty values always sort last.
+const ISORT={f:'',d:1};
+const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+const SORTERS={key:(a,b)=>natural(a.key,b.key),summary:(a,b)=>natural(a.summary,b.summary),
+  status:(a,b)=>sidx(a.status)-sidx(b.status)||natural(a.status,b.status),
+  priority:(a,b)=>(PRI[a.priority]??9)-(PRI[b.priority]??9),parent:(a,b)=>natural(a.parent,b.parent),
+  assignee:(a,b)=>natural(a.assignee,b.assignee),sprints:(a,b)=>a.sprints-b.sprints,
+  updated:(a,b)=>(Date.parse(a.updated)||0)-(Date.parse(b.updated)||0)};
+const EMPTY={parent:r=>!r.parent,assignee:r=>!r.assignee,updated:r=>!r.updated};
+function sortIssues(rows){
+  const f=ISORT.f;
+  if(!f)return rows.sort((x,y)=>GROUPS.indexOf(x.group)-GROUPS.indexOf(y.group)||(PRI[x.priority]??9)-(PRI[y.priority]??9)||natural(x.key,y.key));
+  const cmp=SORTERS[f],em=EMPTY[f];
+  return rows.sort((x,y)=>{if(em){const a=em(x),b=em(y);if(a!==b)return a?1:-1;}return ISORT.d*cmp(x,y)||natural(x.key,y.key);});}
+function paintRows(tb){const g=dash.data('fissues');
   const wrap=$('issues-scroll');
   if(wrap&&g.status!=='loading')wrap.classList.remove('dash-skeleton');
   tb.replaceChildren();
   if(g.status!=='ok')return;
-  const rows=g.data.slice().sort((x,y)=>GROUPS.indexOf(x.group)-GROUPS.indexOf(y.group)||(PRI[x.priority]??9)-(PRI[y.priority]??9)||x.key.localeCompare(y.key,undefined,{numeric:true}));
+  const rows=sortIssues(g.data.slice());
   const c=C();
   rows.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.key);
     const td=(t,cls)=>{const e=document.createElement('td');if(cls)e.className=cls;e.textContent=t;tr.appendChild(e);return e;};
@@ -576,7 +595,15 @@ dash.draw('rows',tb=>{const g=dash.data('fissues');
     td(r.priority);jlink(td(''),r.parent);td(r.assignee||'—');td(String(r.sprints),'num');td(r.updated?fd(new Date(r.updated)):'—','num');
     tb.appendChild(tr);});
   if(!rows.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=8;e.className='rs-empty';e.textContent='No issues match these filters.';tr.appendChild(e);tb.appendChild(tr);}
-});
+}
+dash.draw('rows',paintRows);
+document.querySelectorAll('#issues-card th[data-sort]').forEach(h=>{
+  const go=()=>{const f=h.getAttribute('data-sort');
+    if(ISORT.f!==f){ISORT.f=f;ISORT.d=1;}else if(ISORT.d===1)ISORT.d=-1;else{ISORT.f='';ISORT.d=1;}
+    document.querySelectorAll('#issues-card th[data-sort]').forEach(x=>x.setAttribute('aria-sort',x===h&&ISORT.f?(ISORT.d===1?'ascending':'descending'):'none'));
+    const tb=document.querySelector('#issues-card tbody');if(tb)paintRows(tb);};
+  h.addEventListener('click',go);
+  h.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});});
 const fq=$('f-q');if(fq)fq.addEventListener('input',()=>dash.setParams({q:fq.value}));
 
 // popovers: one open at a time, closed by an outside click or Escape
