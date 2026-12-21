@@ -6,6 +6,8 @@ Dashboard changes only; the plugin has its own `CHANGELOG.md` at the repo root.
 ### Added
 - Two environments: `prod` (branch `main`, the live artifact) and `dev` (branch `DEV`, a second artifact with a DEV badge and a "(DEV)" title). `build.py --env prod|dev` writes `dist/<env>/` and stops when the checked-out branch does not match.
 - Footer build stamp: environment, branch, short commit.
+- Header links as in the IO Project Assistant report: AI AGENT FACTORY, SharePoint Report Archive Link, Confluence Parent Page, JIRA ScrumBoard.
+- Version footer as in the report (AI AGENT FACTORY: IO Project Assistant, Version, Author, User-Guide, GitHub, sectigo.com, copyright). `build.py` takes both blocks from the plugin's `ioassistant.brand`, so the version follows each plugin bump after a rebuild.
 ### Changed
 - `config.json` now holds an `environments` map. `dist/` is split per environment.
 

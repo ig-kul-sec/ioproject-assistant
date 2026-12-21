@@ -65,6 +65,20 @@ def test_page_uses_the_brand_fonts_and_logo(page):
     assert 'src="data:image/png;base64,' in page
 
 
+def test_header_links_and_footer_match_the_assistant_report(page):
+    from ioassistant import __version__, brand
+    head = re.search(r'<p class="rs-links">(.*?)</p>', page, re.S).group(1)
+    labels = re.findall(r">([^<]+)</a>", head)
+    assert labels == ["AI AGENT FACTORY", "SharePoint Report Archive Link", "Confluence Parent Page", "JIRA ScrumBoard"]
+    for url in (brand.GUIDE_URL, brand.REPORT_FOLDER_URL, brand.CONFLUENCE_PARENT_URL, brand.JIRA_BOARD_URL):
+        assert 'href="%s"' % url in head
+    foot = re.search(r"<footer>.*?</footer>", page, re.S).group(0)
+    assert foot == brand.footer() and "Version: %s" % __version__ in foot
+    assert brand.AUTHOR_EMAIL in foot and brand.REPO_URL in foot and "User-Guide</a>" in foot
+    assert "sectigo.com" in foot and "Sectigo&copy; 2026. All rights reserved." in foot
+    assert page.index("<footer>") < page.index('class="rs-foot rs-build"')  # the build stamp stays last
+
+
 def test_script_is_valid_javascript(page, tmp_path):
     node = shutil.which("node")
     if not node:

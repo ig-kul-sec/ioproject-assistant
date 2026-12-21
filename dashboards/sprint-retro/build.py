@@ -23,6 +23,7 @@ from the plugin's own brand folder, so there is one copy of them in the repo.
 import argparse
 import base64
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -31,7 +32,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-BRAND = REPO / "plugins" / "ioproject-assistant" / "src" / "ioassistant" / "brand"
+PLUGIN_SRC = REPO / "plugins" / "ioproject-assistant" / "src"
+BRAND = PLUGIN_SRC / "ioassistant" / "brand"
 MAX_DOC_BYTES = 250_000  # a database document holds at most 256 KiB
 GLYPHS = ("U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,"
           "U+2022,U+2026,U+00B7,U+25BE,U+00D7")
@@ -100,6 +102,25 @@ def check_branch(env: str, cfg: dict, branch: str = None) -> str:
     return ""
 
 
+def report_blocks() -> tuple:
+    """(header links, footer) exactly as the IO Project Assistant report renders them.
+
+    They come from the plugin's own brand module, so the links, the version (plugin __version__), the author, the
+    user guide and the repo stay in step with the report. The SharePoint folder is the built-in default, not the
+    SHAREPOINT_REPORT_FOLDER_URL of the machine that builds.
+    """
+    if str(PLUGIN_SRC) not in sys.path:
+        sys.path.insert(0, str(PLUGIN_SRC))
+    from ioassistant import brand
+    saved = os.environ.pop("SHAREPOINT_REPORT_FOLDER_URL", None)
+    try:
+        links = brand.header_links()
+    finally:
+        if saved is not None:
+            os.environ["SHAREPOINT_REPORT_FOLDER_URL"] = saved
+    return links, brand.footer()
+
+
 def build_stamp(env: str, branch: str, sha: str) -> str:
     return "Build: %s · branch %s · %s" % (env, branch, sha or "no git sha")
 
@@ -112,7 +133,10 @@ def build_page(env: str = "prod", branch: str = None, sha: str = None) -> str:
     page = (HERE / "src" / "index.src.html").read_text(encoding="utf-8")
     logo = "data:image/png;base64," + _b64((BRAND / "sectigo-logo-light.png").read_bytes())
     badge = '<span class="rs-env">%s</span>' % e["badge"] if e.get("badge") else ""
+    links, footer = report_blocks()
     page = (page.replace("@@FONTS@@", fonts_css())
+                .replace("@@LINKS@@", links)
+                .replace("@@FOOTER@@", footer)
                 .replace("@@LOGO@@", logo)
                 .replace("@@BG@@", e["heroBlob"])
                 .replace("@@ENVBADGE@@", badge)
