@@ -13,7 +13,7 @@ It is a Claude **Data** artifact, not part of the plugin: the plugin users insta
 | `prod` | `main` | https://claude.ai/artifact/P2hUi4WiYpLAxUCBazTBm6 | the dashboard the team uses |
 | `dev` | `DEV` | https://claude.ai/artifact/FfVTa44y4UWMdhzZpAZQnQ | title ends in "(DEV)", coral DEV badge in the header |
 
-Both pages carry a footer stamp: environment, branch and short commit. Work on `DEV`, check the change on the dev artifact, then release `DEV` to `main` (the existing deploy workflow) and publish `prod` from `main`.
+The dev page shows a DEV badge and a red "DEV:" in front of the title, as the DEV reports of the assistant do. Work on `DEV`, check the change on the dev artifact, then release `DEV` to `main` (the existing deploy workflow) and publish `prod` from `main`.
 
 What "connected" means: a git branch cannot write into an artifact by itself, because the artifact's database is only writable through Claude's artifact tools. So the link is by configuration (`config.json` maps each environment to a branch and an artifact) and by a guard: `build.py --env dev` stops unless the checked-out branch is `DEV`, and `--env prod` unless it is `main`. A deploy is then one request to Claude (see Deploy). Nothing updates an artifact on push.
 
@@ -21,7 +21,7 @@ What "connected" means: a git branch cannot write into an artifact by itself, be
 
 | Path | What it is | Artifact document |
 |---|---|---|
-| `src/index.src.html` | The page: styles, markup and one script. Holds `@@FONTS@@`, `@@LOGO@@`, `@@BG@@`, `@@ENVBADGE@@` and `@@BUILD@@` placeholders | `files/index.html` |
+| `src/index.src.html` | The page: styles, markup and one script. Holds `@@FONTS@@`, `@@LOGO@@`, `@@BG@@`, `@@ENVBADGE@@`, `@@DEVMARK@@`, `@@LINKS@@` and `@@FOOTER@@` placeholders | `files/index.html` |
 | `src/datasets/issues.json` | The Jira call (JQL, fields) | `datasets/issues` |
 | `src/params.json` | Filter defaults (sprint default is I&O 26.51) | `dash/params` |
 | `src/meta.json` | Title and language | `dash/meta` |

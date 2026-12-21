@@ -121,18 +121,14 @@ def report_blocks() -> tuple:
     return links, brand.footer()
 
 
-def build_stamp(env: str, branch: str, sha: str) -> str:
-    return "Build: %s · branch %s · %s" % (env, branch, sha or "no git sha")
-
-
-def build_page(env: str = "prod", branch: str = None, sha: str = None) -> str:
+def build_page(env: str = "prod") -> str:
     cfg = load_config()
     e = cfg["environments"][env]
-    branch = e["branch"] if branch is None else branch
-    sha = git("rev-parse", "--short", "HEAD") if sha is None else sha
     page = (HERE / "src" / "index.src.html").read_text(encoding="utf-8")
     logo = "data:image/png;base64," + _b64((BRAND / "sectigo-logo-light.png").read_bytes())
     badge = '<span class="rs-env">%s</span>' % e["badge"] if e.get("badge") else ""
+    # "DEV:" in front of the title, as in the IO Project Assistant report (dev builds only)
+    devmark = '<span class="rs-devmark">DEV:</span> ' if e.get("badge") else ""
     links, footer = report_blocks()
     page = (page.replace("@@FONTS@@", fonts_css())
                 .replace("@@LINKS@@", links)
@@ -140,7 +136,7 @@ def build_page(env: str = "prod", branch: str = None, sha: str = None) -> str:
                 .replace("@@LOGO@@", logo)
                 .replace("@@BG@@", e["heroBlob"])
                 .replace("@@ENVBADGE@@", badge)
-                .replace("@@BUILD@@", build_stamp(env, branch, sha)))
+                .replace("@@DEVMARK@@", devmark))
     return page
 
 
@@ -190,7 +186,7 @@ def main(argv=None) -> int:
         if err:
             print("STOP:", err, file=sys.stderr)
             return 2
-    page = build_page(args.env, branch=branch or cfg["environments"][args.env]["branch"])
+    page = build_page(args.env)
     problems = verify(page)
     for p in problems:
         print("PROBLEM:", p, file=sys.stderr)

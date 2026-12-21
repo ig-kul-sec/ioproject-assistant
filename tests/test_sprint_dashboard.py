@@ -27,7 +27,7 @@ def env(request):
 
 @pytest.fixture(scope="module")
 def page(env):
-    return build.build_page(env, sha="abc1234")
+    return build.build_page(env)
 
 
 def test_page_passes_the_build_checks(page):
@@ -50,9 +50,15 @@ def test_branch_guard():
     assert build.main(["--env", "dev", "--check", "--no-branch-check"]) == 0
 
 
-def test_only_dev_carries_the_badge_and_every_page_the_stamp(env, page):
+def test_only_dev_carries_the_badge_and_the_title_prefix(env, page):
     assert ('class="rs-env"' in page) == (env == "dev")
-    assert "Build: %s" % env in page and "abc1234" in page
+    assert ('<span class="rs-devmark">DEV:</span>' in page) == (env == "dev")
+    assert "Build:" not in page and "rs-build" not in page  # no build stamp on any page
+
+
+def test_dev_prefix_stays_out_of_the_title_the_exports_read(page):
+    # the script draws into #title and the exports read it, so the prefix must sit outside that element
+    assert re.search(r'<h1>(?:<span class="rs-devmark">DEV:</span> )?<span id="title" data-draw="title">—</span></h1>', page)
 
 
 def test_dev_title_is_marked():
@@ -76,7 +82,7 @@ def test_header_links_and_footer_match_the_assistant_report(page):
     assert foot == brand.footer() and "Version: %s" % __version__ in foot
     assert brand.AUTHOR_EMAIL in foot and brand.REPO_URL in foot and "User-Guide</a>" in foot
     assert "sectigo.com" in foot and "Sectigo&copy; 2026. All rights reserved." in foot
-    assert page.index("<footer>") < page.index('class="rs-foot rs-build"')  # the build stamp stays last
+    assert page.rstrip().endswith("</script>") and "</footer>" in page  # the footer is the last visible block
 
 
 def test_script_is_valid_javascript(page, tmp_path):

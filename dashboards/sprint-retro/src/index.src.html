@@ -97,7 +97,7 @@
 .rs footer a{color:var(--forest);text-decoration-color:var(--mint);text-underline-offset:2px}
 .rs footer a:hover{background:var(--mint)}
 .rs-env{position:absolute;top:14px;right:16px;padding:3px 10px;border-radius:999px;background:var(--coral);color:var(--ob);font:700 12px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.06em}
-.rs-build{margin-top:6px;opacity:.75}
+.rs-hero .rs-devmark{color:#ff3b30}
 @media print{.rs-ex{display:none}.rs-page{background:none;padding:0;min-height:0}.rs-form,.rs-btn,.rs-filters{display:none}.rs-scroll{max-height:none;overflow:visible}}
 </style>
 
@@ -106,7 +106,7 @@
     @@ENVBADGE@@<img class="rs-logo" src="@@LOGO@@" alt="Sectigo">
     <div class="rs-head">
       <div>
-        <h1 id="title" data-draw="title">—</h1>
+        <h1>@@DEVMARK@@<span id="title" data-draw="title">—</span></h1>
         <p class="rs-sub"><span data-draw="k-sprintStart" data-source="kpi" data-field="sprintStart" data-row="0">—</span> to <span data-draw="k-sprintEnd" data-source="kpi" data-field="sprintEnd" data-row="0">—</span> · <span data-draw="sprint-names">—</span> · live from Jira</p>
       </div>
       <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
@@ -257,7 +257,6 @@
 
   <p class="rs-foot">Source: Jira, issues in the sprints listed in the Sprint filter (<code>sprint in ("I&amp;O 26.49", "I&amp;O 26.50", "I&amp;O 26.51")</code>). Statuses are current, not as they stood at the end of each sprint, and an issue that sits in several selected sprints is counted once. Story points are not filled in on these issues, so everything counts issues. QA counts as Done. Rejected issues are treated as removed scope.</p>
   @@FOOTER@@
-  <p class="rs-foot rs-build">@@BUILD@@</p>
 </div></div>
 
 <script>
