@@ -108,6 +108,8 @@
 .rs footer a{color:var(--forest);text-decoration-color:var(--mint);text-underline-offset:2px}
 .rs footer a:hover{background:var(--mint)}
 .rs-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.rs-hero .rs-spmsg{max-width:280px;margin:0;font-size:12px;text-align:right;overflow-wrap:anywhere}
+.rs-btn[aria-busy="true"]{opacity:.6;cursor:progress}
 .rs-hero .rs-btn.rs-ghost{color:var(--ow);border-color:color-mix(in srgb,var(--ow) 55%,var(--forest))}
 .rs-hero .rs-btn.rs-ghost:hover{background:color-mix(in srgb,var(--ow) 14%,var(--forest));border-color:var(--ow)}
 .rs-env{position:absolute;top:14px;right:16px;padding:3px 10px;border-radius:999px;background:var(--coral);color:var(--ob);font:700 12px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.06em}
@@ -126,7 +128,9 @@
       </div>
       <div class="rs-actions">
         <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
+        <button class="rs-btn rs-ghost" id="save-sharepoint" type="button" hidden>Save SharePoint</button>
         <button class="rs-btn rs-ghost" id="export-html" type="button" hidden>Export HTML</button>
+        <p class="rs-sub rs-spmsg" id="sp-status" data-draw="sp-status" role="status" hidden></p>
       </div>
     </div>
     <p class="rs-links">@@LINKS@@</p>
@@ -816,7 +820,7 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
     const clone=page.cloneNode(true);
     const fb=clone.querySelector('#filterbar');
     if(fb){const p=document.createElement('p');p.className='rs-sub';p.textContent=filterLine();fb.replaceChildren(p);fb.style.position='static';}
-    clone.querySelectorAll('.rs-tabs,.rs-form,.rs-ex,.rs-x,#refresh,#export-html,.rs-ms-pop,script').forEach(n=>n.remove());
+    clone.querySelectorAll('.rs-tabs,.rs-form,.rs-ex,.rs-x,#refresh,#save-sharepoint,#export-html,#sp-status,.rs-ms-pop,script').forEach(n=>n.remove());
     clone.querySelectorAll('.rs-panel').forEach(n=>n.removeAttribute('hidden'));
     clone.querySelectorAll('[tabindex],[title]').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('title');});
     const lr=clone.querySelector('[data-draw="fetched-at"]');
@@ -832,6 +836,32 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
     btn.addEventListener('click',()=>{if(busy)return;busy=true;btn.setAttribute('aria-busy','true');
       build().then(r=>dl.save({filename:fileName(),data:r.html,mimeType:'text/html'}))
         .catch(()=>{}).then(()=>{busy=false;btn.removeAttribute('aria-busy');});});
+  },()=>{});
+  // ---------- Save SharePoint: the same snapshot, uploaded to the PMO report folder with the viewer's own Microsoft 365 connector ----------
+  const SP=@@SPCFG@@;
+  const spBtn=$('save-sharepoint'),spMsg=$('sp-status');
+  let spText='';
+  function spPaint(el){el.textContent=spText;el.hidden=!spText;}
+  dash.draw('sp-status',spPaint);
+  function spSay(t){spText=t;if(spMsg)spPaint(spMsg);}
+  // one message per error code; a write is never retried here (a rejection is not proof the file was not saved)
+  function spError(e){const c=e&&e.code,m=String((e&&e.message)||'');
+    if(c==='too_big')return 'The snapshot is over the 1 MB SharePoint upload limit, so it was not saved.';
+    if(c==='needs_reauth')return 'Microsoft 365 needs to be reconnected (claude.ai Settings > Connectors).';
+    if(c==='server_not_connected'||c==='server_not_found')return 'Microsoft 365 is not connected for you (claude.ai Settings > Connectors).';
+    if(c==='selection_required')return 'Choose your Microsoft 365 connector when asked, then try again.';
+    if(c==='not_in_manifest'||c==='consent_required'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed')return 'Saving to SharePoint is not allowed here: Microsoft 365 access was declined or is not granted to this dashboard.';
+    if(c==='blocked_by_policy'||c==='approval_required')return 'Your organization does not allow this upload from a dashboard.';
+    if(/already exists|nameAlreadyExists/i.test(m))return 'A file with this name is already in the folder. Wait a minute and try again.';
+    if(c==='server_unavailable'||c==='upstream_error'||c==='cancelled')return 'SharePoint did not answer. Check the folder before trying again: the file may have been saved.';
+    return 'Could not save to SharePoint: '+m.slice(0,140);}
+  claude.use('mcp').then(mcp=>{if(!mcp||!spBtn)return;spBtn.hidden=false;
+    spBtn.addEventListener('click',()=>{if(busy)return;busy=true;spBtn.setAttribute('aria-busy','true');spSay('Saving to SharePoint…');
+      build().then(r=>{const name=SP.prefix+fileName();
+        if(new TextEncoder().encode(r.html).length>1048576)throw {code:'too_big'};
+        return mcp.callTool(SP.server,SP.tool,{driveId:SP.driveId,parentItemId:SP.folderId,filename:name,content:r.html,conflictBehavior:'fail'}).then(()=>name);})
+      .then(name=>spSay('Saved to SharePoint: '+name),e=>spSay(spError(e)))
+      .then(()=>{busy=false;spBtn.removeAttribute('aria-busy');});});
   },()=>{});
 })();
 })();

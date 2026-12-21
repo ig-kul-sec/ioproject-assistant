@@ -1,8 +1,17 @@
 {
   "jiraSite": "https://sectigo.atlassian.net",
   "cloudId": "a003ac56-9e97-4379-84ef-d26bdd95fdfc",
+  "sharepoint": {
+    "server": "Microsoft 365",
+    "tool": "sharepoint_upload_file",
+    "site": "IOProjectTeam",
+    "folder": "PMO AI Agent Factory/IO Project Assistant Reports",
+    "driveId": "b!dEMH7FG-NUOgopD1A4x2Z36xNltFuTZOsBF68VrFhj_ulfXLzwzsS7aobIlt--Sy",
+    "folderId": "016KZBD6VNKRPSZIEH6VDL7VA7U5RG4SB6"
+  },
   "environments": {
     "prod": {
+      "uploadPrefix": "",
       "branch": "main",
       "slug": "b265bd54-a734-4590-98a1-3083363936a5",
       "url": "https://claude.ai/artifact/P2hUi4WiYpLAxUCBazTBm6",
@@ -11,6 +20,7 @@
       "badge": ""
     },
     "dev": {
+      "uploadPrefix": "DEV_",
       "branch": "DEV",
       "slug": "76bfbe0f-c1ae-4bdb-9681-c22d0de0e1f5",
       "url": "https://claude.ai/artifact/FfVTa44y4UWMdhzZpAZQnQ",

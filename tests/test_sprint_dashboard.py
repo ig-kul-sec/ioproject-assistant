@@ -132,6 +132,44 @@ def test_export_html_button_sits_under_refresh(page):
     assert "mimeType:'text/html'" in page and "claude.use('downloads')" in page
 
 
+def test_save_sharepoint_button_sits_above_export_html(page):
+    assert page.index('id="refresh"') < page.index('id="save-sharepoint"') < page.index('id="export-html"')
+    assert 'id="save-sharepoint" type="button" hidden>Save SharePoint</button>' in page
+    # hidden until the viewer's Microsoft 365 connector is available; left out of the exported snapshot
+    assert "claude.use('mcp')" in page and "spBtn.hidden=false" in page
+    assert "#save-sharepoint,#export-html,#sp-status" in page
+
+
+def _sp(page):
+    m = re.search(r"const SP=(\{.*?\});", page)
+    assert m, "the SharePoint target was not injected"
+    return json.loads(m.group(1))
+
+
+@pytest.mark.parametrize("env,prefix", [("prod", ""), ("dev", "DEV_")])
+def test_save_sharepoint_target_is_the_pmo_report_folder(env, prefix):
+    sp = _sp(build.build_page(env))
+    assert sp["prefix"] == prefix
+    assert sp["server"] == "Microsoft 365" and sp["tool"] == "sharepoint_upload_file"
+    assert sp["folder"] == "PMO AI Agent Factory/IO Project Assistant Reports"
+    assert sp["driveId"].startswith("b!") and sp["folderId"].startswith("016KZBD6")
+
+
+def test_save_sharepoint_upload_call(page):
+    # same snapshot and file name as Export HTML; never overwrites; one message per error code, no auto retry
+    assert "const name=SP.prefix+fileName();" in page
+    assert "{driveId:SP.driveId,parentItemId:SP.folderId,filename:name,content:r.html,conflictBehavior:'fail'}" in page
+    assert "1048576" in page and "dash.draw('sp-status',spPaint)" in page
+    for code in ("needs_reauth", "server_not_connected", "not_in_manifest", "blocked_by_policy", "upstream_error"):
+        assert "c==='%s'" % code in page
+    assert "setTimeout" not in page[page.index("function spError"):page.index("</script>")]
+
+
+def test_no_credentials_in_the_sharepoint_target():
+    cfg = (build.HERE / "config.json").read_text(encoding="utf-8")
+    assert "sk=" not in cfg and "token" not in cfg.lower()
+
+
 def test_sprints_carried_filter(page):
     assert 'Sprints carried: <span data-draw="f-carried-label">' in page and 'id="carried-ms"' in page
     assert "cr.includes(String(Math.min(r.sprints,4)))" in page and "dash.setParams({carried:v})" in page  # buckets 1, 2, 3, 4+

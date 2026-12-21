@@ -147,6 +147,18 @@ def report_blocks(share_url: str = "") -> tuple:
     return links, brand.footer()
 
 
+def sharepoint_js(cfg: dict, env: str) -> str:
+    """The SharePoint upload target of the 'Save SharePoint' button as a script-safe JavaScript object literal.
+
+    Ids only (drive and folder), no credentials: the page calls the viewer's own Microsoft 365 connector. A dev build
+    puts DEV_ in front of the file name, as the IO Project Assistant report does, so dev files are told apart.
+    """
+    sp = cfg["sharepoint"]
+    obj = {k: sp[k] for k in ("server", "tool", "driveId", "folderId", "folder")}
+    obj["prefix"] = cfg["environments"][env].get("uploadPrefix", "")
+    return json.dumps(obj, separators=(",", ":")).replace("</", "<\\/")
+
+
 def build_page(env: str = "prod") -> str:
     cfg = load_config()
     e = cfg["environments"][env]
@@ -163,6 +175,7 @@ def build_page(env: str = "prod") -> str:
                 .replace("@@BG@@", e["heroBlob"])
                 .replace("@@ENVBADGE@@", badge)
                 .replace("@@DEVMARK@@", devmark)
+                .replace("@@SPCFG@@", sharepoint_js(cfg, env))
                 .replace("@@SCOPE@@", scope_js(load_scope())))
     return page
 

@@ -15,6 +15,8 @@ It is a Claude **Data** artifact, not part of the plugin: the plugin users insta
 
 The dev page shows a DEV badge and a red "DEV:" in front of the title, as the DEV reports of the assistant do. Work on `DEV`, check the change on the dev artifact, then release `DEV` to `main` (the existing deploy workflow) and publish `prod` from `main`.
 
+"Save SharePoint" uploads the exported snapshot to the PMO report folder through the viewer's own Microsoft 365 connector. The target (drive id, folder id) is the `sharepoint` block of `config.json`; ids only, no credentials. The viewer must have write access to the folder, and the button shows only when the page may use the connector.
+
 The header's RetroDashboard link points to the artifact of its own environment. To make it open for other people, put the share links (with `?sk=`) in `config.local.json` next to `config.json`, as `{"environments": {"dev": {"shareUrl": "..."}, "prod": {"shareUrl": "..."}}}`. That file is git-ignored on purpose: a share key is an access token and does not belong in the repo.
 
 What "connected" means: a git branch cannot write into an artifact by itself, because the artifact's database is only writable through Claude's artifact tools. So the link is by configuration (`config.json` maps each environment to a branch and an artifact) and by a guard: `build.py --env dev` stops unless the checked-out branch is `DEV`, and `--env prod` unless it is `main`. A deploy is then one request to Claude (see Deploy). Nothing updates an artifact on push.
