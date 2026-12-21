@@ -152,8 +152,13 @@
           <div class="rs-ms-list" role="group" aria-label="Epics" data-draw="f-epic" data-source="scoped"></div>
         </div>
       </div>
-      <label>Status <select class="dash-select" id="f-group" aria-label="Filter by status">
-        <option value="">All</option><option value="In Progress">In progress</option><option value="To Do">Not started</option><option value="Done">Done</option><option value="Rejected">Rejected</option></select></label>
+      <div class="rs-ms" id="group-ms">
+        <button class="rs-btn" id="group-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="group-pop">Status: <span data-draw="f-group-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="group-pop" hidden>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="group-clear" type="button">Clear</button></div>
+          <div class="rs-ms-list" role="group" aria-label="Statuses" data-draw="f-group" data-source="scoped"></div>
+        </div>
+      </div>
       <input class="rs-input" id="f-q" type="search" placeholder="Search key or summary" aria-label="Search issues">
       <button class="rs-btn" id="f-reset" type="button">Reset filters</button>
       <span class="rs-sub" data-draw="f-count"></span>
@@ -342,8 +347,8 @@ dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues tha
 }});
 
 dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, status, search).',inputs:['scoped'],fn:(issues)=>{
-  const p=dash.params(),a=p.assignee||'',t=Array.isArray(p.team)?p.team:(p.team?[p.team]:[]),pj=Array.isArray(p.project)?p.project:(p.project?[p.project]:[]),ep=Array.isArray(p.epic)?p.epic:(p.epic?[p.epic]:[]),gr=p.group||'',q=(p.q||'').toLowerCase();
-  return issues.filter(r=>(!a||(a==='Unassigned'?!r.assignee:r.assignee===a))&&(!t.length||t.includes(r.team))&&(!pj.length||pj.includes(r.project))&&(!ep.length||ep.includes(r.parent||'-'))&&(!gr||r.group===gr)&&(!q||(r.key+' '+r.summary).toLowerCase().includes(q)));
+  const p=dash.params(),a=p.assignee||'',t=Array.isArray(p.team)?p.team:(p.team?[p.team]:[]),pj=Array.isArray(p.project)?p.project:(p.project?[p.project]:[]),ep=Array.isArray(p.epic)?p.epic:(p.epic?[p.epic]:[]),gr=Array.isArray(p.group)?p.group:(p.group?[p.group]:[]),q=(p.q||'').toLowerCase();
+  return issues.filter(r=>(!a||(a==='Unassigned'?!r.assignee:r.assignee===a))&&(!t.length||t.includes(r.team))&&(!pj.length||pj.includes(r.project))&&(!ep.length||ep.includes(r.parent||'-'))&&(!gr.length||gr.includes(r.group))&&(!q||(r.key+' '+r.summary).toLowerCase().includes(q)));
 }});
 
 dash.calc('statuslist',{title:'Statuses in lifecycle order',description:'Every status used in the chosen sprints, backlog first.',inputs:['scoped'],fn:(issues)=>{
@@ -527,6 +532,13 @@ dash.draw('f-team',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.
   checklist(box,order.filter(k=>m.has(k)).map(k=>({k,t:k+(mgr[k]?' · '+mgr[k]:''),n:m.get(k)})),teamSel,v=>dash.setParams({team:v}));});
 dash.draw('f-team-label',el=>{el.textContent=label('teams','All teams')(teamSel());});
 
+const GROUP_NAMES={'In Progress':'In progress','To Do':'Not started',Done:'Done',Rejected:'Rejected'};
+const groupSel=()=>arr(dash.params().group);
+dash.draw('f-group',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
+  const m=countBy(g.data,r=>r.group);
+  checklist(box,['In Progress','To Do','Done','Rejected'].map(k=>({k,t:GROUP_NAMES[k],n:m.get(k)||0})),groupSel,v=>dash.setParams({group:v}));});
+dash.draw('f-group-label',el=>{el.textContent=label('statuses','All statuses',k=>GROUP_NAMES[k]||k)(groupSel());});
+
 const projSel=()=>arr(dash.params().project);
 dash.draw('f-project',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
   const m=countBy(g.data,r=>r.project);
@@ -547,7 +559,6 @@ dash.draw('f-epic-label',el=>{el.textContent=label('epics','All epics',k=>k==='-
 
 dash.draw('f-count',el=>{const a=dash.data('scoped'),f=dash.data('fissues');
   const p=dash.params();
-  const fg=$('f-group');if(fg)fg.value=p.group||'';
   const fq=$('f-q');if(fq&&document.activeElement!==fq)fq.value=p.q||'';
   el.textContent=a.status==='ok'&&f.status==='ok'?'Showing '+f.data.length+' of '+a.data.length+' issues':'';});
 dash.draw('rows',tb=>{const g=dash.data('fissues');
@@ -566,11 +577,10 @@ dash.draw('rows',tb=>{const g=dash.data('fissues');
     tb.appendChild(tr);});
   if(!rows.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=8;e.className='rs-empty';e.textContent='No issues match these filters.';tr.appendChild(e);tb.appendChild(tr);}
 });
-const fg=$('f-group');if(fg)fg.addEventListener('change',()=>dash.setParams({group:fg.value}));
 const fq=$('f-q');if(fq)fq.addEventListener('input',()=>dash.setParams({q:fq.value}));
 
 // popovers: one open at a time, closed by an outside click or Escape
-const POPS=['sprint','team','project','epic'];
+const POPS=['sprint','team','group','project','epic'];
 function setPop(id,open){const b=$(id+'-btn'),p=$(id+'-pop');if(!b||!p)return;p.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');
   if(open){POPS.forEach(o=>{if(o!==id)setPop(o,false);});if(id==='epic'){const s=$('epic-search');if(s)s.focus();}}}
 POPS.forEach(id=>{const b=$(id+'-btn'),p=$(id+'-pop');if(b&&p)b.addEventListener('click',()=>setPop(id,p.hidden));});
@@ -581,6 +591,7 @@ on('sprint-clear',()=>dash.setParams({sprint:[]}));
 on('sprint-active',()=>{const g=dash.data('sprintlist');if(g.status!=='ok'||!g.data.length)return;
   const a=g.data.filter(s=>s.state==='active').map(s=>s.name);dash.setParams({sprint:a.length?a:[g.data[0].name]});});
 on('team-clear',()=>dash.setParams({team:[]}));
+on('group-clear',()=>dash.setParams({group:[]}));
 on('project-clear',()=>dash.setParams({project:[]}));
 on('epic-clear',()=>dash.setParams({epic:[]}));
 on('epic-all',()=>{const s=new Set(epicSel());document.querySelectorAll('#epic-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({epic:[...s]});});

@@ -91,9 +91,10 @@ def test_header_links_and_footer_match_the_assistant_report(page):
     assert page.rstrip().endswith("</script>") and "</footer>" in page  # the footer is the last visible block
 
 
-def test_status_filter_label_and_team_say_do_section(page):
-    assert "<label>Status <select" in page and "<label>Group" not in page
-    assert 'id="f-group"' in page and "dash.setParams({group:fg.value})" in page  # label only: the logic is unchanged
+def test_status_multiselect_and_team_say_do_section(page):
+    assert 'Status: <span data-draw="f-group-label">' in page and "<label>Group" not in page and 'id="f-group"' not in page
+    assert 'id="group-ms"' in page and "dash.setParams({group:v})" in page and "gr.includes(r.group)" in page  # multi-select over the same status groups
+    assert json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["group"] == []
     team, epic = page.index("Say/Do status per team</h2>"), page.index("Tickets by epic, per status</h2>")
     assert team < epic  # the team section sits above the epic section
     assert "[['Team name','team'],['Manager name','manager']]" in page
