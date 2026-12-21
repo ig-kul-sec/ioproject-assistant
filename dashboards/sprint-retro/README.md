@@ -1,6 +1,6 @@
 # I&O Sprint Dashboard
 
-Live dashboard for the sprint retro: Jira issues for the loaded sprints (I&O 26.49 to 26.51), a multi-select Sprint filter, filters for person, team, project, epic, status and search, an epic-by-status pivot, workload per person and a retro board with text and CSV export. Styled to the Sectigo brand 2026.
+Live dashboard for the sprint retro: Jira issues for the active sprint, the previous four and the next future sprint, a multi-select Sprint filter, filters for person, team, project, epic, status and search, an epic-by-status pivot, workload per person and a retro board with text and CSV export. Styled to the Sectigo brand 2026.
 
 It is a Claude **Data** artifact, not part of the plugin: the plugin users install does not contain it.
 
@@ -27,7 +27,7 @@ What "connected" means: a git branch cannot write into an artifact by itself, be
 |---|---|---|
 | `src/index.src.html` | The page: styles, markup and one script. Holds `@@FONTS@@`, `@@LOGO@@`, `@@BG@@`, `@@ENVBADGE@@`, `@@DEVMARK@@`, `@@LINKS@@` and `@@FOOTER@@` placeholders | `files/index.html` |
 | `src/datasets/issues.json` | The Jira call (JQL, fields) | `datasets/issues` |
-| `src/params.json` | Filter defaults (sprint default is I&O 26.51) | `dash/params` |
+| `src/params.json` | Filter defaults (sprint default is the active sprint) | `dash/params` |
 | `src/meta.json` | Title and language | `dash/meta` |
 | `assets/sectigo-hero-pattern.png` | Brand background of the header, uploaded to the artifact | `/_blob/...` (id in `config.json`) |
 | `config.json` | Per environment: branch, artifact slug, link, hero image blob, title, badge; plus Jira site | not deployed |
@@ -56,7 +56,7 @@ Run it before each publish you want fresh numbers for: the page shows the time t
 
 Most changes are one of these:
 
-- **Add a sprint to the filter:** add its name to the `sprint in (...)` list in `src/datasets/issues.json`. The page reads the sprint names from the JQL, so nothing else changes. Keep `maxResults` at 100; the page follows the Jira result pages (up to 8 pages).
+- **Sprints loaded (automatic list):** the dashboard loads the active sprint, the previous 4 and the next future sprint of the I&O board (the future one stays in the Sprint filter, labelled "- future sprint"; `scope_changes.py` skips it because it has not started). Jira cannot express "the last five sprints", so before each publish run `python dashboards/sprint-retro/sprint_window.py` (reads the board, read-only; `--dry-run` only shows the list). It rewrites the sprint list in `src/datasets/issues.json` (JQL, title, description, link) and the default of the Sprint filter in `src/params.json` (the active sprint), the footer follows. Order of a publish: `sprint_window.py`, `scope_changes.py`, `build.py`. A page that is not republished keeps its list: after a sprint starts, republish. Keep `maxResults` at 100; the page follows the Jira result pages (up to 8 pages).
 - **Change the default sprint:** edit `sprint` in `src/params.json`.
 - **Move a person to another team:** do it in Ardoq (the person's "Manager Of" reference, which follows the Entra manager). The page makes no live Ardoq call (so it needs no Ardoq connector and shows no Ardoq error); it reads the teams from the last pull of the daily report, best source first: (1) the file dataset `orgsnap`, a snapshot of the latest report run's Ardoq pull; (2) the pull embedded in the page at build time (`plugins/ioproject-assistant/config/org-teams.json`, names only). The header names the date. (1) is refreshed automatically by step 3b of the assistant's `run-report` skill after each daily report (live Ardoq pulls only). By hand after a report run: `python dashboards/sprint-retro/build.py --env dev --org-snapshot output/<RUN_ID>/org_teams.json` writes `dist/org-snapshot.json` and prints the request to give Claude (upload the file, rewrite `datasets/orgsnap`). It accepts only a live pull. `orgsnap` lives only in the artifact (build/deploy does not touch it). To refresh (2): `python tools/refresh_org_snapshot.py output/<RUN_ID>/org_teams.json`, then build and deploy. The team labels and the four manager ids are fixed in the assistant's `config/org-teams.json`.
 - **Change colours or fonts:** the brand variables are at the top of the style block (`.rs-page{--forest:...}`). Use only the palette in the Sectigo brand 2026 skill and no pure white or black; `build.py` fails on `#fff` and `#000`.

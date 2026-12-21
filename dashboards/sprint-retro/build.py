@@ -104,7 +104,7 @@ org_snapshot_file = _snap.snapshot_file
 def org_snapshot() -> dict:
     """The pull embedded in the page (the assistant's bundled roster): the last resort when neither the Ardoq connector
     nor the saved snapshot file (dataset orgsnap) can be read."""
-    data = json.loads(ORG_SNAPSHOT.read_text(encoding="utf-8"))
+    data = _snap.orgteams.apply_overrides(json.loads(ORG_SNAPSHOT.read_text(encoding="utf-8")))  # + config/org-overrides.json
     return {"asOf": data["as_of"], "rows": _snapshot_rows(data)}
 
 
@@ -184,6 +184,12 @@ def sharepoint_js(cfg: dict, env: str) -> str:
     return json.dumps(obj, separators=(",", ":")).replace("</", "<\\/")
 
 
+def sprint_jql() -> str:
+    """The sprint part of the dashboard's JQL (src/datasets/issues.json, kept current by sprint_window.py), for the footer."""
+    jql = json.loads((HERE / "src" / "datasets" / "issues.json").read_text(encoding="utf-8"))["source"]["args"]["jql"]
+    return jql.split(" ORDER BY")[0].replace('","', '", "')
+
+
 def build_page(env: str = "prod") -> str:
     cfg = load_config()
     e = cfg["environments"][env]
@@ -201,6 +207,7 @@ def build_page(env: str = "prod") -> str:
                 .replace("@@ENVBADGE@@", badge)
                 .replace("@@DEVMARK@@", devmark)
                 .replace("@@SPCFG@@", sharepoint_js(cfg, env))
+                .replace("@@SPRINTJQL@@", html.escape(sprint_jql(), quote=False))
                 .replace("@@SCOPE@@", scope_js(load_scope()))
                 .replace("@@ORGSNAP@@", scope_js(org_snapshot())))
     return page

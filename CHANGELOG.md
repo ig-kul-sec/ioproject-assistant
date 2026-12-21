@@ -6,6 +6,16 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.6] - 2026-12-22
+
+### Added
+- **Temporary reporting-line overrides.** New `config/org-overrides.json` corrects the Ardoq reporting lines until Ardoq itself is fixed; `orgteams.apply_overrides` applies it to the report's team roster (live pull and bundled snapshot), to the Sprint Dashboard's team file (`dashboard-snapshot`) and to the roster embedded in the dashboard build. First entry: Karanbeer Kaur reports to Calvin Cochran (SRE Tier 2 / SRE Cloud). An entry does nothing once Ardoq already places the person under that manager; delete it then. The raw `org_teams.json` of a run stays exactly as Ardoq returned it.
+
+- **Sprint Dashboard: the active sprint, the previous 4 and the next future sprint (labelled "- future sprint" in the Sprint filter).** The dashboard's sprint list was typed in by hand (I&O 26.49 to 26.51), so a new sprint never appeared and the default stayed on the old one. New `dashboards/sprint-retro/sprint_window.py` reads the board and rewrites the sprint list (`src/datasets/issues.json`) and the default Sprint filter (`src/params.json`) to the active sprint plus the 4 closed sprints before it; the page footer lists the same sprints. Run it, then `scope_changes.py` and `build.py`, before each publish.
+
+### Changed
+- **Sprint Dashboard: the header no longer shows "Teams from the last report run: <date>".** The teams are used exactly as before; only the date line is gone.
+
 ## [2.0.5] - 2026-12-22
 
 ### Fixed

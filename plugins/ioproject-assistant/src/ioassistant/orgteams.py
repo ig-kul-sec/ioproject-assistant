@@ -8,6 +8,7 @@ from pathlib import Path
 
 OTHER = "Other"
 ROSTER_PATH = Path(__file__).resolve().parents[2] / "config" / "org-teams.json"
+OVERRIDES_PATH = Path(__file__).resolve().parents[2] / "config" / "org-overrides.json"
 
 
 def _key(value) -> str:
@@ -16,17 +17,55 @@ def _key(value) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
+def load_overrides(path: Path = OVERRIDES_PATH) -> list:
+    """The temporary reporting-line corrections (config/org-overrides.json): [{person, manager, ...}]. [] when the file is
+    missing or unreadable."""
+    try:
+        items = json.loads(Path(path).read_text(encoding="utf-8")).get("overrides", [])
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [o for o in items if isinstance(o, dict) and o.get("person") and o.get("manager")]
+
+
+def apply_overrides(roster: dict, overrides: list | None = None) -> dict:
+    """A copy of the roster with each override applied: the person is a member of the team whose manager is the override's
+    manager, and is taken out of any other team. Nothing changes when Ardoq already has the person there, or when no team has
+    that manager. The roster given is never modified; `overrides_applied` lists the people who were moved or added."""
+    overrides = load_overrides() if overrides is None else overrides
+    teams = [{**t, "members": [dict(m) for m in t.get("members", [])]} for t in roster.get("teams", [])]
+    applied = []
+    for o in overrides:
+        target = next((t for t in teams if _key(t.get("manager")) == _key(o["manager"])), None)
+        if target is None or _key(o["person"]) == _key(o["manager"]):
+            continue
+        if any(_key(m.get("name")) == _key(o["person"]) for m in target["members"]):
+            continue
+        email = None
+        for t in teams:
+            for m in t["members"]:
+                if _key(m.get("name")) == _key(o["person"]):
+                    email = email or m.get("email")
+            t["members"] = [m for m in t["members"] if _key(m.get("name")) != _key(o["person"])]
+        target["members"].append({"name": o["person"], "email": email})
+        applied.append(o["person"])
+    out = {**roster, "teams": teams}
+    if applied:
+        out["overrides_applied"] = applied
+    return out
+
+
 def load(data: dict | None = None) -> dict:
     """Roster for the report: `data["org_teams"]` (fresh from Ardoq in this run) when present, else the bundled
-    snapshot. Adds `live` (True when it came from the run) so the report can flag a static snapshot."""
+    snapshot, with the temporary overrides applied. Adds `live` (True when it came from the run) so the report can flag a
+    static snapshot."""
     fresh = (data or {}).get("org_teams")
     if isinstance(fresh, dict) and fresh.get("teams"):
-        return {**fresh, "live": True}
+        return {**apply_overrides(fresh), "live": True}
     try:
         roster = json.loads(ROSTER_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         roster = {"teams": []}
-    return {**roster, "live": False}
+    return {**apply_overrides(roster), "live": False}
 
 
 def team_index(roster: dict) -> dict:

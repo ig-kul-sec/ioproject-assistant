@@ -130,7 +130,7 @@ def compute(site: str, names: list, now=None) -> dict:
     for name in names:
         sp = board.get(name)
         start = sc._local(sp.get("startDate")) if sp else None
-        if not sp or not start:
+        if not sp or not start or sp.get("state") == "future":
             print(f"  {name}: not found on board {sc.BOARD_ID} or not started, skipped", file=sys.stderr)
             continue
         found.append((name, sp, start))

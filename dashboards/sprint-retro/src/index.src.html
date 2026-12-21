@@ -140,7 +140,7 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
       <div>
         <h1>@@DEVMARK@@<span id="title" data-draw="title">—</span></h1>
         <p class="rs-sub"><span data-draw="k-sprintStart" data-source="kpi" data-field="sprintStart" data-row="0">—</span> to <span data-draw="k-sprintEnd" data-source="kpi" data-field="sprintEnd" data-row="0">—</span> · <span data-draw="sprint-names">—</span> · live from Jira</p>
-        <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span> · Teams from the last report run: <span data-draw="org-at">—</span></p>
+        <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span></p>
       </div>
       <div class="rs-actions">
         <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
@@ -370,7 +370,7 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
   </div>
   </div>
 
-  <p class="rs-foot">Source: Jira, issues in the sprints listed in the Sprint filter (<code>sprint in ("I&amp;O 26.49", "I&amp;O 26.50", "I&amp;O 26.51")</code>). Statuses are current, not as they stood at the end of each sprint, and an issue that sits in several selected sprints is counted once. Story points are not filled in on these issues, so everything counts issues. QA counts as Done. Rejected issues are treated as removed scope.</p>
+  <p class="rs-foot">Source: Jira, issues in the sprints listed in the Sprint filter (<code>@@SPRINTJQL@@</code>). Statuses are current, not as they stood at the end of each sprint, and an issue that sits in several selected sprints is counted once. Story points are not filled in on these issues, so everything counts issues. QA counts as Done. Rejected issues are treated as removed scope.</p>
   @@FOOTER@@
 </div></div>
 
@@ -568,8 +568,6 @@ dash.draw('fetched-at',el=>{const g=dash.data('fetched');
   if(g.status==='loading'){el.textContent='updating…';return;}
   const t=g.status==='ok'&&g.data[0]?g.data[0].at:'';
   el.textContent=t?new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'—';});
-dash.draw('org-at',el=>{const f=dash.data('orgsnap'),at=f.status==='ok'&&f.data[0]?f.data[0].asOf:ORG_SNAP.asOf;
-  el.textContent=String(at).slice(0,10);});
 dash.draw('sprint-names',el=>{const l=chosen();el.textContent=l.length?l.map(s=>s.name).join(', '):'—';});
 dash.draw('timeleft',el=>{const g=dash.data('kpi');
   if(g.status!=='ok'||!g.data.length||!g.data[0].sprintEnd){el.textContent='—';return;}
@@ -585,7 +583,7 @@ dash.draw('top-open',el=>{const g=dash.data('byassignee'),t=g.status==='ok'&&g.d
 const NYD=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('en-CA',{timeZone:'America/New_York'});};
 dash.calc('burndown',{title:'Sprint burndown',description:'Open tickets at the end of each working day of one sprint (the chosen one; with several, the active or latest) against the ideal line. Counts tickets, not story points.',inputs:['fissues','sprintlist'],fn:(issues,sl)=>{
   const sel=arr(dash.params().sprint);let use=sl.filter(s=>!sel.length||sel.indexOf(s.name)>=0);if(!use.length)use=sl;
-  const sp=use.find(s=>s.state==='active')||use[0];
+  const sp=use.find(s=>s.state==='active')||use.find(s=>s.state!=='future')||use[0];
   if(!sp||!sp.start||!sp.end)return [];
   const start=NYD(sp.start),end=NYD(sp.end),today=NYD(new Date().toISOString());
   if(!start||!end)return [];
@@ -724,7 +722,7 @@ const countBy=(rows,f)=>{const m=new Map();rows.forEach(r=>{const k=f(r);m.set(k
 const label=(n,all,one)=>s=>{return !s.length?all:(s.length===1?(one?one(s[0]):s[0]):s.length+' '+n);};
 
 dash.draw('f-sprint',box=>{const g=dash.data('sprintlist');box.replaceChildren();if(g.status!=='ok')return;
-  checklist(box,g.data.map(s=>({k:s.name,t:s.name+(s.state==='active'?' · active':''),n:s.n})),selSprints,v=>dash.setParams({sprint:v}));});
+  checklist(box,g.data.map(s=>({k:s.name,t:s.name+(s.state==='active'?' · active':s.state==='future'?' - future sprint':''),n:s.n})),selSprints,v=>dash.setParams({sprint:v}));});
 dash.draw('f-sprint-label',el=>{const s=selSprints();el.textContent=!s.length?'All sprints':(s.length===1?s[0]:s.length+' sprints');});
 
 const assigneeSel=()=>arr(dash.params().assignee);

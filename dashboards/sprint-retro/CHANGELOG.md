@@ -4,6 +4,8 @@ Dashboard changes only; the plugin has its own `CHANGELOG.md` at the repo root.
 
 ## [Unreleased]
 ### Changed
+- The header no longer shows "Teams from the last report run: <date>"; the teams are used exactly as before, only the date line is gone.
+- The dashboard loads the active sprint, the previous 4 and the next future sprint (labelled "- future sprint" in the Sprint filter) (was a fixed list of three, so a new sprint never appeared). `sprint_window.py` refreshes the list and the default Sprint filter from the board before a publish; the footer lists the same sprints.
 - Teams no longer come from a live Ardoq call. The page uses the last report run's Ardoq pull (dataset `orgsnap`), else the pull embedded at build time, so it needs no Ardoq connector and no longer shows "Couldn't load from Ardoq". The header line reads "Teams from the last report run: <date>". The refresh button is "Refresh from Jira" and reloads Jira only. The `datasets/org` document is gone (delete it from the artifact on the next deploy).
 ### Added
 - "Due date" column in the JIRA Tickets table, after Assignee: the ticket's Target end, else its Due date (the same date the Due status filter uses). Overdue open tickets say "· overdue" next to the date. Sortable like the other columns; tickets without a date go last.

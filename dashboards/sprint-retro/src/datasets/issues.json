@@ -1,7 +1,7 @@
 {
-  "title": "Jira issues in sprints I&O 26.49 to 26.51",
-  "description": "Every issue in the three most recent sprints, read live from Jira.",
-  "link": "https://sectigo.atlassian.net/issues/?jql=sprint%20in%20(%22I%26O%2026.49%22%2C%22I%26O%2026.50%22%2C%22I%26O%2026.51%22)",
+  "title": "Jira issues in sprints I&O 26.48 to 27.01",
+  "description": "Every issue in the active sprint, the previous four and the next future sprint, read live from Jira.",
+  "link": "https://sectigo.atlassian.net/issues/?jql=sprint%20in%20(%22I%26O%2026.48%22%2C%22I%26O%2026.49%22%2C%22I%26O%2026.50%22%2C%22I%26O%2026.51%22%2C%22I%26O%2026.52%22%2C%22I%26O%2027.01%22)",
   "source": {
     "kind": "call",
     "connector": "Atlassian",
@@ -11,7 +11,7 @@
     },
     "args": {
       "cloudId": "a003ac56-9e97-4379-84ef-d26bdd95fdfc",
-      "jql": "sprint in (\"I&O 26.49\",\"I&O 26.50\",\"I&O 26.51\") ORDER BY key",
+      "jql": "sprint in (\"I&O 26.48\",\"I&O 26.49\",\"I&O 26.50\",\"I&O 26.51\",\"I&O 26.52\",\"I&O 27.01\") ORDER BY key",
       "maxResults": 100,
       "fields": [
         "summary",

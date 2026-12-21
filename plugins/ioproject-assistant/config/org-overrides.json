@@ -1,0 +1,11 @@
+{
+  "_note": "TEMPORARY reporting-line corrections applied on top of Ardoq (live pull and bundled snapshot) for the report and the Sprint Dashboard, until Ardoq is fixed. Delete an entry once Ardoq shows the person under that manager; an entry whose person Ardoq already places under that manager does nothing.",
+  "overrides": [
+    {
+      "person": "Karanbeer Kaur",
+      "manager": "Calvin Cochran",
+      "added": "2026-12-22",
+      "reason": "Not yet reporting to Calvin Cochran in Ardoq"
+    }
+  ]
+}

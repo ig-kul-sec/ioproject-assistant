@@ -126,7 +126,7 @@ def test_cutoff_is_the_earliest_of_planned_end_completion_and_now():
 
 
 def test_loaded_names_come_from_the_dataset_jql():
-    assert scope.loaded_names()[-1].startswith("I&O 26.")
+    assert scope.loaded_names()[-1].startswith("I&O ")
 
 
 def test_scope_file_is_not_committed():

@@ -242,6 +242,39 @@ def test_dataset_reads_the_chosen_sprints():
     assert set(default) <= set(named)
 
 
+def test_sprint_window_is_the_active_sprint_plus_the_previous_four(tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sprint_window", DASH / "sprint_window.py")
+    sw = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sw)
+    sp = lambda n, st, d: {"name": "I&O " + n, "state": st, "startDate": d}  # noqa: E731
+    board = [sp("26.47", "closed", "2026-11-17"), sp("26.48", "closed", "2026-11-24"), sp("26.49", "closed", "2026-11-30"),
+             sp("26.50", "closed", "2026-12-07"), sp("26.51", "closed", "2026-12-15"), sp("26.52", "active", "2026-12-21"),
+             sp("27.02", "future", "2027-01-04"), sp("27.01", "future", "2026-12-28"), {"name": "Backlog", "state": "future"}]
+    names, default = sw.pick(board)  # the next future sprint (earliest planned start) stays in the list
+    assert names == ["I&O 26.48", "I&O 26.49", "I&O 26.50", "I&O 26.51", "I&O 26.52", "I&O 27.01"] and default == "I&O 26.52"
+    names, default = sw.pick(board[:5])  # nothing active, no future sprint: the 4 newest closed, newest is the default
+    assert names == ["I&O 26.48", "I&O 26.49", "I&O 26.50", "I&O 26.51"][-4:] and default == "I&O 26.51"
+    ds, pr = tmp_path / "issues.json", tmp_path / "params.json"
+    ds.write_text((DASH / "src" / "datasets" / "issues.json").read_text(encoding="utf-8"), encoding="utf-8")
+    pr.write_text('{"sprint": [\n "x"\n ], "q": ""}', encoding="utf-8")
+    sw.apply(["I&O 26.51", "I&O 26.52"], "I&O 26.52", ds, pr)
+    out = json.loads(ds.read_text(encoding="utf-8"))
+    assert out["source"]["args"]["jql"] == 'sprint in ("I&O 26.51","I&O 26.52") ORDER BY key'
+    assert out["title"] == "Jira issues in sprints I&O 26.51 to 26.52"
+    assert json.loads(pr.read_text(encoding="utf-8")) == {"sprint": ["I&O 26.52"], "q": ""}
+
+
+def test_future_sprint_is_labelled_in_the_sprint_filter(page):
+    assert "s.state==='future'?' - future sprint'" in page
+    assert "use.find(s=>s.state!=='future')" in page  # the burndown never picks a sprint that has not started
+
+
+def test_footer_lists_the_sprints_of_the_jql(page):
+    named = re.findall(r'"([^"]+)"', json.loads((DASH / "src" / "datasets" / "issues.json").read_text(encoding="utf-8"))["source"]["args"]["jql"])
+    assert "@@SPRINTJQL@@" not in page and all(n.replace("&", "&amp;") in page for n in named)
+
+
 def test_share_keys_stay_out_of_the_committed_config():
     assert "sk=" not in (DASH / "config.json").read_text(encoding="utf-8")  # ?sk= keys live in the git-ignored config.local.json
 
@@ -262,12 +295,12 @@ def test_refresh_reloads_jira_only(page):
     assert "on('refresh',()=>{dash.refresh('issues');});" in page
     assert "dash.refresh('org')" not in page
     assert "Refresh from Jira</button>" in page and "Refresh from Jira and Ardoq" not in page
-    assert 'Teams from the last report run: <span data-draw="org-at">' in page and "dash.draw('org-at'" in page
+    assert "Teams from the last report run" not in page and "org-at" not in page  # the header no longer shows the team pull date
 
 
 def test_teams_come_from_the_last_report_pull(page):
     snap = build.org_snapshot()
-    roster = json.loads(build.ORG_SNAPSHOT.read_text(encoding="utf-8"))
+    roster = build._snap.orgteams.apply_overrides(json.loads(build.ORG_SNAPSHOT.read_text(encoding="utf-8")))  # + temporary overrides
     assert snap["asOf"] == roster["as_of"]
     assert len(snap["rows"]) == sum(1 + len(t["members"]) for t in roster["teams"])  # each manager plus their members
     assert {r[0] for r in snap["rows"]} == {"Network", "DBA", "SRE Cloud", "SRE Project"}

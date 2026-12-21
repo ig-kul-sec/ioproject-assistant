@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from . import orgteams
+
 # the roster's team names (Ardoq reporting lines) and the dashboard's labels
 ORG_TEAM_LABELS = {"DBA": "DBA", "Network": "Network", "SRE Tier 2": "SRE Cloud", "SRE Tier 3": "SRE Project"}
 # the dashboard artifacts (dashboards/sprint-retro/config.json): PROD for runs from main, DEV for DEV_ runs
@@ -35,6 +37,7 @@ def snapshot_file(pull: dict) -> dict:
     names = {t["name"] for t in org.get("teams", [])}
     if names != set(ORG_TEAM_LABELS) or any(not t.get("manager") or not t.get("members") for t in org["teams"]):
         raise ValueError("the pull must have the four teams %s, each with a manager and members" % sorted(ORG_TEAM_LABELS))
+    org = orgteams.apply_overrides(org)  # temporary corrections on top of Ardoq (config/org-overrides.json)
     rows = [{"team": t, "manager": m, "person": p, "asOf": org["as_of"]} for t, m, p in snapshot_rows(org)]
     return {"rows": rows, "meta": [{"label": "Pulled from Ardoq", "value": org["as_of"]},
                                    {"label": "Source", "value": "collector-org, Manager Of references (Entra Users)"}]}
