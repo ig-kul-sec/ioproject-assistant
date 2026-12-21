@@ -96,6 +96,8 @@
 .rs footer p{margin:0 0 4px}
 .rs footer a{color:var(--forest);text-decoration-color:var(--mint);text-underline-offset:2px}
 .rs footer a:hover{background:var(--mint)}
+.rs-refresh{text-align:right}
+.rs-hero .rs-refresh .rs-sub{font-size:12px;margin-top:6px}
 .rs-env{position:absolute;top:14px;right:16px;padding:3px 10px;border-radius:999px;background:var(--coral);color:var(--ob);font:700 12px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.06em}
 .rs-hero .rs-devmark{color:#ff3b30}
 @media print{.rs-ex{display:none}.rs-page{background:none;padding:0;min-height:0}.rs-form,.rs-btn,.rs-filters{display:none}.rs-scroll{max-height:none;overflow:visible}}
@@ -109,7 +111,10 @@
         <h1>@@DEVMARK@@<span id="title" data-draw="title">—</span></h1>
         <p class="rs-sub"><span data-draw="k-sprintStart" data-source="kpi" data-field="sprintStart" data-row="0">—</span> to <span data-draw="k-sprintEnd" data-source="kpi" data-field="sprintEnd" data-row="0">—</span> · <span data-draw="sprint-names">—</span> · live from Jira</p>
       </div>
-      <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
+      <div class="rs-refresh">
+        <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
+        <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span></p>
+      </div>
     </div>
     <p class="rs-links">@@LINKS@@</p>
   </header>
@@ -312,6 +317,7 @@ dash.loader('issues',{description:'One row per Jira issue across the loaded spri
     if(!b)throw new Error('A later page of the Jira answer could not be read (got '+(Array.isArray(r)?'a list of '+r.length:typeof r)+').');
     b.issues.forEach(i=>all.set(i.key,i));
     next=b.next;pages++;}
+  const fetchedAt=new Date().toISOString();
   const LOADED=(String(args.jql||'').match(/"[^"]+"/g)||[]).map(s=>s.slice(1,-1));
   const keep=n=>!LOADED.length||LOADED.indexOf(n)>=0;
   const TEAMS={"Network": ["Jaime Larsen", "Shane Feola", "Ruben Cocheno", "Morgan Josepher", "Arnaud Tawuo", "Abin Thoonkuzhy", "Akshane Appanah"], "DBA": ["Prajeet Singh Kahlon", "Nkafu Fomenky", "Vlad Serbanescu", "Aurel Antici", "Earle Long", "Mohammed Shaik"], "SRE Cloud": ["Calvin Cochran", "Andrey Shabotov", "Deepa Madheswaran", "Ademola Lawal", "Meenasekhar N", "Akhil Kumar", "Priya Muttum", "Joseph Trottier", "Luck Peiris", "Ramana Chowdary", "Olu Senbanjo", "Alexandru Rosu", "SriChand Myla", "Raymond Raiani", "Adam Theis"], "SRE Project": ["Maarten Broekman", "Andrey Kozudaev", "Ashwadeep Vaishnav", "Edino Moniz", "Jay Patel", "Oleg Mandrychenko", "Ruslan Jabbarov"]};const TEAM_OF={};Object.keys(TEAMS).forEach(t=>TEAMS[t].forEach(n=>{TEAM_OF[n]=t;}));
@@ -321,11 +327,12 @@ dash.loader('issues',{description:'One row per Jira issue across the loaded spri
       group:st.name==='Rejected'?'Rejected':(st.name==='QA'?'Done':cat),priority:(f.priority||{}).name||'',
       assignee:(f.assignee||{}).displayName||'',parent:(f.parent||{}).key||'',parentSummary:((f.parent||{}).fields||{}).summary||'',
       team:(f.assignee?(TEAM_OF[f.assignee.displayName]||'Unmapped'):'Unassigned'),created:f.created||'',updated:f.updated||'',sprints:sp.length,
-      sprintNames:'|'+inl.map(s=>s.name).join('|')+'|',
+      sprintNames:'|'+inl.map(s=>s.name).join('|')+'|',fetchedAt:fetchedAt,
       sprintInfo:inl.map(s=>[s.name,s.startDate||'',s.endDate||'',s.state||''].join('|')).join(';')};});
-  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','team','created','updated','sprints','sprintNames','sprintInfo'],truncated:!!next};
+  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','team','created','updated','sprints','sprintNames','sprintInfo','fetchedAt'],truncated:!!next};
 }});
 
+dash.calc('fetched',{title:'Last refresh from Jira',description:'When the Jira call last ran: the fetch time carried by the loaded issues.',inputs:['issues'],fn:(issues)=>[{at:issues.reduce((m,r)=>(r.fetchedAt&&r.fetchedAt>m?r.fetchedAt:m),'')}]});
 dash.calc('sprintlist',{title:'Sprints loaded',description:'Each sprint in the data, with its dates, state and number of issues.',inputs:['issues'],fn:(issues)=>{
   const m=new Map();
   issues.forEach(r=>{String(r.sprintInfo||'').split(';').filter(Boolean).forEach(e=>{const p=e.split('|');
@@ -423,6 +430,10 @@ function chosen(){const g=dash.data('sprintlist');if(g.status!=='ok')return [];c
   const l=g.data.filter(s=>!sel.length||sel.indexOf(s.name)>=0);return l.length?l:g.data;}
 dash.draw('title',el=>{const l=chosen();
   el.textContent=!l.length?'Sprint retro':(l.length===1?'Sprint '+l[0].name+' retro':l.length+' sprints retro');});
+dash.draw('fetched-at',el=>{const g=dash.data('fetched');
+  if(g.status==='loading'){el.textContent='updating…';return;}
+  const t=g.status==='ok'&&g.data[0]?g.data[0].at:'';
+  el.textContent=t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'—';});
 dash.draw('sprint-names',el=>{const l=chosen();el.textContent=l.length?l.map(s=>s.name).join(', '):'—';});
 dash.draw('timeleft',el=>{const g=dash.data('kpi');
   if(g.status!=='ok'||!g.data.length||!g.data[0].sprintEnd){el.textContent='—';return;}

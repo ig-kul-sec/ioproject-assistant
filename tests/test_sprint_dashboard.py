@@ -96,6 +96,13 @@ def test_status_filter_label_and_team_say_do_section(page):
     assert page.index("add('Say/Do %','sayDo','n');add('Total','total','n');") < page.index("sl.data.forEach(s=>add(s.status")
 
 
+def test_last_refresh_line_sits_under_the_refresh_button(page):
+    btn = page.index('id="refresh"')
+    assert btn < page.index('Last refreshed from Jira: <span data-draw="fetched-at">') < page.index("</header>")
+    # the loader stamps the fetch time on the rows and the line is derived from them, so a refresh moves it
+    assert "fetchedAt:fetchedAt" in page and "dash.calc('fetched'" in page and "dash.draw('fetched-at'" in page
+
+
 def test_script_is_valid_javascript(page, tmp_path):
     node = shutil.which("node")
     if not node:
