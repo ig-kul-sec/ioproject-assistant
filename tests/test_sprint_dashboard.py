@@ -77,11 +77,17 @@ def test_page_uses_the_brand_fonts_and_logo(page):
     assert 'src="data:image/png;base64,' in page
 
 
-def test_header_links_and_footer_match_the_assistant_report(page):
+def test_header_links_and_footer_match_the_assistant_report(env, page):
     from ioassistant import __version__, brand
     head = re.search(r'<p class="rs-links">(.*?)</p>', page, re.S).group(1)
     labels = re.findall(r">([^<]+)</a>", head)
-    assert labels == ["AI AGENT FACTORY", "SharePoint Report Archive Link", "Confluence Parent Page", "JIRA ScrumBoard"]
+    assert labels == ["AI AGENT FACTORY", "SharePoint Report Archive Link", "Confluence Parent Page", "JIRA ScrumBoard", "RetroDashboard"]
+    envs = build.load_config()["environments"]
+    mine = envs[env].get("shareUrl") or envs[env]["url"]  # the local share link (with ?sk=) when there is one
+    assert head.rstrip().endswith('<a href="%s" target="_blank" rel="noopener">RetroDashboard</a>' % mine)
+    other = envs["prod" if env == "dev" else "dev"]
+    assert (other.get("shareUrl") or other["url"]) not in page and other["slug"] != envs[env]["slug"]  # dev links to dev, prod to prod
+    assert mine.startswith(envs[env]["url"])
     for url in (brand.GUIDE_URL, brand.REPORT_FOLDER_URL, brand.CONFLUENCE_PARENT_URL, brand.JIRA_BOARD_URL):
         assert 'href="%s"' % url in head
     foot = re.search(r"<footer>.*?</footer>", page, re.S).group(0)
@@ -144,6 +150,10 @@ def test_dataset_reads_the_chosen_sprints():
     assert named, "the JQL must name its sprints in quotes: the page reads the sprint list from it"
     default = json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["sprint"]
     assert set(default) <= set(named)
+
+
+def test_share_keys_stay_out_of_the_committed_config():
+    assert "sk=" not in (DASH / "config.json").read_text(encoding="utf-8")  # ?sk= keys live in the git-ignored config.local.json
 
 
 def test_every_source_file_is_json():

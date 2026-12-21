@@ -22,6 +22,7 @@ from the plugin's own brand folder, so there is one copy of them in the repo.
 """
 import argparse
 import base64
+import html
 import json
 import os
 import re
@@ -76,7 +77,13 @@ def fonts_css() -> str:
 
 
 def load_config() -> dict:
-    return json.loads((HERE / "config.json").read_text(encoding="utf-8"))
+    """config.json, plus config.local.json when it exists (git-ignored: share links with their ?sk= keys)."""
+    cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
+    local = HERE / "config.local.json"
+    if local.is_file():
+        for env, extra in json.loads(local.read_text(encoding="utf-8")).get("environments", {}).items():
+            cfg["environments"].setdefault(env, {}).update(extra)
+    return cfg
 
 
 def git(*args) -> str:
@@ -102,8 +109,8 @@ def check_branch(env: str, cfg: dict, branch: str = None) -> str:
     return ""
 
 
-def report_blocks() -> tuple:
-    """(header links, footer) exactly as the IO Project Assistant report renders them.
+def report_blocks(share_url: str = "") -> tuple:
+    """(header links, footer) as the IO Project Assistant report renders them, plus a RetroDashboard link.
 
     They come from the plugin's own brand module, so the links, the version (plugin __version__), the author, the
     user guide and the repo stay in step with the report. The SharePoint folder is the built-in default, not the
@@ -118,6 +125,9 @@ def report_blocks() -> tuple:
     finally:
         if saved is not None:
             os.environ["SHAREPOINT_REPORT_FOLDER_URL"] = saved
+    if share_url:  # the dashboard of this environment: dev build -> dev artifact, prod build -> prod artifact
+        links += (' &nbsp;|&nbsp; <a href="%s" target="_blank" rel="noopener">RetroDashboard</a>'
+                  % html.escape(share_url, quote=True))
     return links, brand.footer()
 
 
@@ -129,7 +139,7 @@ def build_page(env: str = "prod") -> str:
     badge = '<span class="rs-env">%s</span>' % e["badge"] if e.get("badge") else ""
     # "DEV:" in front of the title, as in the IO Project Assistant report (dev builds only)
     devmark = '<span class="rs-devmark">DEV:</span> ' if e.get("badge") else ""
-    links, footer = report_blocks()
+    links, footer = report_blocks(e.get("shareUrl") or e["url"])
     page = (page.replace("@@FONTS@@", fonts_css())
                 .replace("@@LINKS@@", links)
                 .replace("@@FOOTER@@", footer)

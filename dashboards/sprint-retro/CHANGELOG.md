@@ -6,7 +6,7 @@ Dashboard changes only; the plugin has its own `CHANGELOG.md` at the repo root.
 ### Added
 - Two environments: `prod` (branch `main`, the live artifact) and `dev` (branch `DEV`, a second artifact with a DEV badge and a "(DEV)" title). `build.py --env prod|dev` writes `dist/<env>/` and stops when the checked-out branch does not match.
 - Dev page: red "DEV:" in front of the title, in the style of the DEV reports of the assistant (the exports do not carry it).
-- Header links as in the IO Project Assistant report: AI AGENT FACTORY, SharePoint Report Archive Link, Confluence Parent Page, JIRA ScrumBoard.
+- Header links as in the IO Project Assistant report: AI AGENT FACTORY, SharePoint Report Archive Link, Confluence Parent Page, JIRA ScrumBoard, plus RetroDashboard: the dashboard itself, the dev artifact in the dev build (branch DEV) and the prod artifact in the prod build (branch main); the keyed share links (`?sk=`) are `shareUrl` per environment in the git-ignored `config.local.json` (without it the plain artifact `url` of `config.json` is used, which opens for the owner only).
 - Version footer as in the report (AI AGENT FACTORY: IO Project Assistant, Version, Author, User-Guide, GitHub, sectigo.com, copyright). `build.py` takes both blocks from the plugin's `ioassistant.brand`, so the version follows each plugin bump after a rebuild.
 - "Last refreshed from Jira: <date, time, zone>" under the sprint dates line of the header, in Eastern time (EST in winter, EDT in summer). It is the time the Jira call last finished, stamped on the loaded issues, so it moves with every refresh (it shows "updating…" while the load runs).
 ### Changed
