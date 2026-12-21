@@ -117,6 +117,12 @@ def test_issues_columns_are_sortable(page):
     assert "function sortIssues(" in page and "dash.draw('rows',paintRows)" in page
 
 
+def test_export_html_button_sits_under_refresh(page):
+    assert page.index('id="refresh"') < page.index('id="export-html"') < page.index("</header>")
+    assert 'id="export-html" type="button" hidden>Export HTML</button>' in page
+    assert "mimeType:'text/html'" in page and "claude.use('downloads')" in page
+
+
 def test_script_is_valid_javascript(page, tmp_path):
     node = shutil.which("node")
     if not node:

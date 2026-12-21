@@ -101,6 +101,9 @@
 .rs footer p{margin:0 0 4px}
 .rs footer a{color:var(--forest);text-decoration-color:var(--mint);text-underline-offset:2px}
 .rs footer a:hover{background:var(--mint)}
+.rs-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.rs-hero .rs-btn.rs-ghost{color:var(--ow);border-color:color-mix(in srgb,var(--ow) 55%,var(--forest))}
+.rs-hero .rs-btn.rs-ghost:hover{background:color-mix(in srgb,var(--ow) 14%,var(--forest));border-color:var(--ow)}
 .rs-env{position:absolute;top:14px;right:16px;padding:3px 10px;border-radius:999px;background:var(--coral);color:var(--ob);font:700 12px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.06em}
 .rs-hero .rs-devmark{color:#ff3b30}
 @media print{.rs-ex{display:none}.rs-page{background:none;padding:0;min-height:0}.rs-form,.rs-btn,.rs-filters{display:none}.rs-scroll{max-height:none;overflow:visible}}
@@ -115,7 +118,10 @@
         <p class="rs-sub"><span data-draw="k-sprintStart" data-source="kpi" data-field="sprintStart" data-row="0">—</span> to <span data-draw="k-sprintEnd" data-source="kpi" data-field="sprintEnd" data-row="0">—</span> · <span data-draw="sprint-names">—</span> · live from Jira</p>
         <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span></p>
       </div>
-      <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
+      <div class="rs-actions">
+        <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
+        <button class="rs-btn rs-ghost" id="export-html" type="button" hidden>Export HTML</button>
+      </div>
     </div>
     <p class="rs-links">@@LINKS@@</p>
   </header>
@@ -691,6 +697,54 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
       Promise.resolve(dl.save({filename:slug()+'-retro-'+day()+'.'+ext,data:body(kind),mimeType:mime})).catch(()=>{});};
     $('ex-txt').addEventListener('click',go('txt','txt','text/plain'));
     $('ex-csv').addEventListener('click',go('csv','csv','text/csv'));
+  },()=>{});
+})();
+// ---------- export HTML: a self-contained snapshot of the report as it is shown ----------
+(function(){
+  const btn=$('export-html');if(!btn)return;
+  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const day=()=>new Date().toISOString().slice(0,10);
+  const stamp=()=>new Date().toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+  const toData=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob);});
+  function pageCss(){
+    const own=[...document.querySelectorAll('style')].map(s=>s.textContent).filter(t=>t.indexOf('.rs-page{')>=0);
+    if(own.length)return own.join('\n');
+    let css='';[...document.styleSheets].forEach(ss=>{try{[...ss.cssRules].forEach(r=>{css+=r.cssText+'\n';});}catch(e){}});return css;}
+  async function inlineBlobs(css){
+    const re=/url\(\s*(['"]?)(\/_blob\/[^)'"\s]+)\1\s*\)/g;const paths=[...new Set([...css.matchAll(re)].map(m=>m[2]))];
+    for(const p of paths){try{const r=await fetch(p);if(!r.ok)continue;const d=await toData(await r.blob());css=css.split(p).join(d);}catch(e){}}
+    return css;}
+  function tokens(css,page){const cs=getComputedStyle(page),seen=new Set();let out='';
+    (css.match(/var\(--cds-[a-z0-9-]+/g)||[]).forEach(v=>{const n=v.slice(4);if(seen.has(n))return;seen.add(n);const val=cs.getPropertyValue(n).trim();if(val)out+=n+':'+val+';';});
+    return out?'.rs-page{'+out+'}':'';}
+  function filterLine(){
+    const parts=[];document.querySelectorAll('#filterbar .rs-ms > button').forEach(b=>parts.push(b.textContent.replace('▾','').replace(/\s+/g,' ').trim()));
+    const sel=document.querySelector('[data-draw="f-assignee"]');if(sel&&sel.selectedOptions[0])parts.push('Person: '+sel.selectedOptions[0].textContent.trim());
+    const q=$('f-q');if(q&&q.value)parts.push('Search: '+q.value);
+    const n=document.querySelector('[data-draw="f-count"]');if(n&&n.textContent)parts.push(n.textContent.trim());
+    return 'Filters: '+parts.join(' · ');}
+  async function build(){
+    const page=document.querySelector('.rs-page');if(!page)throw new Error('no page');
+    const clone=page.cloneNode(true);
+    const fb=clone.querySelector('#filterbar');
+    if(fb){const p=document.createElement('p');p.className='rs-sub';p.textContent=filterLine();fb.replaceChildren(p);fb.style.position='static';}
+    clone.querySelectorAll('.rs-tabs,.rs-form,.rs-ex,.rs-x,#refresh,#export-html,.rs-ms-pop,script').forEach(n=>n.remove());
+    clone.querySelectorAll('.rs-panel').forEach(n=>n.removeAttribute('hidden'));
+    clone.querySelectorAll('[tabindex],[title]').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('title');});
+    const lr=clone.querySelector('[data-draw="fetched-at"]');
+    if(lr&&lr.parentNode){const p=document.createElement('p');p.className='rs-sub';p.textContent='Snapshot exported: '+stamp();lr.parentNode.after(p);}
+    const title=(($('title')||{}).textContent||'Sprint Retrospective').trim();
+    let css=pageCss();css=await inlineBlobs(css);
+    const extra='body{margin:0}.rs-scroll{max-height:none!important;overflow:visible}.rs th{position:static}'
+      +'@media print{@page{size:A4;margin:10mm}.rs-card,.rs-tile{break-inside:avoid}.rs tr{break-inside:avoid}.rs thead{display:table-header-group}}';
+    return {title:title,html:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'
+      +css+tokens(css,page)+extra+'</style></head><body>'+clone.outerHTML+'</body></html>'};}
+  let busy=false;
+  claude.use('downloads').then(dl=>{if(!dl)return;btn.hidden=false;
+    btn.addEventListener('click',()=>{if(busy)return;busy=true;btn.setAttribute('aria-busy','true');
+      build().then(r=>{const slug=r.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'report';
+        return dl.save({filename:slug+'-'+day()+'.html',data:r.html,mimeType:'text/html'});})
+        .catch(()=>{}).then(()=>{busy=false;btn.removeAttribute('aria-busy');});});
   },()=>{});
 })();
 })();
