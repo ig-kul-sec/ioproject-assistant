@@ -32,7 +32,7 @@ The file is `~/.ioassistant/secrets.env` (in the user's home folder, outside any
    ```bash
    set -a; . "$HOME/.ioassistant/secrets.env"; set +a
    curl -s -o /dev/null -w "Jira %{http_code}\n" -u "$JIRA_EMAIL:$JIRA_API_TOKEN" https://sectigo.atlassian.net/rest/api/3/myself
-   curl -s -o /dev/null -w "Confluence %{http_code}\n" -u "$JIRA_EMAIL:$JIRA_API_TOKEN" https://sectigo.atlassian.net/wiki/rest/api/space/CO
+   curl -s -o /dev/null -w "Confluence %{http_code}\n" -u "$JIRA_EMAIL:$JIRA_API_TOKEN" "https://sectigo.atlassian.net/wiki/api/v2/spaces?keys=CO"
    ```
    200 = working. 401/403 = the token is wrong or expired (make a new one). No answer / 000 = not on the company network or VPN.
 

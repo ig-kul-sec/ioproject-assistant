@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.5] - 2026-12-22
+
+### Fixed
+- **Confluence calls moved to the v2 API.** Atlassian removed the v1 page, space and title-lookup endpoints (`/wiki/rest/api/content/{id}`, `/wiki/rest/api/content?title=`, `/wiki/rest/api/space/{key}` answer HTTP 410). The skills `confluence-report-page` (create the draft page: `GET /wiki/api/v2/pages/{id}`, `GET /wiki/api/v2/pages?space-id=&title=`, `POST /wiki/api/v2/pages`), `confluence-release-log` (read and update page 110166017 with `GET`/`PUT /wiki/api/v2/pages/{id}`) and `confluence-review` (page reads by id; the v1 CQL search still works) now use v2, and the `setup` Confluence check calls `/wiki/api/v2/spaces?keys=CO`.
+
 ## [2.0.4] - 2026-12-22
 
 ### Changed
