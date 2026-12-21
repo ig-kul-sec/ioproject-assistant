@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [1.1.29] - 2026-12-21
+
+### Added
+- **Sprint retro dashboard source in the repo.** `dashboards/sprint-retro/` holds the source of the Sprint I&O retro dashboard (a Claude Data artifact) with two environments, `prod` (branch `main`) and `dev` (branch `DEV`), a build script that refuses to build on the wrong branch, and tests (`tests/test_sprint_dashboard.py`). It is not part of the plugin: end users do not receive it and the plugin itself is unchanged. `requirements.txt` gains `fonttools` and `brotli` for the build.
+
 ## [1.1.28] - 2026-12-16
 
 ### Added
