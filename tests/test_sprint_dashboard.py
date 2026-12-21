@@ -61,6 +61,12 @@ def test_dev_prefix_stays_out_of_the_title_the_exports_read(page):
     assert re.search(r'<h1>(?:<span class="rs-devmark">DEV:</span> )?<span id="title" data-draw="title">—</span></h1>', page)
 
 
+def test_header_and_artifact_names():
+    assert build.meta_for("prod")["title"] == "I&O Sprint Retrospective Dashboard"
+    assert build.meta_for("dev")["title"] == "I&O Sprint Retrospective Dashboard (DEV)"
+    assert "'Sprint Retrospective: '+l[0].name" in build.build_page("prod")
+
+
 def test_dev_title_is_marked():
     assert build.meta_for("dev")["title"].endswith("(DEV)")
     assert not build.meta_for("prod")["title"].endswith("(DEV)")
@@ -96,9 +102,9 @@ def test_status_filter_label_and_team_say_do_section(page):
     assert page.index("add('Say/Do %','sayDo','n');add('Total','total','n');") < page.index("sl.data.forEach(s=>add(s.status")
 
 
-def test_last_refresh_line_sits_under_the_refresh_button(page):
-    btn = page.index('id="refresh"')
-    assert btn < page.index('Last refreshed from Jira: <span data-draw="fetched-at">') < page.index("</header>")
+def test_last_refresh_line_sits_under_the_sprint_dates_in_eastern_time(page):
+    assert page.index("live from Jira</p>") < page.index('Last refreshed from Jira: <span data-draw="fetched-at">') < page.index("</header>")
+    assert "timeZone:'America/New_York'" in page  # Eastern time (EST/EDT)
     # the loader stamps the fetch time on the rows and the line is derived from them, so a refresh moves it
     assert "fetchedAt:fetchedAt" in page and "dash.calc('fetched'" in page and "dash.draw('fetched-at'" in page
 

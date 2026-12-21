@@ -96,8 +96,6 @@
 .rs footer p{margin:0 0 4px}
 .rs footer a{color:var(--forest);text-decoration-color:var(--mint);text-underline-offset:2px}
 .rs footer a:hover{background:var(--mint)}
-.rs-refresh{text-align:right}
-.rs-hero .rs-refresh .rs-sub{font-size:12px;margin-top:6px}
 .rs-env{position:absolute;top:14px;right:16px;padding:3px 10px;border-radius:999px;background:var(--coral);color:var(--ob);font:700 12px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.06em}
 .rs-hero .rs-devmark{color:#ff3b30}
 @media print{.rs-ex{display:none}.rs-page{background:none;padding:0;min-height:0}.rs-form,.rs-btn,.rs-filters{display:none}.rs-scroll{max-height:none;overflow:visible}}
@@ -110,11 +108,9 @@
       <div>
         <h1>@@DEVMARK@@<span id="title" data-draw="title">—</span></h1>
         <p class="rs-sub"><span data-draw="k-sprintStart" data-source="kpi" data-field="sprintStart" data-row="0">—</span> to <span data-draw="k-sprintEnd" data-source="kpi" data-field="sprintEnd" data-row="0">—</span> · <span data-draw="sprint-names">—</span> · live from Jira</p>
-      </div>
-      <div class="rs-refresh">
-        <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
         <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span></p>
       </div>
+      <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
     </div>
     <p class="rs-links">@@LINKS@@</p>
   </header>
@@ -429,11 +425,11 @@ const selSprints=()=>arr(dash.params().sprint);
 function chosen(){const g=dash.data('sprintlist');if(g.status!=='ok')return [];const sel=selSprints();
   const l=g.data.filter(s=>!sel.length||sel.indexOf(s.name)>=0);return l.length?l:g.data;}
 dash.draw('title',el=>{const l=chosen();
-  el.textContent=!l.length?'Sprint retro':(l.length===1?'Sprint '+l[0].name+' retro':l.length+' sprints retro');});
+  el.textContent=!l.length?'Sprint Retrospective':(l.length===1?'Sprint Retrospective: '+l[0].name:'Sprint Retrospective: '+l.length+' sprints');});
 dash.draw('fetched-at',el=>{const g=dash.data('fetched');
   if(g.status==='loading'){el.textContent='updating…';return;}
   const t=g.status==='ok'&&g.data[0]?g.data[0].at:'';
-  el.textContent=t?new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'—';});
+  el.textContent=t?new Date(t).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}):'—';});
 dash.draw('sprint-names',el=>{const l=chosen();el.textContent=l.length?l.map(s=>s.name).join(', '):'—';});
 dash.draw('timeleft',el=>{const g=dash.data('kpi');
   if(g.status!=='ok'||!g.data.length||!g.data[0].sprintEnd){el.textContent='—';return;}

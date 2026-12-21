@@ -8,8 +8,9 @@ Dashboard changes only; the plugin has its own `CHANGELOG.md` at the repo root.
 - Dev page: red "DEV:" in front of the title, in the style of the DEV reports of the assistant (the exports do not carry it).
 - Header links as in the IO Project Assistant report: AI AGENT FACTORY, SharePoint Report Archive Link, Confluence Parent Page, JIRA ScrumBoard.
 - Version footer as in the report (AI AGENT FACTORY: IO Project Assistant, Version, Author, User-Guide, GitHub, sectigo.com, copyright). `build.py` takes both blocks from the plugin's `ioassistant.brand`, so the version follows each plugin bump after a rebuild.
-- "Last refreshed from Jira: <date, time, zone>" under the Refresh from Jira button. It is the time the Jira call last finished, stamped on the loaded issues, so it moves with every refresh (it shows "updating…" while the load runs).
+- "Last refreshed from Jira: <date, time, zone>" under the sprint dates line of the header, in Eastern time (EST in winter, EDT in summer). It is the time the Jira call last finished, stamped on the loaded issues, so it moves with every refresh (it shows "updating…" while the load runs).
 ### Changed
+- Page header reads "Sprint Retrospective: I&O 26.51" (was "Sprint I&O 26.51 retro"); the artifacts are named "I&O Sprint Retrospective Dashboard" (prod) and "I&O Sprint Retrospective Dashboard (DEV)" (dev).
 - The "Group" filter is now labelled "Status" (label only; the filter works as before).
 - New section "Say/Do status per team" above "Tickets by epic, per status": one row per team with Team name, Manager name, Say/Do %, Total and the status columns, in the same style; it follows the filters.
 - Tickets by epic, per status: new third column "Say/Do %" (Done divided by tickets that are not Rejected, the rule of the completion tile) and the Total column moved to fourth place, before the status columns.
