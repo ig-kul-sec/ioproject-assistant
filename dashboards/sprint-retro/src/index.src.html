@@ -170,6 +170,13 @@
           <div class="rs-ms-list" role="group" aria-label="Statuses" data-draw="f-group" data-source="scoped"></div>
         </div>
       </div>
+      <div class="rs-ms" id="carried-ms">
+        <button class="rs-btn" id="carried-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="carried-pop">Sprints carried: <span data-draw="f-carried-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="carried-pop" hidden>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="carried-clear" type="button">Clear</button></div>
+          <div class="rs-ms-list" role="group" aria-label="Sprints carried" data-draw="f-carried" data-source="scoped"></div>
+        </div>
+      </div>
       <input class="rs-input" id="f-q" type="search" placeholder="Search key or summary" aria-label="Search issues">
       <button class="rs-btn" id="f-reset" type="button">Reset filters</button>
       <span class="rs-sub" data-draw="f-count"></span>
@@ -357,9 +364,9 @@ dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues tha
   return sel.length?issues.filter(r=>sel.some(s=>String(r.sprintNames).indexOf('|'+s+'|')>=0)):issues;
 }});
 
-dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, status, search).',inputs:['scoped'],fn:(issues)=>{
-  const p=dash.params(),a=p.assignee||'',t=Array.isArray(p.team)?p.team:(p.team?[p.team]:[]),pj=Array.isArray(p.project)?p.project:(p.project?[p.project]:[]),ep=Array.isArray(p.epic)?p.epic:(p.epic?[p.epic]:[]),gr=Array.isArray(p.group)?p.group:(p.group?[p.group]:[]),q=(p.q||'').toLowerCase();
-  return issues.filter(r=>(!a||(a==='Unassigned'?!r.assignee:r.assignee===a))&&(!t.length||t.includes(r.team))&&(!pj.length||pj.includes(r.project))&&(!ep.length||ep.includes(r.parent||'-'))&&(!gr.length||gr.includes(r.group))&&(!q||(r.key+' '+r.summary).toLowerCase().includes(q)));
+dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, status, sprints carried, search).',inputs:['scoped'],fn:(issues)=>{
+  const p=dash.params(),a=p.assignee||'',t=Array.isArray(p.team)?p.team:(p.team?[p.team]:[]),pj=Array.isArray(p.project)?p.project:(p.project?[p.project]:[]),ep=Array.isArray(p.epic)?p.epic:(p.epic?[p.epic]:[]),gr=Array.isArray(p.group)?p.group:(p.group?[p.group]:[]),cr=Array.isArray(p.carried)?p.carried:(p.carried?[p.carried]:[]),q=(p.q||'').toLowerCase();
+  return issues.filter(r=>(!a||(a==='Unassigned'?!r.assignee:r.assignee===a))&&(!t.length||t.includes(r.team))&&(!pj.length||pj.includes(r.project))&&(!ep.length||ep.includes(r.parent||'-'))&&(!gr.length||gr.includes(r.group))&&(!cr.length||cr.includes(String(Math.min(r.sprints,4))))&&(!q||(r.key+' '+r.summary).toLowerCase().includes(q)));
 }});
 
 dash.calc('statuslist',{title:'Statuses in lifecycle order',description:'Every status used in the chosen sprints, backlog first.',inputs:['scoped'],fn:(issues)=>{
@@ -550,6 +557,13 @@ dash.draw('f-group',box=>{const g=dash.data('scoped');box.replaceChildren();if(g
   checklist(box,['In Progress','To Do','Done','Rejected'].map(k=>({k,t:GROUP_NAMES[k],n:m.get(k)||0})),groupSel,v=>dash.setParams({group:v}));});
 dash.draw('f-group-label',el=>{el.textContent=label('statuses','All statuses',k=>GROUP_NAMES[k]||k)(groupSel());});
 
+const CARRIED_NAMES={'1':'1 sprint','2':'2 sprints','3':'3 sprints','4':'4+ sprints'};
+const carriedSel=()=>arr(dash.params().carried);
+dash.draw('f-carried',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
+  const m=countBy(g.data,r=>String(Math.min(r.sprints,4)));
+  checklist(box,['1','2','3','4'].map(k=>({k,t:CARRIED_NAMES[k],n:m.get(k)||0})),carriedSel,v=>dash.setParams({carried:v}));});
+dash.draw('f-carried-label',el=>{el.textContent=label('options','All',k=>CARRIED_NAMES[k]||k)(carriedSel());});
+
 const projSel=()=>arr(dash.params().project);
 dash.draw('f-project',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
   const m=countBy(g.data,r=>r.project);
@@ -613,7 +627,7 @@ document.querySelectorAll('#issues-card th[data-sort]').forEach(h=>{
 const fq=$('f-q');if(fq)fq.addEventListener('input',()=>dash.setParams({q:fq.value}));
 
 // popovers: one open at a time, closed by an outside click or Escape
-const POPS=['sprint','team','group','project','epic'];
+const POPS=['sprint','team','group','carried','project','epic'];
 function setPop(id,open){const b=$(id+'-btn'),p=$(id+'-pop');if(!b||!p)return;p.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');
   if(open){POPS.forEach(o=>{if(o!==id)setPop(o,false);});if(id==='epic'){const s=$('epic-search');if(s)s.focus();}}}
 POPS.forEach(id=>{const b=$(id+'-btn'),p=$(id+'-pop');if(b&&p)b.addEventListener('click',()=>setPop(id,p.hidden));});
@@ -625,6 +639,7 @@ on('sprint-active',()=>{const g=dash.data('sprintlist');if(g.status!=='ok'||!g.d
   const a=g.data.filter(s=>s.state==='active').map(s=>s.name);dash.setParams({sprint:a.length?a:[g.data[0].name]});});
 on('team-clear',()=>dash.setParams({team:[]}));
 on('group-clear',()=>dash.setParams({group:[]}));
+on('carried-clear',()=>dash.setParams({carried:[]}));
 on('project-clear',()=>dash.setParams({project:[]}));
 on('epic-clear',()=>dash.setParams({epic:[]}));
 on('epic-all',()=>{const s=new Set(epicSel());document.querySelectorAll('#epic-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({epic:[...s]});});

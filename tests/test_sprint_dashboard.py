@@ -131,6 +131,13 @@ def test_export_html_button_sits_under_refresh(page):
     assert "mimeType:'text/html'" in page and "claude.use('downloads')" in page
 
 
+def test_sprints_carried_filter(page):
+    assert 'Sprints carried: <span data-draw="f-carried-label">' in page and 'id="carried-ms"' in page
+    assert "cr.includes(String(Math.min(r.sprints,4)))" in page and "dash.setParams({carried:v})" in page  # buckets 1, 2, 3, 4+
+    assert "'carried'" in page[page.index("const POPS="):][:80]
+    assert json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["carried"] == []
+
+
 def test_script_is_valid_javascript(page, tmp_path):
     node = shutil.which("node")
     if not node:
