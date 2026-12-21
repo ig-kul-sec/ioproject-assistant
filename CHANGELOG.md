@@ -6,7 +6,7 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
-## [2.1.0] - 2026-12-21
+## [2.0.1] - 2026-12-21
 
 ### Added
 - **Sprint Dashboard: contents menu, burndown and new filters.** The dashboard (`dashboards/sprint-retro/`, a Claude Data artifact, not part of the plugin) gets a contents menu on the left in the style of the report (with "Go to the top"), a Sprint burndown chart (open tickets per working day against the ideal line), a multi-select Person filter (search, select shown, clear; clicking a bar in the workload chart adds or removes a person), a "Due status" filter (Overdue, On-track approaching this week, On-track; all ticked by default) based on the ticket's Target end or Due date, and a "Due date" column in the JIRA Tickets table. Details: `dashboards/sprint-retro/CHANGELOG.md`.
