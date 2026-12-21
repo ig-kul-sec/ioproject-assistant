@@ -62,9 +62,10 @@ def test_dev_prefix_stays_out_of_the_title_the_exports_read(page):
 
 
 def test_header_and_artifact_names():
-    assert build.meta_for("prod")["title"] == "I&O Sprint Retrospective Dashboard"
-    assert build.meta_for("dev")["title"] == "I&O Sprint Retrospective Dashboard (DEV)"
-    assert "'Sprint Retrospective: '+l[0].name" in build.build_page("prod")
+    assert build.meta_for("prod")["title"] == "I&O Sprint Dashboard"
+    assert build.meta_for("dev")["title"] == "I&O Sprint Dashboard (DEV)"
+    page = build.build_page("prod")
+    assert "'Sprint: '+l[0].name" in page and "Retrospective" not in page
 
 
 def test_dev_title_is_marked():
@@ -81,10 +82,10 @@ def test_header_links_and_footer_match_the_assistant_report(env, page):
     from ioassistant import __version__, brand
     head = re.search(r'<p class="rs-links">(.*?)</p>', page, re.S).group(1)
     labels = re.findall(r">([^<]+)</a>", head)
-    assert labels == ["AI AGENT FACTORY", "SharePoint Report Archive Link", "Confluence Parent Page", "JIRA ScrumBoard", "RetroDashboard"]
+    assert labels == ["AI AGENT FACTORY", "SharePoint Report Archive Link", "Confluence Parent Page", "JIRA ScrumBoard", "SprintDashboard"]
     envs = build.load_config()["environments"]
     mine = envs[env].get("shareUrl") or envs[env]["url"]  # the local share link (with ?sk=) when there is one
-    assert head.rstrip().endswith('<a href="%s" target="_blank" rel="noopener">RetroDashboard</a>' % mine)
+    assert head.rstrip().endswith('<a href="%s" target="_blank" rel="noopener">SprintDashboard</a>' % mine)
     other = envs["prod" if env == "dev" else "dev"]
     assert (other.get("shareUrl") or other["url"]) not in page and other["slug"] != envs[env]["slug"]  # dev links to dev, prod to prod
     assert mine.startswith(envs[env]["url"])
@@ -126,7 +127,7 @@ def test_issues_columns_are_sortable(page):
 def test_export_html_button_sits_under_refresh(page):
     assert page.index('id="refresh"') < page.index('id="export-html"') < page.index("</header>")
     assert 'id="export-html" type="button" hidden>Export HTML</button>' in page
-    assert "'IO_SprintRetrospectiveReport_'+sp+'_'+p.year+p.month+p.day+'_'+p.hour+p.minute+'.html'" in page
+    assert "'IO_SprintDashboardReport_'+sp+'_'+p.year+p.month+p.day+'_'+p.hour+p.minute+'.html'" in page
     assert "filename:fileName()" in page and "hourCycle:'h23'" in page
     assert "mimeType:'text/html'" in page and "claude.use('downloads')" in page
 

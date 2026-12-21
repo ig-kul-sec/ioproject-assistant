@@ -481,7 +481,7 @@ const selSprints=()=>arr(dash.params().sprint);
 function chosen(){const g=dash.data('sprintlist');if(g.status!=='ok')return [];const sel=selSprints();
   const l=g.data.filter(s=>!sel.length||sel.indexOf(s.name)>=0);return l.length?l:g.data;}
 dash.draw('title',el=>{const l=chosen();
-  el.textContent=!l.length?'Sprint Retrospective':(l.length===1?'Sprint Retrospective: '+l[0].name:'Sprint Retrospective: '+l.length+' sprints');});
+  el.textContent=!l.length?'Sprint':(l.length===1?'Sprint: '+l[0].name:'Sprint: '+l.length+' sprints');});
 dash.draw('fetched-at',el=>{const g=dash.data('fetched');
   if(g.status==='loading'){el.textContent='updating…';return;}
   const t=g.status==='ok'&&g.data[0]?g.data[0].at:'';
@@ -788,11 +788,11 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
   const btn=$('export-html');if(!btn)return;
   const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const stamp=()=>new Date().toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
-  // File name: IO_SprintRetrospectiveReport_IO26.51_20261221_0705.html (sprint without & and spaces; Eastern date and time)
+  // File name: IO_SprintDashboardReport_IO26.51_20261221_0718.html (sprint without & and spaces; Eastern date and time)
   function fileName(){
     const sp=chosen().map(s=>String(s.name).replace(/[^A-Za-z0-9.]+/g,'')).filter(Boolean).join('-')||'AllSprints';
     const p={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>{p[x.type]=x.value;});
-    return 'IO_SprintRetrospectiveReport_'+sp+'_'+p.year+p.month+p.day+'_'+p.hour+p.minute+'.html';}
+    return 'IO_SprintDashboardReport_'+sp+'_'+p.year+p.month+p.day+'_'+p.hour+p.minute+'.html';}
   const toData=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob);});
   function pageCss(){
     const own=[...document.querySelectorAll('style')].map(s=>s.textContent).filter(t=>t.indexOf('.rs-page{')>=0);
@@ -821,7 +821,7 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
     clone.querySelectorAll('[tabindex],[title]').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('title');});
     const lr=clone.querySelector('[data-draw="fetched-at"]');
     if(lr&&lr.parentNode){const p=document.createElement('p');p.className='rs-sub';p.textContent='Snapshot exported: '+stamp();lr.parentNode.after(p);}
-    const title=(($('title')||{}).textContent||'Sprint Retrospective').trim();
+    const title=(($('title')||{}).textContent||'Sprint').trim();
     let css=pageCss();css=await inlineBlobs(css);
     const extra='body{margin:0}.rs-scroll{max-height:none!important;overflow:visible}.rs th{position:static}'
       +'@media print{@page{size:A4;margin:10mm}.rs-card,.rs-tile{break-inside:avoid}.rs tr{break-inside:avoid}.rs thead{display:table-header-group}}';

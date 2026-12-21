@@ -126,7 +126,7 @@ def check_branch(env: str, cfg: dict, branch: str = None) -> str:
 
 
 def report_blocks(share_url: str = "") -> tuple:
-    """(header links, footer) as the IO Project Assistant report renders them, plus a RetroDashboard link.
+    """(header links, footer) as the IO Project Assistant report renders them, plus a SprintDashboard link.
 
     They come from the plugin's own brand module, so the links, the version (plugin __version__), the author, the
     user guide and the repo stay in step with the report. The SharePoint folder is the built-in default, not the
@@ -142,7 +142,7 @@ def report_blocks(share_url: str = "") -> tuple:
         if saved is not None:
             os.environ["SHAREPOINT_REPORT_FOLDER_URL"] = saved
     if share_url:  # the dashboard of this environment: dev build -> dev artifact, prod build -> prod artifact
-        links += (' &nbsp;|&nbsp; <a href="%s" target="_blank" rel="noopener">RetroDashboard</a>'
+        links += (' &nbsp;|&nbsp; <a href="%s" target="_blank" rel="noopener">SprintDashboard</a>'
                   % html.escape(share_url, quote=True))
     return links, brand.footer()
 

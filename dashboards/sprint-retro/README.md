@@ -1,4 +1,4 @@
-# I&O Sprint Retrospective Dashboard
+# I&O Sprint Dashboard
 
 Live dashboard for the sprint retro: Jira issues for the loaded sprints (I&O 26.49 to 26.51), a multi-select Sprint filter, filters for person, team, project, epic, status and search, an epic-by-status pivot, workload per person and a retro board with text and CSV export. Styled to the Sectigo brand 2026.
 
