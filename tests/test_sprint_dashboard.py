@@ -102,7 +102,7 @@ def test_status_multiselect_and_team_say_do_section(page):
     assert 'Status: <span data-draw="f-group-label">' in page and "<label>Group" not in page and 'id="f-group"' not in page
     assert 'id="group-ms"' in page and "dash.setParams({group:v})" in page and "gr.includes(r.group)" in page  # multi-select over the same status groups
     assert json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["group"] == []
-    team, epic = page.index("Say/Do status per team</h2>"), page.index("Tickets by epic, per status</h2>")
+    team, epic = page.index("Say/Do status per team</h2>"), page.index("Say/Do status per Epic</h2>")
     assert team < epic  # the team section sits above the epic section
     assert "[['Team name','team'],['Manager name','manager']]" in page
     assert "[['Story number','epicKey'],['Name','epicName']]" in page
@@ -120,7 +120,7 @@ def test_last_refresh_line_sits_under_the_sprint_dates_in_eastern_time(page):
 def test_issues_columns_are_sortable(page):
     card = page[page.index('id="issues-card"'):]
     heads = re.findall(r'<th data-field="(\w+)" data-sort="\1" tabindex="0" aria-sort="none"', card)
-    assert heads == ["key", "summary", "status", "priority", "parent", "assignee", "sprints", "updated", "change"]
+    assert heads == ["key", "summary", "status", "priority", "parent", "assignee", "due", "sprints", "updated", "change"]
     assert "function sortIssues(" in page and "dash.draw('rows',paintRows)" in page
 
 

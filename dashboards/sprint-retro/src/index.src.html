@@ -12,7 +12,7 @@
   --cds-shadow-popover:0 8px 24px rgba(51,49,50,.16);--cds-chart-muted:var(--scout);--cds-radius:10px;
   --font-anthropic-sans:'DM Sans',Arial,sans-serif;--font-anthropic-serif:'Urbanist','DM Sans',Arial,sans-serif;
   background:var(--g);color:var(--ob);font-family:'DM Sans',Arial,sans-serif;line-height:1.45;padding:clamp(12px,3vw,32px);box-sizing:border-box;min-height:100vh}
-.rs{max-width:1120px;margin:0 auto;color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+.rs{max-width:1360px;margin:0 auto;color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
 .rs h2{font-family:'Urbanist','DM Sans',Arial,sans-serif;font-weight:700;font-size:19px;line-height:1.25;color:var(--forest);margin:0 0 var(--cds-gap-sm)}
 .rs-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:2px 0 0}
 .rs-lead{font-size:18px;line-height:1.5;margin:var(--cds-gap-sm) 0 0}
@@ -115,6 +115,20 @@
 .rs-env{position:absolute;top:14px;right:16px;padding:3px 10px;border-radius:999px;background:var(--coral);color:var(--ob);font:700 12px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.06em}
 .rs-hero .rs-devmark{color:#ff3b30}
 @media print{.rs-ex{display:none}.rs-page{background:none;padding:0;min-height:0}.rs-form,.rs-btn,.rs-filters{display:none}.rs-scroll{max-height:none;overflow:visible}}
+/* contents rail on the left, as in the IO Project Assistant report */
+.rs-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:32px;align-items:start}
+.rs-main{min-width:0;display:flex;flex-direction:column;gap:var(--cds-gap-lg)}
+nav.rs-toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow-y:auto;font-size:14px;display:grid;gap:2px;padding-top:6px}
+nav.rs-toc a{text-decoration:none;color:var(--ob);opacity:.75;padding:3px 0;display:flex;align-items:center;gap:8px}
+nav.rs-toc a:hover{opacity:1;color:var(--forest);text-decoration:underline;text-decoration-color:var(--mint)}
+nav.rs-toc a.on{opacity:1;color:var(--forest);font-weight:600}
+nav.rs-toc a:focus-visible{outline:2px solid var(--forest);outline-offset:2px;border-radius:2px}
+nav.rs-toc a.grp{margin-top:14px;font-weight:700;opacity:1;color:var(--forest);font-family:'Urbanist','DM Sans',Arial,sans-serif}
+nav.rs-toc a.grp:first-child{margin-top:0}
+nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
+.rs-tiles,.rs-card{scroll-margin-top:96px}
+@media (max-width:900px){.rs-layout{grid-template-columns:minmax(0,1fr)}nav.rs-toc{display:none}}
+@media print{nav.rs-toc{display:none}.rs-layout{display:block}}
 </style>
 
 <div class="rs-page"><div class="rs">
@@ -136,6 +150,24 @@
     <p class="rs-links">@@LINKS@@</p>
   </header>
 
+  <div class="rs-layout">
+  <nav class="rs-toc" aria-label="Contents">
+    <a class="grp" href="#tiles">Dashboard</a>
+    <a href="#tiles">Sprint totals</a>
+    <a href="#status-card">Tickets by status</a>
+    <a href="#carry-card">Tickets by sprints carried</a>
+    <a href="#burndown-card">Sprint burndown</a>
+    <a href="#tpivot-card">Say/Do per team</a>
+    <a href="#pivot-card">Say/Do per Epic</a>
+    <a href="#workload-card">Workload by person</a>
+    <a href="#issues-card">JIRA Tickets</a>
+    <a class="grp" href="#retro-card">Retro</a>
+    <a href="#retro-card">Retro board</a>
+    <a href="#talk-card">Discussion questions</a>
+    <a class="top" href="#" id="toc-top">↑ Go to the top</a>
+  </nav>
+  <div class="rs-main">
+
   <div class="rs-tabs" role="tablist" aria-label="Sections">
     <button class="rs-tab" id="tab-btn-dash" type="button" role="tab" aria-selected="true" aria-controls="tab-dash" data-tab="dash">Dashboard</button>
     <button class="rs-tab" id="tab-btn-retro" type="button" role="tab" aria-selected="false" aria-controls="tab-retro" data-tab="retro" tabindex="-1">Retro</button>
@@ -150,7 +182,14 @@
           <div class="rs-ms-list" role="group" aria-label="Sprints" data-draw="f-sprint" data-source="sprintlist"></div>
         </div>
       </div>
-      <label>Person <select class="dash-select" data-draw="f-assignee" aria-label="Filter by person" data-source="scoped"></select></label>
+      <div class="rs-ms" id="assignee-ms">
+        <button class="rs-btn" id="assignee-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="assignee-pop">Person: <span data-draw="f-assignee-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="assignee-pop" hidden>
+          <input class="rs-input" id="assignee-search" type="search" placeholder="Search people…" aria-label="Search people" style="width:100%;box-sizing:border-box">
+          <div class="rs-ms-actions"><button class="rs-btn" id="assignee-all" type="button">Select shown</button><button class="rs-btn" id="assignee-clear" type="button">Clear</button></div>
+          <div class="rs-ms-list" role="group" aria-label="People" data-draw="f-assignee" data-source="scoped"></div>
+        </div>
+      </div>
       <div class="rs-ms" id="team-ms">
         <button class="rs-btn" id="team-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="team-pop">Team: <span data-draw="f-team-label">—</span> ▾</button>
         <div class="rs-ms-pop" id="team-pop" hidden>
@@ -191,9 +230,17 @@
         <button class="rs-btn" id="changes-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="changes-pop">Changes after start: <span data-draw="f-changes-label">—</span> ▾</button>
         <div class="rs-ms-pop" id="changes-pop" hidden>
           <p class="rs-ms-title">Include changes after the sprint started</p>
-          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="changes-clear" type="button">Clear</button></div>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="changes-clear" type="button">Reset</button></div>
           <div class="rs-ms-list" role="group" aria-label="Include changes after the sprint started" data-draw="f-changes" data-source="issues"></div>
           <p class="rs-sub" data-draw="f-changes-note"></p>
+        </div>
+      </div>
+      <div class="rs-ms" id="due-ms">
+        <button class="rs-btn" id="due-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="due-pop">Due status: <span data-draw="f-due-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="due-pop" hidden>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="due-clear" type="button">Reset</button></div>
+          <div class="rs-ms-list" role="group" aria-label="Due status" data-draw="f-due" data-source="scoped"></div>
+          <p class="rs-sub">By the ticket's Target end (else Due date), as in the report. Overdue: open and due before today. Approaching: open and due by Sunday this week. On-track: due later, no date, or already Done or Rejected.</p>
         </div>
       </div>
       <input class="rs-input" id="f-q" type="search" placeholder="Search key or summary" aria-label="Search issues">
@@ -222,13 +269,22 @@
 
   <section class="rs-grid">
     <div class="rs-card" id="status-card" data-embeddable>
-      <h2>Issues by status</h2>
+      <h2>Tickets by status</h2>
       <div class="rs-chart dash-skeleton" data-draw="status-chart" data-source="bystatus">—</div>
     </div>
     <div class="rs-card" id="carry-card" data-embeddable>
-      <h2>Open issues by sprints carried</h2>
+      <h2>Tickets by sprints carried</h2>
       <div class="rs-chart dash-skeleton" data-draw="carry-chart" data-source="carry">—</div>
-      <p class="rs-sub">How many sprints each open issue has been part of, this one included.</p>
+      <p class="rs-sub">How many sprints each open ticket has been part of, this one included. Counts open tickets only.</p>
+    </div>
+  </section>
+
+  <section class="rs-grid" style="grid-template-columns:minmax(0,1fr)">
+    <div class="rs-card" id="burndown-card" data-embeddable>
+      <h2>Sprint burndown</h2>
+      <p class="rs-sub" data-draw="burndown-title" data-source="burndown">—</p>
+      <div class="rs-chart dash-skeleton" data-draw="burndown-chart" data-source="burndown">—</div>
+      <p class="rs-sub" data-draw="burndown-note" data-source="burndown">—</p>
     </div>
   </section>
 
@@ -244,7 +300,7 @@
   </section>
 
   <section class="rs-card" id="pivot-card" data-embeddable>
-    <h2>Tickets by epic, per status</h2>
+    <h2>Say/Do status per Epic</h2>
     <div class="rs-scroll dash-skeleton" id="pivot-scroll" style="max-height:none">
       <table class="rs-pivot" data-source="pivot" data-row-key="rowKey">
         <thead data-draw="pivot-head"></thead>
@@ -267,12 +323,12 @@
   </section>
 
   <section class="rs-card" id="issues-card">
-    <h2>Issues</h2>
+    <h2>JIRA Tickets</h2>
     <div class="rs-scroll dash-skeleton" id="issues-scroll">
       <table data-source="fissues" data-row-key="key">
         <thead><tr>
           <th data-field="key" data-sort="key" tabindex="0" aria-sort="none" title="Click to sort">Key</th><th data-field="summary" data-sort="summary" tabindex="0" aria-sort="none" title="Click to sort">Summary</th><th data-field="status" data-sort="status" tabindex="0" aria-sort="none" title="Click to sort">Status</th>
-          <th data-field="priority" data-sort="priority" tabindex="0" aria-sort="none" title="Click to sort">Priority</th><th data-field="parent" data-sort="parent" tabindex="0" aria-sort="none" title="Click to sort">Epic</th><th data-field="assignee" data-sort="assignee" tabindex="0" aria-sort="none" title="Click to sort">Assignee</th><th data-field="sprints" data-sort="sprints" tabindex="0" aria-sort="none" title="Click to sort">Sprints</th><th data-field="updated" data-sort="updated" tabindex="0" aria-sort="none" title="Click to sort">Updated</th><th data-field="change" data-sort="change" tabindex="0" aria-sort="none" title="Click to sort">Change</th>
+          <th data-field="priority" data-sort="priority" tabindex="0" aria-sort="none" title="Click to sort">Priority</th><th data-field="parent" data-sort="parent" tabindex="0" aria-sort="none" title="Click to sort">Epic</th><th data-field="assignee" data-sort="assignee" tabindex="0" aria-sort="none" title="Click to sort">Assignee</th><th data-field="due" data-sort="due" tabindex="0" aria-sort="none" title="Click to sort">Due date</th><th data-field="sprints" data-sort="sprints" tabindex="0" aria-sort="none" title="Click to sort">Sprints</th><th data-field="updated" data-sort="updated" tabindex="0" aria-sort="none" title="Click to sort">Updated</th><th data-field="change" data-sort="change" tabindex="0" aria-sort="none" title="Click to sort">Change</th>
         </tr></thead>
         <tbody data-draw="rows"></tbody>
       </table>
@@ -309,6 +365,9 @@
 
   </div>
 
+  </div>
+  </div>
+
   <p class="rs-foot">Source: Jira, issues in the sprints listed in the Sprint filter (<code>sprint in ("I&amp;O 26.49", "I&amp;O 26.50", "I&amp;O 26.51")</code>). Statuses are current, not as they stood at the end of each sprint, and an issue that sits in several selected sprints is counted once. Story points are not filled in on these issues, so everything counts issues. QA counts as Done. Rejected issues are treated as removed scope.</p>
   @@FOOTER@@
 </div></div>
@@ -329,6 +388,14 @@ const has=(list,name)=>String(list||'').indexOf('|'+name+'|')>=0;
 // Clear goes back to it. Unticking every box by hand means no restriction, i.e. all three; that is stored as ['all'] because an empty list could read as unset.
 const CHANGE_KINDS=['ground','added','removed'];
 const CHANGE_DEFAULT=['ground','added'];
+const DUE_KINDS=['overdue','approach','ontrack'],DUE_DEFAULT=['overdue','approach','ontrack'];
+const DUE_NAMES={overdue:'Overdue',approach:'On-track, approaching this week',ontrack:'On-track'},DUE_SHORT={overdue:'Overdue',approach:'This week',ontrack:'On-track'};
+const dueSel=p=>DUE_KINDS.filter(k=>(Array.isArray(p.due)?p.due:(p.due===undefined?DUE_DEFAULT:(p.due?[p.due]:[]))).indexOf(k)>=0);
+function dueKind(r){
+  if(r.group==='Done'||r.group==='Rejected'||!r.due)return 'ontrack';
+  const today=NYD(new Date().toISOString());if(r.due<today)return 'overdue';
+  const d=new Date(today+'T12:00:00Z'),end=new Date(d.getTime()+((7-d.getUTCDay())%7)*864e5).toISOString().slice(0,10);
+  return r.due<=end?'approach':'ontrack';}
 const changesSel=p=>CHANGE_KINDS.filter(k=>(Array.isArray(p.changes)?p.changes:(p.changes===undefined?CHANGE_DEFAULT:(p.changes?[p.changes]:[]))).indexOf(k)>=0);
 function allNames(issues){const m=new Set(Object.keys(SCOPE.sprints||{}));issues.forEach(r=>String(r.sprintNames||'').split('|').forEach(n=>{if(n)m.add(n);}));return [...m];}
 function sprintScope(p,issues){const sel=Array.isArray(p.sprint)?p.sprint:(p.sprint?[p.sprint]:[]);return sel.length?sel:allNames(issues);}
@@ -382,10 +449,10 @@ dash.loader('issues',{description:'One row per Jira issue across the loaded spri
     return {key:i.key,project:String(i.key).split('-')[0],summary:f.summary||'',type:(f.issuetype||{}).name||'',status:st.name||'',cat:cat,
       group:st.name==='Rejected'?'Rejected':(st.name==='QA'?'Done':cat),priority:(f.priority||{}).name||'',
       assignee:(f.assignee||{}).displayName||'',parent:(f.parent||{}).key||'',parentSummary:((f.parent||{}).fields||{}).summary||'',
-      team:(f.assignee?(TEAM_OF[f.assignee.displayName]||'Unmapped'):'Unassigned'),created:f.created||'',updated:f.updated||'',sprints:sp.length,
+      team:(f.assignee?(TEAM_OF[f.assignee.displayName]||'Unmapped'):'Unassigned'),created:f.created||'',updated:f.updated||'',due:String(f.customfield_10023||f.duedate||'').slice(0,10),resolved:f.resolutiondate||'',sprints:sp.length,
       sprintNames:'|'+inl.map(s=>s.name).join('|')+'|',addedIn:'|'+(addedIn[i.key]||[]).join('|')+'|',removedFrom:'|'+(removedFrom[i.key]||[]).join('|')+'|',fetchedAt:fetchedAt,
       sprintInfo:inl.map(s=>[s.name,s.startDate||'',s.endDate||'',s.state||''].join('|')).join(';')};});
-  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','team','created','updated','sprints','sprintNames','sprintInfo','addedIn','removedFrom','fetchedAt'],truncated:!!next};
+  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','team','created','updated','due','resolved','sprints','sprintNames','sprintInfo','addedIn','removedFrom','fetchedAt'],truncated:!!next};
 }});
 
 dash.calc('fetched',{title:'Last refresh from Jira',description:'When the Jira call last ran: the fetch time carried by the loaded issues.',inputs:['issues'],fn:(issues)=>[{at:issues.reduce((m,r)=>(r.fetchedAt&&r.fetchedAt>m?r.fetchedAt:m),'')}]});
@@ -402,8 +469,8 @@ dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues tha
 }});
 
 dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, status, sprints carried, search).',inputs:['scoped'],fn:(issues)=>{
-  const p=dash.params(),a=p.assignee||'',t=Array.isArray(p.team)?p.team:(p.team?[p.team]:[]),pj=Array.isArray(p.project)?p.project:(p.project?[p.project]:[]),ep=Array.isArray(p.epic)?p.epic:(p.epic?[p.epic]:[]),gr=Array.isArray(p.group)?p.group:(p.group?[p.group]:[]),cr=Array.isArray(p.carried)?p.carried:(p.carried?[p.carried]:[]),q=(p.q||'').toLowerCase();
-  return issues.filter(r=>(!a||(a==='Unassigned'?!r.assignee:r.assignee===a))&&(!t.length||t.includes(r.team))&&(!pj.length||pj.includes(r.project))&&(!ep.length||ep.includes(r.parent||'-'))&&(!gr.length||gr.includes(r.group))&&(!cr.length||cr.includes(String(Math.min(r.sprints,4))))&&(!q||(r.key+' '+r.summary).toLowerCase().includes(q)));
+  const p=dash.params(),a=arr(p.assignee),t=Array.isArray(p.team)?p.team:(p.team?[p.team]:[]),pj=Array.isArray(p.project)?p.project:(p.project?[p.project]:[]),ep=Array.isArray(p.epic)?p.epic:(p.epic?[p.epic]:[]),gr=Array.isArray(p.group)?p.group:(p.group?[p.group]:[]),cr=Array.isArray(p.carried)?p.carried:(p.carried?[p.carried]:[]),du=dueSel(p),q=(p.q||'').toLowerCase();
+  return issues.filter(r=>(!a.length||a.includes(r.assignee||'Unassigned'))&&(!t.length||t.includes(r.team))&&(!pj.length||pj.includes(r.project))&&(!ep.length||ep.includes(r.parent||'-'))&&(!gr.length||gr.includes(r.group))&&(!cr.length||cr.includes(String(Math.min(r.sprints,4))))&&(!du.length||du.includes(dueKind(r)))&&(!q||(r.key+' '+r.summary).toLowerCase().includes(q)));
 }});
 
 dash.calc('statuslist',{title:'Statuses in lifecycle order',description:'Every status used in the chosen sprints, backlog first.',inputs:['scoped'],fn:(issues)=>{
@@ -428,21 +495,21 @@ dash.calc('kpi',{title:'Sprint totals',description:'Counts of the filtered issue
     unassigned:issues.filter(r=>(r.group==='In Progress'||r.group==='To Do')&&!r.assignee).length}];
 }});
 
-dash.calc('bystatus',{title:'Issues by status',description:'Issue count per workflow status.',inputs:['fissues'],fn:(issues)=>{
+dash.calc('bystatus',{title:'Tickets by status',description:'Ticket count per workflow status.',inputs:['fissues'],fn:(issues)=>{
   const m=new Map();
   issues.forEach(r=>{const k=r.status;if(!m.has(k))m.set(k,{status:k,group:r.group,n:0});m.get(k).n++;});
   return [...m.values()].sort((a,b)=>sidx(a.status)-sidx(b.status)||a.status.localeCompare(b.status));
 }});
 
-dash.calc('byassignee',{title:'Workload by person',description:'Issues per assignee by outcome, sorted by open work.',inputs:['fissues'],fn:(issues)=>{
+dash.calc('byassignee',{title:'Workload by person',description:'Issues per assignee by outcome, sorted by the total number of tickets (most first).',inputs:['fissues'],fn:(issues)=>{
   const m=new Map();
   issues.forEach(r=>{const k=r.assignee||'Unassigned';if(!m.has(k))m.set(k,{assignee:k,done:0,inprogress:0,todo:0,rejected:0,open:0,total:0});
     const o=m.get(k);o.total++;
     if(r.group==='Done')o.done++;else if(r.group==='Rejected')o.rejected++;else if(r.group==='In Progress'){o.inprogress++;o.open++;}else{o.todo++;o.open++;}});
-  return [...m.values()].sort((a,b)=>b.open-a.open||b.total-a.total||a.assignee.localeCompare(b.assignee));
+  return [...m.values()].sort((a,b)=>b.total-a.total||b.open-a.open||a.assignee.localeCompare(b.assignee));
 }});
 
-dash.calc('carry',{title:'Open issues by sprints carried',description:'Open issues grouped by how many sprints they have been in.',inputs:['fissues'],fn:(issues)=>{
+dash.calc('carry',{title:'Tickets by sprints carried',description:'Open tickets grouped by how many sprints they have been in.',inputs:['fissues'],fn:(issues)=>{
   const open=issues.filter(r=>r.group==='In Progress'||r.group==='To Do');
   return [1,2,3,4].map(k=>({label:k<4?k+(k===1?' sprint':' sprints'):'4+ sprints',sprints:k,n:open.filter(r=>k<4?r.sprints===k:r.sprints>=4).length}));
 }});
@@ -495,8 +562,31 @@ dash.draw('timeleft',el=>{const g=dash.data('kpi');
   if(g.status!=='ok'||!g.data.length||!g.data[0].sprintEnd){el.textContent='—';return;}
   const d=Math.ceil((Date.parse(g.data[0].sprintEnd)-Date.now())/864e5),multi=g.data[0].sprintCount>1;
   el.textContent=d>0?d+(d===1?' day':' days')+(multi?' left in the latest sprint':' left'):(multi?'all chosen sprints have ended':'the sprint has ended');});
-dash.draw('top-name',el=>{const g=dash.data('byassignee');el.textContent=g.status==='ok'&&g.data.length?g.data[0].assignee:'—';});
-dash.draw('top-open',el=>{const g=dash.data('byassignee');el.textContent=g.status==='ok'&&g.data.length?fmt(g.data[0].open):'—';});
+const topOpen=g=>g.data.reduce((m,r)=>(!m||r.open>m.open?r:m),null);  // the list is sorted by total, the talking point is about open work
+dash.draw('top-name',el=>{const g=dash.data('byassignee'),t=g.status==='ok'&&g.data.length?topOpen(g):null;el.textContent=t?t.assignee:'—';});
+dash.draw('top-open',el=>{const g=dash.data('byassignee'),t=g.status==='ok'&&g.data.length?topOpen(g):null;el.textContent=t?fmt(t.open):'—';});
+
+// ---------- burndown ----------
+// Open tickets at the end of each working day of ONE sprint against the ideal line. Scope: the filtered issues that are in the sprint now;
+// Rejected is removed scope; a done ticket counts from its Jira resolution date (no date: done on the last day shown only).
+const NYD=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('en-CA',{timeZone:'America/New_York'});};
+dash.calc('burndown',{title:'Sprint burndown',description:'Open tickets at the end of each working day of one sprint (the chosen one; with several, the active or latest) against the ideal line. Counts tickets, not story points.',inputs:['fissues','sprintlist'],fn:(issues,sl)=>{
+  const sel=arr(dash.params().sprint);let use=sl.filter(s=>!sel.length||sel.indexOf(s.name)>=0);if(!use.length)use=sl;
+  const sp=use.find(s=>s.state==='active')||use[0];
+  if(!sp||!sp.start||!sp.end)return [];
+  const start=NYD(sp.start),end=NYD(sp.end),today=NYD(new Date().toISOString());
+  if(!start||!end)return [];
+  const days=[];for(let t=new Date(start+'T12:00:00Z');t.toISOString().slice(0,10)<=end;t=new Date(t.getTime()+864e5)){const w=t.getUTCDay();if(w>0&&w<6)days.push(t.toISOString().slice(0,10));}
+  const sc=issues.filter(r=>has(r.sprintNames,sp.name)&&r.group!=='Rejected');
+  if(!days.length||!sc.length)return [];
+  const total=sc.length,dn=sc.filter(r=>r.group==='Done'),res=dn.map(r=>r.resolved?NYD(r.resolved):'');
+  const unknown=res.filter(x=>!x).length,known=res.filter(Boolean),n=days.length;
+  const last=days.filter(d=>d<=today).pop()||null;
+  const openAt=d=>total-known.filter(x=>x<=d).length-(d===last?unknown:0);
+  const rows=[{label:'Start',date:start,ideal:total,open:total-known.filter(x=>x<start).length,sprint:sp.name,total,unknown,last:last||''}];
+  days.forEach((d,i)=>rows.push({label:d.slice(5).replace('-','/'),date:d,ideal:Math.round(total*(n-i-1)/n*10)/10,open:d<=today?openAt(d):null,sprint:sp.name,total,unknown,last:last||''}));
+  return rows;
+}});
 
 // ---------- charts ----------
 function hbar(el,rows,o){
@@ -522,15 +612,42 @@ function hbar(el,rows,o){
      .on('mouseleave',()=>tip.style('display','none'));});
 }
 dash.draw('status-chart',el=>{const g=dash.data('bystatus');if(!ready(el,g))return;
-  const c=C();hbar(el,g.data,{aria:'Issue count per status',label:d=>d.status,segs:d=>[{val:d.n,color:c[d.group]}],tip:d=>d.status+'\n'+d.n+' issues ('+d.group+')'});});
+  const c=C();hbar(el,g.data,{aria:'Ticket count per status',label:d=>d.status,segs:d=>[{val:d.n,color:c[d.group]}],tip:d=>d.status+'\n'+d.n+' tickets ('+d.group+')'});});
+dash.draw('burndown-title',el=>{const g=dash.data('burndown');if(g.status!=='ok'){el.textContent='—';return;}
+  if(!g.data.length){el.textContent='The burndown needs one sprint with start and end dates and at least one ticket in the filters.';return;}
+  const a=g.data.filter(r=>r.open!=null),now=a[a.length-1],gap=Math.round(now.open-now.ideal);
+  el.textContent=g.data[0].sprint+': '+now.open+' of '+now.total+' tickets open at '+now.label+', '+(gap===0?'on the ideal line':Math.abs(gap)+' ticket'+(Math.abs(gap)===1?'':'s')+' '+(gap>0?'behind':'ahead of')+' the ideal line')+'.';});
+dash.draw('burndown-note',el=>{const g=dash.data('burndown');if(g.status!=='ok'||!g.data.length){el.textContent='';return;}
+  const u=g.data[0].unknown;
+  el.textContent='Counts tickets, not story points. Scope: the filtered tickets in the sprint now (Rejected excluded), so tickets added or removed during the sprint are not reflected. Done tickets count from their Jira resolution date (Eastern time).'
+   +(u?' '+u+' done ticket'+(u===1?' has':'s have')+' no resolution date and count'+(u===1?'s':'')+' as done on '+g.data[0].last.slice(5).replace('-','/')+' only.':'')+'';});
+dash.draw('burndown-chart',el=>{const g=dash.data('burndown');if(!ready(el,g))return;
+  el.replaceChildren();if(!g.data.length){el.textContent='—';return;}
+  const rows=g.data,total=rows[0].total,W=Math.max(320,el.clientWidth),H=270,ml=40,mr=16,mt=30,mb=34;
+  const svg=d3.select(el).append('svg').attr('role','img').attr('aria-label','Sprint burndown: open tickets per working day against the ideal line').attr('width',W).attr('height',H).attr('viewBox','0 0 '+W+' '+H).style('display','block');
+  const x=d3.scalePoint(rows.map(r=>r.label),[ml,W-mr]),y=d3.scaleLinear([0,total],[H-mb,mt]);
+  [...new Set([0,Math.round(total/2),total])].forEach(v=>{svg.append('line').attr('x1',ml).attr('x2',W-mr).attr('y1',y(v)).attr('y2',y(v)).style('stroke','var(--color-border-line)');
+    svg.append('text').attr('class','rs-lbl').attr('x',ml-6).attr('y',y(v)).attr('dy','0.35em').attr('text-anchor','end').text(v);});
+  const step=rows.length>12?2:1;
+  rows.forEach((r,i)=>{if(i%step===0||i===rows.length-1)svg.append('text').attr('class','rs-lbl').attr('x',x(r.label)).attr('y',H-mb+18).attr('text-anchor','middle').text(r.label);});
+  const line=d3.line().x(r=>x(r.label));
+  svg.append('path').attr('d',line.y(r=>y(r.ideal))(rows)).style('fill','none').style('stroke','var(--c-todo)').style('stroke-width',2).style('stroke-dasharray','6 4');
+  const act=rows.filter(r=>r.open!=null);
+  if(act.length>1)svg.append('path').attr('d',line.y(r=>y(r.open))(act)).style('fill','none').style('stroke','var(--forest)').style('stroke-width',2.5);
+  svg.selectAll('circle.bd').data(act).join('circle').attr('class','bd').attr('cx',r=>x(r.label)).attr('cy',r=>y(r.open)).attr('r',4).style('fill','var(--forest)')
+    .append('title').text(r=>r.label+': '+r.open+' open (ideal '+r.ideal+')');
+  svg.append('line').attr('x1',ml).attr('x2',ml+24).attr('y1',12).attr('y2',12).style('stroke','var(--c-todo)').style('stroke-width',2).style('stroke-dasharray','6 4');
+  svg.append('text').attr('class','rs-lbl').attr('x',ml+30).attr('y',12).attr('dy','0.35em').text('Ideal');
+  svg.append('line').attr('x1',ml+86).attr('x2',ml+110).attr('y1',12).attr('y2',12).style('stroke','var(--forest)').style('stroke-width',2.5);
+  svg.append('text').attr('class','rs-lbl').attr('x',ml+116).attr('y',12).attr('dy','0.35em').text('Open tickets');});
 dash.draw('carry-chart',el=>{const g=dash.data('carry');if(!ready(el,g))return;
-  hbar(el,g.data,{aria:'Open issues by number of sprints carried',label:d=>d.label,segs:d=>[{val:d.n,color:d.sprints===1?'var(--scout)':'var(--coral)'}],tip:d=>d.n+' open issues in '+d.label});});
+  hbar(el,g.data,{aria:'Tickets by number of sprints carried',label:d=>d.label,segs:d=>[{val:d.n,color:d.sprints===1?'var(--scout)':'var(--coral)'}],tip:d=>d.n+' open tickets in '+d.label});});
 dash.draw('work-chart',el=>{const g=dash.data('byassignee');if(!ready(el,g))return;
-  const c=C(),cur=dash.params().assignee||'';
-  hbar(el,g.data,{aria:'Issues per person by outcome',rowH:24,label:d=>d.assignee,selected:d=>d.assignee===cur,
+  const c=C(),cur=arr(dash.params().assignee);
+  hbar(el,g.data,{aria:'Issues per person by outcome',rowH:24,label:d=>d.assignee,selected:d=>cur.includes(d.assignee),
     segs:d=>[{val:d.done,color:c.Done},{val:d.inprogress,color:c['In Progress']},{val:d.todo,color:c['To Do']},{val:d.rejected,color:c.Rejected}],
     tip:d=>d.assignee+'\nDone '+d.done+' · In progress '+d.inprogress+'\nNot started '+d.todo+' · Rejected '+d.rejected,
-    onClick:d=>dash.setParams({assignee:cur===d.assignee?'':d.assignee})});});
+    onClick:d=>dash.setParams({assignee:cur.includes(d.assignee)?cur.filter(x=>x!==d.assignee):[...cur,d.assignee]})});});
 
 function jlink(td,key){if(!key){td.textContent='—';return;}const a=document.createElement('a');a.textContent=key;a.href='https://sectigo.atlassian.net/browse/'+encodeURIComponent(key);a.target='_blank';a.rel='noopener';td.appendChild(a);}
 // Pivot sorting (both tables): click a header (asc, desc, back to the default order). The Total row stays last; empty values sort last.
@@ -597,11 +714,14 @@ dash.draw('f-sprint',box=>{const g=dash.data('sprintlist');box.replaceChildren()
   checklist(box,g.data.map(s=>({k:s.name,t:s.name+(s.state==='active'?' · active':''),n:s.n})),selSprints,v=>dash.setParams({sprint:v}));});
 dash.draw('f-sprint-label',el=>{const s=selSprints();el.textContent=!s.length?'All sprints':(s.length===1?s[0]:s.length+' sprints');});
 
-dash.draw('f-assignee',sel=>{const g=dash.data('scoped');
-  const m=g.status==='ok'?countBy(g.data,r=>r.assignee||'Unassigned'):new Map();
-  sel.replaceChildren(new Option('Everyone',''),...[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>new Option(k+' ('+n+')',k)));
-  sel.value=dash.params().assignee||'';
-  sel.onchange=()=>dash.setParams({assignee:sel.value});});
+const assigneeSel=()=>arr(dash.params().assignee);
+function assigneeSearch(){const q=(($('assignee-search')||{}).value||'').toLowerCase();
+  document.querySelectorAll('#assignee-pop .rs-ms-opt').forEach(o=>{o.hidden=!!q&&!(o.getAttribute('data-text')||'').includes(q);});}
+dash.draw('f-assignee',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
+  const m=countBy(g.data,r=>r.assignee||'Unassigned');
+  checklist(box,[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>({k,t:k,n})),assigneeSel,v=>dash.setParams({assignee:v}));
+  assigneeSearch();});
+dash.draw('f-assignee-label',el=>{el.textContent=label('people','All people')(assigneeSel());});
 
 const teamSel=()=>arr(dash.params().team);
 dash.draw('f-team',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
@@ -633,6 +753,12 @@ dash.draw('f-changes-label',el=>{const s=changesGet(),N={ground:'Ground',added:'
 dash.draw('f-changes-note',el=>{const g=SCOPE.generated;
   el.textContent=g?'Change history read from Jira on '+new Date(g).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+' (not live).':'No change history yet: run scope_changes.py and rebuild.';});
 
+const dueGet=()=>dueSel(dash.params());
+dash.draw('f-due',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
+  const m=countBy(g.data,dueKind);
+  checklist(box,DUE_KINDS.map(k=>({k,t:DUE_NAMES[k],n:m.get(k)||0})),dueGet,v=>dash.setParams({due:v.length?v:['all']}));});
+dash.draw('f-due-label',el=>{const s=dueGet();el.textContent=(!s.length||s.length===DUE_KINDS.length)?'All':s.map(k=>DUE_SHORT[k]).join(' + ');});
+
 const projSel=()=>arr(dash.params().project);
 dash.draw('f-project',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
   const m=countBy(g.data,r=>r.project);
@@ -661,10 +787,10 @@ let CHG=new Map();  // row -> 'Added' / 'Removed' / '' for the sprints the filte
 const SORTERS={key:(a,b)=>natural(a.key,b.key),summary:(a,b)=>natural(a.summary,b.summary),
   status:(a,b)=>sidx(a.status)-sidx(b.status)||natural(a.status,b.status),
   priority:(a,b)=>(PRI[a.priority]??9)-(PRI[b.priority]??9),parent:(a,b)=>natural(a.parent,b.parent),
-  assignee:(a,b)=>natural(a.assignee,b.assignee),sprints:(a,b)=>a.sprints-b.sprints,
+  assignee:(a,b)=>natural(a.assignee,b.assignee),due:(a,b)=>String(a.due).localeCompare(String(b.due)),sprints:(a,b)=>a.sprints-b.sprints,
   updated:(a,b)=>(Date.parse(a.updated)||0)-(Date.parse(b.updated)||0),
   change:(a,b)=>natural(CHG.get(a)||'',CHG.get(b)||'')};
-const EMPTY={parent:r=>!r.parent,assignee:r=>!r.assignee,updated:r=>!r.updated,change:r=>!CHG.get(r)};
+const EMPTY={parent:r=>!r.parent,assignee:r=>!r.assignee,due:r=>!r.due,updated:r=>!r.updated,change:r=>!CHG.get(r)};
 function sortIssues(rows){
   const f=ISORT.f;
   if(!f)return rows.sort((x,y)=>GROUPS.indexOf(x.group)-GROUPS.indexOf(y.group)||(PRI[x.priority]??9)-(PRI[y.priority]??9)||natural(x.key,y.key));
@@ -684,9 +810,9 @@ function paintRows(tb){const g=dash.data('fissues');
     jlink(td(''),r.key);
     td(r.summary,'sum');
     const s=td('');const dot=document.createElement('span');dot.className='rs-dot';dot.style.background=c[r.group];s.appendChild(dot);s.appendChild(document.createTextNode(r.status));
-    td(r.priority);jlink(td(''),r.parent);td(r.assignee||'—');td(String(r.sprints),'num');td(r.updated?fd(new Date(r.updated)):'—','num');td(CHG.get(r)||'—');
+    td(r.priority);jlink(td(''),r.parent);td(r.assignee||'—');td(r.due?fd(new Date(r.due+'T00:00:00Z'))+(dueKind(r)==='overdue'?' · overdue':''):'—','num');td(String(r.sprints),'num');td(r.updated?fd(new Date(r.updated)):'—','num');td(CHG.get(r)||'—');
     tb.appendChild(tr);});
-  if(!rows.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=9;e.className='rs-empty';e.textContent='No issues match these filters.';tr.appendChild(e);tb.appendChild(tr);}
+  if(!rows.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=10;e.className='rs-empty';e.textContent='No issues match these filters.';tr.appendChild(e);tb.appendChild(tr);}
 }
 dash.draw('rows',paintRows);
 document.querySelectorAll('#issues-card th[data-sort]').forEach(h=>{
@@ -699,9 +825,9 @@ document.querySelectorAll('#issues-card th[data-sort]').forEach(h=>{
 const fq=$('f-q');if(fq)fq.addEventListener('input',()=>dash.setParams({q:fq.value}));
 
 // popovers: one open at a time, closed by an outside click or Escape
-const POPS=['sprint','team','group','carried','changes','project','epic'];
+const POPS=['sprint','assignee','team','group','due','carried','changes','project','epic'];
 function setPop(id,open){const b=$(id+'-btn'),p=$(id+'-pop');if(!b||!p)return;p.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');
-  if(open){POPS.forEach(o=>{if(o!==id)setPop(o,false);});if(id==='epic'){const s=$('epic-search');if(s)s.focus();}}}
+  if(open){POPS.forEach(o=>{if(o!==id)setPop(o,false);});if(id==='epic'||id==='assignee'){const s=$(id+'-search');if(s)s.focus();}}}
 POPS.forEach(id=>{const b=$(id+'-btn'),p=$(id+'-pop');if(b&&p)b.addEventListener('click',()=>setPop(id,p.hidden));});
 document.addEventListener('click',ev=>{POPS.forEach(id=>{const ms=$(id+'-ms'),p=$(id+'-pop');if(ms&&p&&!p.hidden&&!ms.contains(ev.target))setPop(id,false);});});
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;POPS.forEach(id=>{const p=$(id+'-pop');if(p&&!p.hidden){setPop(id,false);const b=$(id+'-btn');if(b)b.focus();}});});
@@ -709,9 +835,13 @@ const on=(id,fn)=>{const e=$(id);if(e)e.addEventListener('click',fn);};
 on('sprint-clear',()=>dash.setParams({sprint:[]}));
 on('sprint-active',()=>{const g=dash.data('sprintlist');if(g.status!=='ok'||!g.data.length)return;
   const a=g.data.filter(s=>s.state==='active').map(s=>s.name);dash.setParams({sprint:a.length?a:[g.data[0].name]});});
+on('assignee-clear',()=>dash.setParams({assignee:[]}));
+on('assignee-all',()=>{const s=new Set(assigneeSel());document.querySelectorAll('#assignee-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({assignee:[...s]});});
+const as_=$('assignee-search');if(as_)as_.addEventListener('input',assigneeSearch);
 on('team-clear',()=>dash.setParams({team:[]}));
 on('group-clear',()=>dash.setParams({group:[]}));
 on('carried-clear',()=>dash.setParams({carried:[]}));
+on('due-clear',()=>dash.setParams({due:DUE_DEFAULT.slice()}));
 on('changes-clear',()=>dash.setParams({changes:CHANGE_DEFAULT.slice()}));
 on('project-clear',()=>dash.setParams({project:[]}));
 on('epic-clear',()=>dash.setParams({epic:[]}));
@@ -759,6 +889,21 @@ document.querySelectorAll('.rs-tab').forEach(b=>{
     if(ev.key==='ArrowRight'){ev.preventDefault();showTab(TABS[(i+1)%TABS.length],true);}
     if(ev.key==='ArrowLeft'){ev.preventDefault();showTab(TABS[(i+TABS.length-1)%TABS.length],true);}});});
 if(location.hash==='#retro'||location.hash==='#tab-retro')showTab('retro');
+// contents rail: jump to a section (switching tab when needed) and mark the section in view
+const TOC=[...document.querySelectorAll('nav.rs-toc a[href^="#"]')];
+function goTo(id){const t=$(id);if(!t)return;const p=t.closest('.rs-panel');if(p&&p.hidden)showTab(p.id.replace('tab-',''));
+  t.scrollIntoView({behavior:'smooth',block:'start'});}
+TOC.forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();
+  if(a.id==='toc-top'){const h=document.querySelector('.rs-hero');if(h)h.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  goTo(a.getAttribute('href').slice(1));}));
+let tocBusy=false;
+function tocMark(){tocBusy=false;let cur=null;
+  TOC.filter(a=>!a.classList.contains('grp')&&a.id!=='toc-top').forEach(a=>{const t=$(a.getAttribute('href').slice(1));
+    if(t&&t.offsetParent!==null&&t.getBoundingClientRect().top<=140)cur=a;});
+  TOC.forEach(a=>a.classList.toggle('on',a===cur));}
+window.addEventListener('scroll',()=>{if(!tocBusy){tocBusy=true;requestAnimationFrame(tocMark);}},{passive:true});
+document.querySelectorAll('.rs-tab').forEach(b=>b.addEventListener('click',()=>setTimeout(tocMark,0)));
+
 let tabBefore=null;
 window.addEventListener('beforeprint',()=>{tabBefore=TABS.find(t=>{const p=$('tab-'+t);return p&&!p.hidden;})||'dash';
   TABS.forEach(t=>{const p=$('tab-'+t);if(p)p.hidden=false;});});
@@ -811,7 +956,6 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
     return out?'.rs-page{'+out+'}':'';}
   function filterLine(){
     const parts=[];document.querySelectorAll('#filterbar .rs-ms > button').forEach(b=>parts.push(b.textContent.replace('▾','').replace(/\s+/g,' ').trim()));
-    const sel=document.querySelector('[data-draw="f-assignee"]');if(sel&&sel.selectedOptions[0])parts.push('Person: '+sel.selectedOptions[0].textContent.trim());
     const q=$('f-q');if(q&&q.value)parts.push('Search: '+q.value);
     const n=document.querySelector('[data-draw="f-count"]');if(n&&n.textContent)parts.push(n.textContent.trim());
     return 'Filters: '+parts.join(' · ');}
@@ -820,14 +964,14 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
     const clone=page.cloneNode(true);
     const fb=clone.querySelector('#filterbar');
     if(fb){const p=document.createElement('p');p.className='rs-sub';p.textContent=filterLine();fb.replaceChildren(p);fb.style.position='static';}
-    clone.querySelectorAll('.rs-tabs,.rs-form,.rs-ex,.rs-x,#refresh,#save-sharepoint,#export-html,#sp-status,.rs-ms-pop,script').forEach(n=>n.remove());
+    clone.querySelectorAll('.rs-tabs,.rs-form,.rs-ex,.rs-x,#refresh,#save-sharepoint,#export-html,#sp-status,.rs-ms-pop,nav.rs-toc,script').forEach(n=>n.remove());
     clone.querySelectorAll('.rs-panel').forEach(n=>n.removeAttribute('hidden'));
     clone.querySelectorAll('[tabindex],[title]').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('title');});
     const lr=clone.querySelector('[data-draw="fetched-at"]');
     if(lr&&lr.parentNode){const p=document.createElement('p');p.className='rs-sub';p.textContent='Snapshot exported: '+stamp();lr.parentNode.after(p);}
     const title=(($('title')||{}).textContent||'Sprint Dashboard').trim();
     let css=pageCss();css=await inlineBlobs(css);
-    const extra='body{margin:0}.rs-scroll{max-height:none!important;overflow:visible}.rs th{position:static}'
+    const extra='body{margin:0}.rs-layout{display:block}.rs-scroll{max-height:none!important;overflow:visible}.rs th{position:static}'
       +'@media print{@page{size:A4;margin:10mm}.rs-card,.rs-tile{break-inside:avoid}.rs tr{break-inside:avoid}.rs thead{display:table-header-group}}';
     return {title:title,html:'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>'
       +css+tokens(css,page)+extra+'</style></head><body>'+clone.outerHTML+'</body></html>'};}

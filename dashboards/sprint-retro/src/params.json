@@ -1,5 +1,5 @@
 {
-  "assignee": "",
+  "assignee": [],
   "team": [],
   "project": [],
   "epic": [],
@@ -8,6 +8,7 @@
   ],
   "group": [],
   "carried": [],
+  "due": ["overdue", "approach", "ontrack"],
   "changes": ["ground", "added"],
   "q": ""
 }

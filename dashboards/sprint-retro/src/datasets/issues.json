@@ -22,7 +22,10 @@
         "created",
         "updated",
         "parent",
-        "customfield_10020"
+        "customfield_10020",
+        "resolutiondate",
+        "duedate",
+        "customfield_10023"
       ]
     }
   }
