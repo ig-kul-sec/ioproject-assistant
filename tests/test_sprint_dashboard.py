@@ -119,7 +119,7 @@ def test_last_refresh_line_sits_under_the_sprint_dates_in_eastern_time(page):
 def test_issues_columns_are_sortable(page):
     card = page[page.index('id="issues-card"'):]
     heads = re.findall(r'<th data-field="(\w+)" data-sort="\1" tabindex="0" aria-sort="none"', card)
-    assert heads == ["key", "summary", "status", "priority", "parent", "assignee", "sprints", "updated"]
+    assert heads == ["key", "summary", "status", "priority", "parent", "assignee", "sprints", "updated", "change"]
     assert "function sortIssues(" in page and "dash.draw('rows',paintRows)" in page
 
 
@@ -145,6 +145,29 @@ def test_pivot_tables_are_sortable(page):
         assert "dash.draw('%s'," % name in page  # literal names, one registration per data-draw element
     assert "const body=rows.filter(r=>r.rowKey!=='total'),tot=rows.filter(r=>r.rowKey==='total')" in page and "body.concat(tot)" in page  # Total stays last
     assert page.count("const natural=") == 1  # shared with the Issues table, defined once
+
+
+def test_changes_after_start_filter(page):
+    assert 'Changes after start: <span data-draw="f-changes-label">' in page and 'id="changes-ms"' in page
+    assert "Include changes after the sprint started" in page
+    assert "Added to the sprint" in page and "Removed from the sprint" in page
+    assert "'changes'" in page[page.index("const POPS="):][:90]
+    assert "@@SCOPE@@" not in page and page.count("const SCOPE=") == 1  # embedded at build time
+    # default: Added ticked, Removed not
+    assert json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["changes"] == ["added"]
+    assert "p.changes===undefined?['added']" in page
+    # the scoping step: members unless added-after-start and "Added" is off; removed ones only when "Removed" is on
+    assert "(has(r.sprintNames,s)&&(incAdd||!has(r.addedIn,s)))||(incRem&&has(r.removedFrom,s)&&!has(r.sprintNames,s))" in page
+    assert "changes:v.length?v:['none']" in page  # nothing ticked is stored as a non-empty value
+
+
+def test_scope_is_embedded_safely_and_may_be_missing(tmp_path):
+    assert build.load_scope(tmp_path / "nope.json") == build.EMPTY_SCOPE  # a clean checkout has no scope.json
+    f = tmp_path / "scope.json"
+    f.write_text(json.dumps({"generated": "2026-12-21T12:40:23Z", "sprints": {}, "added": {"S": ["A-1", "</script>"]}, "removed": {}}), encoding="utf-8")
+    js = build.scope_js(build.load_scope(f))
+    assert "</script>" not in js and "<\\/script>" in js
+    assert json.loads(js.replace("<\\/", "</"))["added"]["S"][0] == "A-1"
 
 
 def test_script_is_valid_javascript(page, tmp_path):

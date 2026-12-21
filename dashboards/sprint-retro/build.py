@@ -76,6 +76,22 @@ def fonts_css() -> str:
         face.format(name="DM Sans", data=_b64(dm), w="400 700")
 
 
+EMPTY_SCOPE = {"generated": "", "sprints": {}, "added": {}, "removed": {}}
+
+
+def load_scope(path=None) -> dict:
+    """scope.json from scope_changes.py (git-ignored); an empty one when it has not been generated yet."""
+    path = Path(path) if path else HERE / "scope.json"
+    if not path.is_file():
+        return dict(EMPTY_SCOPE)
+    return {**EMPTY_SCOPE, **json.loads(path.read_text(encoding="utf-8"))}
+
+
+def scope_js(scope: dict) -> str:
+    """The scope as a JavaScript object literal that is safe inside a <script> element."""
+    return json.dumps(scope, separators=(",", ":")).replace("</", "<\\/")
+
+
 def load_config() -> dict:
     """config.json, plus config.local.json when it exists (git-ignored: share links with their ?sk= keys)."""
     cfg = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
@@ -146,7 +162,8 @@ def build_page(env: str = "prod") -> str:
                 .replace("@@LOGO@@", logo)
                 .replace("@@BG@@", e["heroBlob"])
                 .replace("@@ENVBADGE@@", badge)
-                .replace("@@DEVMARK@@", devmark))
+                .replace("@@DEVMARK@@", devmark)
+                .replace("@@SCOPE@@", scope_js(load_scope())))
     return page
 
 
@@ -213,6 +230,9 @@ def main(argv=None) -> int:
     shutil.copy(HERE / "src" / "datasets" / "issues.json", dist / "datasets-issues.json")
     shutil.copy(HERE / "src" / "params.json", dist / "dash-params.json")
     (dist / "dash-meta.json").write_text(json.dumps(meta_for(args.env), indent=2) + "\n", encoding="utf-8")
+    scope = load_scope()
+    print("change history: " + (("read from Jira at %s" % scope["generated"]) if scope["generated"]
+                                else "none (run dashboards/sprint-retro/scope_changes.py, then build again)"))
     print("built dist/%s/ (page document %d bytes)" % (args.env, size))
     print("\nNext, ask Claude (a session with the claude.ai artifact tools):\n\n  " + deploy_prompt(args.env))
     return 0

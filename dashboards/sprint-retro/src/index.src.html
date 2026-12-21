@@ -46,6 +46,7 @@
 .rs-filters{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);align-items:center}
 .rs-ms{position:relative}
 .rs-ms-pop{position:absolute;top:calc(100% + 4px);left:0;z-index:10;width:min(400px,86vw);background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:12px;padding:10px}
+.rs-ms-title{margin:0 0 6px;font-size:var(--cds-font-size-caption);font-weight:600;color:var(--forest)}
 .rs-ms-actions{display:flex;gap:6px;margin:6px 0}
 .rs-ms-list{max-height:260px;overflow:auto}
 .rs-ms-opt{display:flex;gap:8px;align-items:flex-start;padding:4px 2px;font-size:var(--cds-font-size-caption);color:var(--color-fg);cursor:pointer;line-height:1.35}
@@ -182,6 +183,14 @@
           <div class="rs-ms-list" role="group" aria-label="Sprints carried" data-draw="f-carried" data-source="scoped"></div>
         </div>
       </div>
+      <div class="rs-ms" id="changes-ms">
+        <button class="rs-btn" id="changes-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="changes-pop">Changes after start: <span data-draw="f-changes-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="changes-pop" hidden>
+          <p class="rs-ms-title">Include changes after the sprint started</p>
+          <div class="rs-ms-list" role="group" aria-label="Include changes after the sprint started" data-draw="f-changes" data-source="issues"></div>
+          <p class="rs-sub" data-draw="f-changes-note"></p>
+        </div>
+      </div>
       <input class="rs-input" id="f-q" type="search" placeholder="Search key or summary" aria-label="Search issues">
       <button class="rs-btn" id="f-reset" type="button">Reset filters</button>
       <span class="rs-sub" data-draw="f-count"></span>
@@ -258,7 +267,7 @@
       <table data-source="fissues" data-row-key="key">
         <thead><tr>
           <th data-field="key" data-sort="key" tabindex="0" aria-sort="none" title="Click to sort">Key</th><th data-field="summary" data-sort="summary" tabindex="0" aria-sort="none" title="Click to sort">Summary</th><th data-field="status" data-sort="status" tabindex="0" aria-sort="none" title="Click to sort">Status</th>
-          <th data-field="priority" data-sort="priority" tabindex="0" aria-sort="none" title="Click to sort">Priority</th><th data-field="parent" data-sort="parent" tabindex="0" aria-sort="none" title="Click to sort">Epic</th><th data-field="assignee" data-sort="assignee" tabindex="0" aria-sort="none" title="Click to sort">Assignee</th><th data-field="sprints" data-sort="sprints" tabindex="0" aria-sort="none" title="Click to sort">Sprints</th><th data-field="updated" data-sort="updated" tabindex="0" aria-sort="none" title="Click to sort">Updated</th>
+          <th data-field="priority" data-sort="priority" tabindex="0" aria-sort="none" title="Click to sort">Priority</th><th data-field="parent" data-sort="parent" tabindex="0" aria-sort="none" title="Click to sort">Epic</th><th data-field="assignee" data-sort="assignee" tabindex="0" aria-sort="none" title="Click to sort">Assignee</th><th data-field="sprints" data-sort="sprints" tabindex="0" aria-sort="none" title="Click to sort">Sprints</th><th data-field="updated" data-sort="updated" tabindex="0" aria-sort="none" title="Click to sort">Updated</th><th data-field="change" data-sort="change" tabindex="0" aria-sort="none" title="Click to sort">Change</th>
         </tr></thead>
         <tbody data-draw="rows"></tbody>
       </table>
@@ -308,6 +317,13 @@ const PRI={Blocker:0,High:1,Medium:2,Low:3};
 const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 const MGR={Network:'Jaime Larsen',DBA:'Prajeet Singh Kahlon','SRE Cloud':'Calvin Cochran','SRE Project':'Maarten Broekman'};
 const TEAM_ORDER=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassigned'];
+// Changes after the sprint started, from the Jira change history (scope_changes.py, embedded at build time)
+const SCOPE=@@SCOPE@@;
+const has=(list,name)=>String(list||'').indexOf('|'+name+'|')>=0;
+// the Changes filter: ['added'] is the default, ['none'] means nothing ticked (an empty list could read as unset)
+const changesSel=p=>(Array.isArray(p.changes)?p.changes:(p.changes===undefined?['added']:(p.changes?[p.changes]:[]))).filter(k=>k==='added'||k==='removed');
+function allNames(issues){const m=new Set(Object.keys(SCOPE.sprints||{}));issues.forEach(r=>String(r.sprintNames||'').split('|').forEach(n=>{if(n)m.add(n);}));return [...m];}
+function sprintScope(p,issues){const sel=Array.isArray(p.sprint)?p.sprint:(p.sprint?[p.sprint]:[]);return sel.length?sel:allNames(issues);}
 // Say/Do % of a pivot row: Done divided by the tickets that are not Rejected (the rule of the completion tile)
 function addSayDo(o,sl){let done=0,rej=0;sl.forEach(s=>{const v=o['s_'+s.status]||0;if(s.group==='Done')done+=v;else if(s.group==='Rejected')rej+=v;});
   const scope=o.total-rej;o.sayDo=scope?Math.round(done/scope*1000)/10:null;}
@@ -342,6 +358,13 @@ dash.loader('issues',{description:'One row per Jira issue across the loaded spri
     if(!b)throw new Error('A later page of the Jira answer could not be read (got '+(Array.isArray(r)?'a list of '+r.length:typeof r)+').');
     b.issues.forEach(i=>all.set(i.key,i));
     next=b.next;pages++;}
+  const SC=@@SCOPE@@;const addedIn={},removedFrom={};
+  Object.keys(SC.added||{}).forEach(n=>SC.added[n].forEach(k=>{(addedIn[k]=addedIn[k]||[]).push(n);}));
+  Object.keys(SC.removed||{}).forEach(n=>SC.removed[n].forEach(k=>{(removedFrom[k]=removedFrom[k]||[]).push(n);}));
+  const gone=Object.keys(removedFrom).filter(k=>!all.has(k));  // left a sprint after it started, so the sprint JQL no longer finds them
+  for(let c=0;c<gone.length;c+=100){
+    try{const r=await call('searchJiraIssuesUsingJql',Object.assign({},args,{jql:'key in ('+gone.slice(c,c+100).join(',')+') ORDER BY key'}),{items:true});
+      const b=view(Array.isArray(r)?r:[r]);if(b)b.issues.forEach(i=>all.set(i.key,i));}catch(e){}}
   const fetchedAt=new Date().toISOString();
   const LOADED=(String(args.jql||'').match(/"[^"]+"/g)||[]).map(s=>s.slice(1,-1));
   const keep=n=>!LOADED.length||LOADED.indexOf(n)>=0;
@@ -352,9 +375,9 @@ dash.loader('issues',{description:'One row per Jira issue across the loaded spri
       group:st.name==='Rejected'?'Rejected':(st.name==='QA'?'Done':cat),priority:(f.priority||{}).name||'',
       assignee:(f.assignee||{}).displayName||'',parent:(f.parent||{}).key||'',parentSummary:((f.parent||{}).fields||{}).summary||'',
       team:(f.assignee?(TEAM_OF[f.assignee.displayName]||'Unmapped'):'Unassigned'),created:f.created||'',updated:f.updated||'',sprints:sp.length,
-      sprintNames:'|'+inl.map(s=>s.name).join('|')+'|',fetchedAt:fetchedAt,
+      sprintNames:'|'+inl.map(s=>s.name).join('|')+'|',addedIn:'|'+(addedIn[i.key]||[]).join('|')+'|',removedFrom:'|'+(removedFrom[i.key]||[]).join('|')+'|',fetchedAt:fetchedAt,
       sprintInfo:inl.map(s=>[s.name,s.startDate||'',s.endDate||'',s.state||''].join('|')).join(';')};});
-  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','team','created','updated','sprints','sprintNames','sprintInfo','fetchedAt'],truncated:!!next};
+  return {data:rows,columns:['key','project','summary','type','status','cat','group','priority','assignee','parent','parentSummary','team','created','updated','sprints','sprintNames','sprintInfo','addedIn','removedFrom','fetchedAt'],truncated:!!next};
 }});
 
 dash.calc('fetched',{title:'Last refresh from Jira',description:'When the Jira call last ran: the fetch time carried by the loaded issues.',inputs:['issues'],fn:(issues)=>[{at:issues.reduce((m,r)=>(r.fetchedAt&&r.fetchedAt>m?r.fetchedAt:m),'')}]});
@@ -365,9 +388,9 @@ dash.calc('sprintlist',{title:'Sprints loaded',description:'Each sprint in the d
   return [...m.values()].sort((a,b)=>String(b.start).localeCompare(String(a.start))||b.name.localeCompare(a.name));
 }});
 
-dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues that belong to at least one sprint picked in the Sprint filter. With none picked, every loaded sprint.',inputs:['issues'],fn:(issues)=>{
-  const p=dash.params().sprint,sel=Array.isArray(p)?p:(p?[p]:[]);
-  return sel.length?issues.filter(r=>sel.some(s=>String(r.sprintNames).indexOf('|'+s+'|')>=0)):issues;
+dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues that belong to at least one sprint picked in the Sprint filter (with none picked, every loaded sprint), leaving out those added after the sprint started unless "Added" is ticked in the Changes filter, and adding those removed after it started when "Removed" is ticked.',inputs:['issues'],fn:(issues)=>{
+  const p=dash.params(),ch=changesSel(p),incAdd=ch.includes('added'),incRem=ch.includes('removed'),S=sprintScope(p,issues);
+  return issues.filter(r=>S.some(s=>(has(r.sprintNames,s)&&(incAdd||!has(r.addedIn,s)))||(incRem&&has(r.removedFrom,s)&&!has(r.sprintNames,s))));
 }});
 
 dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, status, sprints carried, search).',inputs:['scoped'],fn:(issues)=>{
@@ -593,6 +616,15 @@ dash.draw('f-carried',box=>{const g=dash.data('scoped');box.replaceChildren();if
   checklist(box,['1','2','3','4'].map(k=>({k,t:CARRIED_NAMES[k],n:m.get(k)||0})),carriedSel,v=>dash.setParams({carried:v}));});
 dash.draw('f-carried-label',el=>{el.textContent=label('options','All',k=>CARRIED_NAMES[k]||k)(carriedSel());});
 
+const changesGet=()=>changesSel(dash.params());
+dash.draw('f-changes',box=>{const g=dash.data('issues');box.replaceChildren();if(g.status!=='ok')return;
+  const S=sprintScope(dash.params(),g.data);let a=0,r=0;
+  g.data.forEach(x=>{if(S.some(s=>has(x.sprintNames,s)&&has(x.addedIn,s)))a++;if(S.some(s=>has(x.removedFrom,s)&&!has(x.sprintNames,s)))r++;});
+  checklist(box,[{k:'added',t:'Added to the sprint',n:a},{k:'removed',t:'Removed from the sprint',n:r}],changesGet,v=>dash.setParams({changes:v.length?v:['none']}));});
+dash.draw('f-changes-label',el=>{const s=changesGet(),N={added:'Added',removed:'Removed'};el.textContent=s.length?s.map(k=>N[k]).join(' + '):'None';});
+dash.draw('f-changes-note',el=>{const g=SCOPE.generated;
+  el.textContent=g?'Change history read from Jira on '+new Date(g).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+' (not live).':'No change history yet: run scope_changes.py and rebuild.';});
+
 const projSel=()=>arr(dash.params().project);
 dash.draw('f-project',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
   const m=countBy(g.data,r=>r.project);
@@ -617,12 +649,14 @@ dash.draw('f-count',el=>{const a=dash.data('scoped'),f=dash.data('fissues');
   el.textContent=a.status==='ok'&&f.status==='ok'?'Showing '+f.data.length+' of '+a.data.length+' issues':'';});
 // Issues table sorting: click a header (asc, desc, back to the default order). Empty values always sort last.
 const ISORT={f:'',d:1};
+let CHG=new Map();  // row -> 'Added' / 'Removed' / '' for the sprints the filters look at
 const SORTERS={key:(a,b)=>natural(a.key,b.key),summary:(a,b)=>natural(a.summary,b.summary),
   status:(a,b)=>sidx(a.status)-sidx(b.status)||natural(a.status,b.status),
   priority:(a,b)=>(PRI[a.priority]??9)-(PRI[b.priority]??9),parent:(a,b)=>natural(a.parent,b.parent),
   assignee:(a,b)=>natural(a.assignee,b.assignee),sprints:(a,b)=>a.sprints-b.sprints,
-  updated:(a,b)=>(Date.parse(a.updated)||0)-(Date.parse(b.updated)||0)};
-const EMPTY={parent:r=>!r.parent,assignee:r=>!r.assignee,updated:r=>!r.updated};
+  updated:(a,b)=>(Date.parse(a.updated)||0)-(Date.parse(b.updated)||0),
+  change:(a,b)=>natural(CHG.get(a)||'',CHG.get(b)||'')};
+const EMPTY={parent:r=>!r.parent,assignee:r=>!r.assignee,updated:r=>!r.updated,change:r=>!CHG.get(r)};
 function sortIssues(rows){
   const f=ISORT.f;
   if(!f)return rows.sort((x,y)=>GROUPS.indexOf(x.group)-GROUPS.indexOf(y.group)||(PRI[x.priority]??9)-(PRI[y.priority]??9)||natural(x.key,y.key));
@@ -633,6 +667,8 @@ function paintRows(tb){const g=dash.data('fissues');
   if(wrap&&g.status!=='loading')wrap.classList.remove('dash-skeleton');
   tb.replaceChildren();
   if(g.status!=='ok')return;
+  const iss=dash.data('issues'),S=sprintScope(dash.params(),iss.status==='ok'?iss.data:g.data);
+  CHG=new Map(g.data.map(r=>[r,S.some(s=>has(r.removedFrom,s)&&!has(r.sprintNames,s))?'Removed':(S.some(s=>has(r.addedIn,s)&&has(r.sprintNames,s))?'Added':'')]));
   const rows=sortIssues(g.data.slice());
   const c=C();
   rows.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.key);
@@ -640,9 +676,9 @@ function paintRows(tb){const g=dash.data('fissues');
     jlink(td(''),r.key);
     td(r.summary,'sum');
     const s=td('');const dot=document.createElement('span');dot.className='rs-dot';dot.style.background=c[r.group];s.appendChild(dot);s.appendChild(document.createTextNode(r.status));
-    td(r.priority);jlink(td(''),r.parent);td(r.assignee||'—');td(String(r.sprints),'num');td(r.updated?fd(new Date(r.updated)):'—','num');
+    td(r.priority);jlink(td(''),r.parent);td(r.assignee||'—');td(String(r.sprints),'num');td(r.updated?fd(new Date(r.updated)):'—','num');td(CHG.get(r)||'—');
     tb.appendChild(tr);});
-  if(!rows.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=8;e.className='rs-empty';e.textContent='No issues match these filters.';tr.appendChild(e);tb.appendChild(tr);}
+  if(!rows.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=9;e.className='rs-empty';e.textContent='No issues match these filters.';tr.appendChild(e);tb.appendChild(tr);}
 }
 dash.draw('rows',paintRows);
 document.querySelectorAll('#issues-card th[data-sort]').forEach(h=>{
@@ -655,7 +691,7 @@ document.querySelectorAll('#issues-card th[data-sort]').forEach(h=>{
 const fq=$('f-q');if(fq)fq.addEventListener('input',()=>dash.setParams({q:fq.value}));
 
 // popovers: one open at a time, closed by an outside click or Escape
-const POPS=['sprint','team','group','carried','project','epic'];
+const POPS=['sprint','team','group','carried','changes','project','epic'];
 function setPop(id,open){const b=$(id+'-btn'),p=$(id+'-pop');if(!b||!p)return;p.hidden=!open;b.setAttribute('aria-expanded',open?'true':'false');
   if(open){POPS.forEach(o=>{if(o!==id)setPop(o,false);});if(id==='epic'){const s=$('epic-search');if(s)s.focus();}}}
 POPS.forEach(id=>{const b=$(id+'-btn'),p=$(id+'-pop');if(b&&p)b.addEventListener('click',()=>setPop(id,p.hidden));});

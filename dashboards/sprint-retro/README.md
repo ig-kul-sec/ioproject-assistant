@@ -34,6 +34,21 @@ What "connected" means: a git branch cannot write into an artifact by itself, be
 
 The retro cards are saved rows in the artifact (`data/team/retro`), not in this repo.
 
+## Changes after the sprint started (Added / Removed filter)
+
+The dashboard's Jira call only returns each issue's current sprints, so it cannot know when an issue joined a sprint or whether it left one. That comes from the Jira change history:
+
+```bash
+python dashboards/sprint-retro/scope_changes.py     # needs JIRA_EMAIL and JIRA_API_TOKEN in ~/.ioassistant/secrets.env (read-only GETs)
+python dashboards/sprint-retro/build.py --env dev   # embeds scope.json in the page
+```
+
+Run it before each publish you want fresh numbers for: the page shows the time the history was read, it is not live. `scope.json` is git-ignored; without it the filter shows 0 and does nothing.
+
+- **Added**: not in the sprint at its start time and joined after it (also when it left again: Jira's own "added during the sprint"). An issue created straight into the sprint has no history entry; its creation time counts.
+- **Removed**: left the sprint after its start and is not in it now. Changes after the sprint's planned end are not counted: leftovers are usually moved on by hand after the end, and sprints are often completed a day late.
+- A sprint carried over when the previous one is completed shows as added when that happened after the start (Jira counts it too). In the cross-check against Jira's Sprint Report the added sets matched for I&O 26.49 and 26.51 and differed by a few issues for 26.50.
+
 ## Everyday changes
 
 Most changes are one of these:
