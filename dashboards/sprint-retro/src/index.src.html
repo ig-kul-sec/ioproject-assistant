@@ -321,10 +321,11 @@ const TEAM_ORDER=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassign
 // Changes after the sprint started, from the Jira change history (scope_changes.py, embedded at build time)
 const SCOPE=@@SCOPE@@;
 const has=(list,name)=>String(list||'').indexOf('|'+name+'|')>=0;
-// the Changes filter: ground (in the sprint at its start, unchanged), added, removed. Default: ground + added.
-// Nothing ticked (Clear) means no restriction, i.e. all three; it is stored as ['all'] because an empty list could read as unset.
+// the Changes filter: ground (in the sprint at its start, unchanged), added, removed. Default: ground + added ticked, removed not;
+// Clear goes back to it. Unticking every box by hand means no restriction, i.e. all three; that is stored as ['all'] because an empty list could read as unset.
 const CHANGE_KINDS=['ground','added','removed'];
-const changesSel=p=>CHANGE_KINDS.filter(k=>(Array.isArray(p.changes)?p.changes:(p.changes===undefined?['ground','added']:(p.changes?[p.changes]:[]))).indexOf(k)>=0);
+const CHANGE_DEFAULT=['ground','added'];
+const changesSel=p=>CHANGE_KINDS.filter(k=>(Array.isArray(p.changes)?p.changes:(p.changes===undefined?CHANGE_DEFAULT:(p.changes?[p.changes]:[]))).indexOf(k)>=0);
 function allNames(issues){const m=new Set(Object.keys(SCOPE.sprints||{}));issues.forEach(r=>String(r.sprintNames||'').split('|').forEach(n=>{if(n)m.add(n);}));return [...m];}
 function sprintScope(p,issues){const sel=Array.isArray(p.sprint)?p.sprint:(p.sprint?[p.sprint]:[]);return sel.length?sel:allNames(issues);}
 // Say/Do % of a pivot row: Done divided by the tickets that are not Rejected (the rule of the completion tile)
@@ -707,7 +708,7 @@ on('sprint-active',()=>{const g=dash.data('sprintlist');if(g.status!=='ok'||!g.d
 on('team-clear',()=>dash.setParams({team:[]}));
 on('group-clear',()=>dash.setParams({group:[]}));
 on('carried-clear',()=>dash.setParams({carried:[]}));
-on('changes-clear',()=>dash.setParams({changes:['all']}));
+on('changes-clear',()=>dash.setParams({changes:CHANGE_DEFAULT.slice()}));
 on('project-clear',()=>dash.setParams({project:[]}));
 on('epic-clear',()=>dash.setParams({epic:[]}));
 on('epic-all',()=>{const s=new Set(epicSel());document.querySelectorAll('#epic-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({epic:[...s]});});

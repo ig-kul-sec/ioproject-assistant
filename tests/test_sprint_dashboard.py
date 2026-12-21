@@ -156,8 +156,9 @@ def test_changes_after_start_filter(page):
     assert "@@SCOPE@@" not in page and page.count("const SCOPE=") == 1  # embedded at build time
     # default: Added ticked, Removed not
     assert json.loads((DASH / "src" / "params.json").read_text(encoding="utf-8"))["changes"] == ["ground", "added"]
-    assert "p.changes===undefined?['ground','added']" in page
-    assert "Ground tickets (no changes)" in page and 'id="changes-clear"' in page and "dash.setParams({changes:['all']})" in page
+    assert "const CHANGE_DEFAULT=['ground','added']" in page and "p.changes===undefined?CHANGE_DEFAULT" in page
+    assert "Ground tickets (no changes)" in page and 'id="changes-clear"' in page
+    assert "on('changes-clear',()=>dash.setParams({changes:CHANGE_DEFAULT.slice()}))" in page  # Clear = the default state
     # the scoping step: a member counts as added or ground, a non-member only as removed; nothing ticked means all three
     assert "has(r.sprintNames,s)?inc(has(r.addedIn,s)?'added':'ground'):(inc('removed')&&has(r.removedFrom,s))" in page
     assert "inc=k=>!ch.length||ch.includes(k)" in page
