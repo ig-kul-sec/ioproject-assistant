@@ -120,6 +120,8 @@ def test_issues_columns_are_sortable(page):
 def test_export_html_button_sits_under_refresh(page):
     assert page.index('id="refresh"') < page.index('id="export-html"') < page.index("</header>")
     assert 'id="export-html" type="button" hidden>Export HTML</button>' in page
+    assert "'IO_SprintRetrospectiveReport_'+sp+'_'+p.year+p.month+p.day+'_'+p.hour+p.minute+'.html'" in page
+    assert "filename:fileName()" in page and "hourCycle:'h23'" in page
     assert "mimeType:'text/html'" in page and "claude.use('downloads')" in page
 
 
