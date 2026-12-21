@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from datetime import date, datetime, timedelta
 from urllib.parse import quote
@@ -199,13 +200,14 @@ def _sprint_body(sprint: dict, base: str = "", today: date | None = None) -> str
     done = sum(1 for t in tickets if _is_done(t))
     pct = f"{round(100 * done / len(tickets))}%" if tickets else NA
     def row(t: dict) -> str:
-        days = _overdue_days(t, today)
+        days = None if _tgroup(t) in ("Done", "Rejected") else _overdue_days(t, today)  # Done, QA and Rejected are on-track
         cls = ' class="overdue"' if days else ""
+        epic = (f"{_ticket_link(t.get('parent'), base)} {_t(t.get('parent_name'))}" if t.get("parent") else NA)
         return (
             f"<tr{cls}><td>{_ticket_link(t, base)}</td>"
             f"<td>{_rich(t.get('name') or t.get('summary'), base)}</td><td>{_t(t.get('status'))}</td>"
-            f"<td>{_t(t.get('sprint') or sprint.get('name'))}</td><td>{_t(t.get('assignee'))}</td>"
-            f"{_date_td(t.get('start'))}{_end_td(t, days)}"
+            f"<td>{_t(t.get('priority'))}</td><td>{epic}</td><td>{_t(t.get('assignee'))}</td>"
+            f"{_end_td(t, days)}<td>{_t(t.get('sprints'))}</td>{_date_td(t.get('updated'))}"
             f"<td>{', '.join(_ticket_link(r, base) for r in t.get('related') or []) or NA}</td></tr>"
         )
 
@@ -216,20 +218,27 @@ def _sprint_body(sprint: dict, base: str = "", today: date | None = None) -> str
         + f"<p><b>{_t(sprint.get('name'))}</b>: {_t(_md(sprint.get('start')))} to {_t(_md(sprint.get('end')))}"
         f" ({dur if dur is not None else NA} days). {done} of {len(tickets)} tickets done ({pct}).</p>"
         f"<details class=\"sub\"><summary>All {len(tickets)} sprint tickets</summary>"
-        "<table class='tix'><tr><th>Ticket #</th><th>Ticket name</th><th>Status</th><th>Sprint</th><th>Responsible</th>"
-        f"<th>Start</th><th>End</th><th>Related tickets</th></tr>{rows}</table></details>"
+        "<table class='tix'><tr><th>Key</th><th>Summary</th><th>Status</th><th>Priority</th><th>Epic</th><th>Assignee</th>"
+        f"<th>Due date</th><th>Sprints</th><th>Updated</th><th>Related tickets</th></tr>{rows}</table></details>"
     )
 
 
-def _bars(rows: list, total: bool = False, stacked: bool = False) -> str:
-    """Horizontal bar chart in CSS. rows: (label, value) or, when stacked, (label, done, open).
-    total=True adds a closing "Total" row (no bar) with the sum of all rows."""
+def _bars(rows: list, total: bool = False, stacked: bool = False, classes: list | None = None) -> str:
+    """Horizontal bar chart in CSS. rows: (label, value) or, when stacked, (label, done, open, ...).
+    total=True adds a closing "Total" row (no bar) with the sum of all rows.
+    classes: the colour class of each segment (stacked) or of each row (not stacked); default forest / spearmint."""
     top = max((sum(r[1:]) for r in rows), default=0) or 1
     out = []
-    for r in rows:
+    for i, r in enumerate(rows):
         label, vals = r[0], r[1:]
+
+        def cls(k: int) -> str:
+            if classes:
+                return f" {classes[k] if stacked else classes[i]}"
+            return " open" if stacked and k else ""
+
         segs = "".join(
-            f"<i class='seg{' open' if stacked and k else ''}' style='width:{100 * v / top:.1f}%'></i>"
+            f"<i class='seg{cls(k)}' style='width:{100 * v / top:.1f}%'></i>"
             for k, v in enumerate(vals) if v
         )
         out.append(f"<div class='bar'><span class='bl'>{_t(label)}</span><span class='bt'>{segs}</span>"
@@ -326,13 +335,13 @@ def _burndown(sprint: dict, today: date) -> str:
     except (KeyError, ValueError):
         return f"<p>The burndown needs the sprint start and end dates: {NA}.</p>"
     days = [start + timedelta(days=i) for i in range((end - start).days + 1) if (start + timedelta(days=i)).weekday() < 5]
-    tickets = sprint.get("tickets") or []
+    tickets = [t for t in sprint.get("tickets") or [] if _tgroup(t) != "Rejected"]  # Rejected is removed scope
     if not days or not tickets:
         return f"<p>{NA}</p>"
     total, n = len(tickets), len(days)
     resolved = []  # date a done ticket was resolved; None when Jira gave no date
     for t in tickets:
-        if _is_done(t):
+        if _tgroup(t) == "Done":
             when = _local(t.get("resolved"))
             resolved.append(when.date() if when else None)
     unknown = sum(1 for r in resolved if r is None)
@@ -380,8 +389,9 @@ def _burndown(sprint: dict, today: date) -> str:
     rows = "".join(
         f"<tr><td>{escape(lbl)}</td><td>{ideal_v:g}</td><td>{NA if open_v is None else open_v}</td></tr>" for lbl, open_v, ideal_v in points
     )
-    notes = ("Counts tickets, not story points. The scope is the tickets in the sprint now, so tickets added or removed during "
-             "the sprint are not reflected (see \"Tickets added or removed\").")
+    notes = ("Counts tickets, not story points. The scope is the tickets in the sprint now (Rejected excluded), so tickets added "
+             "or removed during the sprint are not reflected (see \"Tickets added or removed\"). Done tickets count from their "
+             "Jira resolution date (Eastern time).")
     if unknown:
         one = unknown == 1
         notes += (f" {unknown} done ticket{' has' if one else 's have'} no resolution date in Jira and "
@@ -393,53 +403,225 @@ def _burndown(sprint: dict, today: date) -> str:
     )
 
 
-def _sprint_charts(sprint: dict, roster: dict | None = None, window=None) -> str:
-    """Resource-assignment charts for one sprint: headline counts, tickets by status, by team, load per assignee."""
+GROUP_CLASS = {"Done": "g-done", "In Progress": "g-prog", "To Do": "g-todo", "Rejected": "g-rej"}
+GROUP_VAR = {"Done": "--forest", "In Progress": "--spearmint", "To Do": "--scout", "Rejected": "--coral"}
+NOT_STARTED = ("backlog", "to do", "todo", "open", "unassigned", "")
+
+
+def _tgroup(t: dict) -> str:
+    """Sprint Dashboard group of a ticket: Rejected (removed scope), QA counts as Done, else Jira's status category
+    (To Do / In Progress / Done). Without a category in the data it is derived from the status name."""
+    status = re.sub(r"[\s_-]+", " ", str(t.get("status") or "").strip().lower())
+    if status == "rejected":
+        return "Rejected"
+    if status == "qa":
+        return "Done"
+    cat = str(t.get("category") or "").strip().lower()
+    if cat in ("done", "in progress", "to do"):
+        return {"done": "Done", "in progress": "In Progress", "to do": "To Do"}[cat]
+    if _is_done(t):
+        return "Done"
+    return "To Do" if status in NOT_STARTED else "In Progress"
+
+
+def _pct(part: int, whole: int) -> float:
+    """Percentage with one decimal, rounded half up (as the dashboard does)."""
+    return math.floor(part / whole * 1000 + 0.5) / 10 if whole else 0.0
+
+
+def _is_open(g: str) -> bool:
+    return g in ("In Progress", "To Do")
+
+
+def _time_left(sprint: dict, today: date) -> str:
+    try:
+        days = (date.fromisoformat(str(sprint["end"])[:10]) - today).days
+    except (KeyError, ValueError):
+        return NA
+    return f"{days} day{'' if days == 1 else 's'} left" if days > 0 else "the sprint has ended"
+
+
+def _dash_totals(sprint: dict, tickets: list, today: date) -> str:
+    """Sprint totals: the headline sentence and the six tiles of the dashboard."""
+    groups = [_tgroup(t) for t in tickets]
+    n = groups.count
+    total, rejected, done = len(tickets), n("Rejected"), n("Done")
+    scope = total - rejected
+    open_t = [t for t, g in zip(tickets, groups) if _is_open(g)]
+    has_sprints = any("sprints" in t for t in tickets)
+    blockers = sum(1 for t in open_t if t.get("priority") == "Blocker")
+    carried = sum(1 for t in open_t if int(t.get("sprints") or 0) > 1)
+    lead = (f"<p class='lead'><b>{done}</b> of <b>{scope}</b> in-scope tickets are delivered (<b>{_pct(done, scope):g}%</b>), "
+            f"{_time_left(sprint, today)}. <b>{len(open_t)}</b> remain open and <b>{rejected}</b> were rejected.</p>")
+    tiles = (
+        _card("Delivered", done, "Done or QA")
+        + _card("In progress", n("In Progress"), "Incl. documentation")
+        + _card("Not started", n("To Do"), "Backlog, To Do, Unassigned")
+        + _card("Rejected", rejected, f"{_pct(rejected, total):g}% of all tickets")
+        + _card("Open blockers", blockers, "Priority Blocker, not done")
+        + _card("Carried over", carried if has_sprints else NA, "Open, in 2+ sprints")
+    )
+    return lead + f"<div class='kpis'>{tiles}</div>"
+
+
+def _dash_status(tickets: list) -> str:
+    by: dict = {}
+    for t in tickets:
+        status = str(t.get("status") or "n/a")
+        by.setdefault(status, [_tgroup(t), 0])[1] += 1
+    rows = sorted(by.items(), key=lambda kv: (_status_rank(kv[0]), kv[0]))
+    return _bars([(s, v[1]) for s, v in rows], total=True, classes=[GROUP_CLASS[v[0]] for _, v in rows])
+
+
+def _dash_carried(tickets: list) -> str:
+    if not any("sprints" in t for t in tickets):
+        return f"<p>{NA}: the ticket data carries no sprint counts.</p>"
+    counts = [0, 0, 0, 0]
+    for t in tickets:
+        if _is_open(_tgroup(t)):
+            counts[min(max(int(t.get("sprints") or 1), 1), 4) - 1] += 1
+    labels = ("1 sprint", "2 sprints", "3 sprints", "4+ sprints")
+    return (_bars(list(zip(labels, counts)), classes=["g-todo", "g-rej", "g-rej", "g-rej"])
+            + "<p class='note'>How many sprints each open ticket has been part of, this one included. Counts open tickets only.</p>")
+
+
+def _say_do(rows: list, tickets: list, heads: list) -> str:
+    """Pivot table: one row per group of tickets, a column per status in workflow order, plus Say/Do % (Done divided by the
+    tickets that are not Rejected) and the total. rows: [(lead cells as html, tickets)]; a Total row closes the table."""
+    status_group: dict = {}
+    for t in tickets:
+        status_group.setdefault(str(t.get("status") or "n/a"), _tgroup(t))
+    statuses = sorted(status_group, key=lambda x: (_status_rank(x), x))
+
+    def line(lead: list, tix: list, total_row: bool = False) -> str:
+        count = {x: 0 for x in statuses}
+        for t in tix:
+            count[str(t.get("status") or "n/a")] += 1
+        done = sum(1 for t in tix if _tgroup(t) == "Done")
+        scope = len(tix) - sum(1 for t in tix if _tgroup(t) == "Rejected")
+        say = f"{_pct(done, scope):g}%" if scope else NA
+        cells = "".join(f"<td>{c}</td>" for c in lead)
+        cells += f"<td class='n'>{say}</td><td class='n tc'>{len(tix)}</td>"
+        for x in statuses:
+            v = count[x]
+            shade = "" if total_row or not v else (
+                f" style='background:color-mix(in srgb,var({GROUP_VAR[status_group[x]]}) {min(40, 12 + v * 6)}%,transparent)'")
+            cells += f"<td class='n{'' if v else ' z'}'{shade}>{v}</td>"
+        return f"<tr>{cells}</tr>"
+
+    head = ("".join(f"<th>{h}</th>" for h in heads) + "<th class='n'>Say/Do %</th><th class='n'>Total</th>"
+            + "".join(f"<th class='n'>{_t(x)}</th>" for x in statuses))
+    body = "".join(line(lead, tix) for lead, tix in rows)
+    foot = line(["<b>Total</b>"] + [""] * (len(heads) - 1), tickets, True).replace("<tr>", "<tr class='tot'>", 1)
+    return f"<table class='pv'><thead><tr>{head}</tr></thead><tbody>{body}</tbody><tfoot>{foot}</tfoot></table>"
+
+
+def _dash_teams(tickets: list, roster: dict) -> str:
+    """Say/Do status per team (reporting lines from Ardoq), with the team's manager."""
+    index = orgteams.team_index(roster)
+    info = {t["name"]: t for t in roster.get("teams", [])}
+    by: dict = {}
+    others: dict = {}
+    for t in tickets:
+        who = t.get("assignee")
+        team = orgteams.team_of(index, who) if who else UNASSIGNED
+        by.setdefault(team, []).append(t)
+        if team == orgteams.OTHER:
+            others[who] = others.get(who, 0) + 1
+    order = [n for n in (*info, orgteams.OTHER, UNASSIGNED) if n in by]
+    rows = [([_t(n), _t(info[n].get("manager")) if n in info else NOTES.get(n, "")], by[n]) for n in order]
+    other_note = (" Other: " + ", ".join(f"{escape(n)} ({c})" for n, c in sorted(others.items(), key=lambda kv: (-kv[1], kv[0])))
+                  + ".") if others else ""
+    return (_say_do(rows, tickets, ["Team name", "Manager name"])
+            + "<p class='note'>Number of tickets per team, with the team's manager. Teams follow the reporting lines in Ardoq "
+              f"(Organization structure), {'live for this run' if roster.get('live') else 'static snapshot dated ' + escape(str(roster.get('as_of') or NA))}; "
+              "the manager counts as part of the team. Other = assignees reporting to other managers; Unassigned = tickets with "
+              "no assignee. Statuses run in workflow order and are shaded by group. Say/Do % is Done divided by the tickets that "
+              f"are not Rejected.{other_note}</p>")
+
+
+def _dash_epics(tickets: list, base: str) -> str:
+    by: dict = {}
+    for t in tickets:
+        by.setdefault(t.get("parent") or "-", []).append(t)
+    names = {k: (str(v[0].get("parent_name") or "").strip() or k) if k != "-" else "No epic / parent" for k, v in by.items()}
+    rows = [([_ticket_link(k, base) if k != "-" else "", _t(names[k])], v)
+            for k, v in sorted(by.items(), key=lambda kv: (-len(kv[1]), names[kv[0]]))]
+    return (_say_do(rows, tickets, ["Story number", "Name"])
+            + "<p class='note'>Number of tickets per epic or parent issue. Statuses run in workflow order (backlog first, then in "
+              "progress, done, rejected) and are shaded by group. Say/Do % is Done divided by the tickets that are not Rejected.</p>")
+
+
+def _dash_workload(tickets: list, roster: dict) -> tuple:
+    """Workload by person (stacked by group, most tickets first) and the people rows for the discussion questions."""
+    team_idx = orgteams.team_index(roster)
+    people: dict = {}
+    for t in tickets:
+        who = t.get("assignee") or UNASSIGNED
+        row = people.setdefault(who, {"Done": 0, "In Progress": 0, "To Do": 0, "Rejected": 0})
+        row[_tgroup(t)] += 1
+    ranked = sorted(people.items(), key=lambda kv: (-sum(kv[1].values()), -(kv[1]["In Progress"] + kv[1]["To Do"]), kv[0]))
+    assigned = sum(sum(v.values()) for k, v in people.items() if k != UNASSIGNED)
+    unassigned = sum(people.get(UNASSIGNED, {}).values())
+    label = lambda n: n if n == UNASSIGNED else f"{n} ({orgteams.team_of(team_idx, n)})"  # noqa: E731
+    legend = "".join(f"<i class='seg {GROUP_CLASS[g]}'></i> {name} " for g, name in
+                     (("Done", "Done"), ("In Progress", "In progress"), ("To Do", "Not started"), ("Rejected", "Rejected")))
+    html = (f"<p class='legend'>{legend}&middot; {len(people) - (1 if unassigned else 0)} employees account for {assigned} of {len(tickets)} tickets"
+            + (f" &middot; {unassigned} unassigned" if unassigned else "") + "</p>"
+            + _bars([(label(n), v["Done"], v["In Progress"], v["To Do"], v["Rejected"]) for n, v in ranked],
+                    total=True, stacked=True, classes=[GROUP_CLASS[g] for g in ("Done", "In Progress", "To Do", "Rejected")])
+            + "<p class='note'>Counts tickets, not story points or effort. Sorted by the total number of tickets.</p>")
+    return html, ranked
+
+
+def _dash_questions(tickets: list, ranked: list) -> str:
+    """The dashboard's "Questions to open the discussion", with this sprint's numbers."""
+    groups = [_tgroup(t) for t in tickets]
+    total, rejected = len(tickets), groups.count("Rejected")
+    open_t = [t for t, g in zip(tickets, groups) if _is_open(g)]
+    blockers = sum(1 for t in open_t if t.get("priority") == "Blocker")
+    carried = sum(1 for t in open_t if int(t.get("sprints") or 0) > 1)
+    unassigned = sum(1 for t in open_t if not t.get("assignee"))
+    top = None
+    for name, v in ranked:  # the first of the list with the most open work
+        if top is None or v["In Progress"] + v["To Do"] > top[1]:
+            top = (name, v["In Progress"] + v["To Do"])
+    items = [
+        f"<b>{rejected}</b> tickets were rejected (<b>{_pct(rejected, total):g}%</b> of the sprint). Was scope pulled in too eagerly, or did requirements change?",
+        f"<b>{blockers}</b> blocker-priority tickets are still open. What is stopping them?",
+        f"<b>{carried}</b> open tickets have rolled over from earlier sprints. Should any be split, re-scoped or dropped?",
+        (f"<b>{escape(top[0])}</b> carries the most open work (<b>{top[1]}</b> tickets). Is the load balanced?" if top else ""),
+        f"<b>{unassigned}</b> open tickets have no assignee. Who owns them?",
+    ]
+    return "<ol class='talk'>" + "".join(f"<li>{i}</li>" for i in items if i) + "</ol>"
+
+
+def _sprint_charts(sprint: dict, roster: dict | None = None, window=None, base: str = "", today: date | None = None) -> str:
+    """The Sprint Dashboard sections for one sprint (no filters or buttons): totals, tickets by status, by sprints carried,
+    burndown, Say/Do per team and per epic, workload by person, discussion questions; then the report's own sections
+    (employees without tickets, tickets added or removed during the analysis period)."""
     tickets = sprint.get("tickets", [])
     if not tickets:
         return ""
     roster = roster if roster is not None else orgteams.load()
-    team_idx = orgteams.team_index(roster)
-    by_status: dict = {}
-    for t in tickets:
-        k = str(t.get("status") or "n/a")
-        by_status[k] = by_status.get(k, 0) + 1
-    people: dict = {}
-    for t in tickets:
-        who = t.get("assignee")
-        if who:
-            done_open = people.setdefault(who, [0, 0])
-            done_open[0 if _is_done(t) else 1] += 1
-    unassigned = sum(1 for t in tickets if not t.get("assignee"))
-    done = sum(1 for t in tickets if _is_done(t))
-    assigned = len(tickets) - unassigned
-    ranked = sorted(people.items(), key=lambda kv: (-sum(kv[1]), kv[0]))
-    busiest = ranked[0] if ranked else None
-    kpis = (
-        _card("Sprint tickets", len(tickets), f"{done} done")
-        + _card("People with tickets", len(people), f"{assigned} tickets assigned")
-        + _card("Unassigned tickets", unassigned, "no responsible person")
-        + _card("Highest load", sum(busiest[1]) if busiest else NA, escape(busiest[0]) if busiest else "")
-    )
-    status_rows = sorted(by_status.items(), key=lambda kv: (_status_rank(kv[0]), kv[0]))
+    base, today = base or JIRA_BROWSE, today or _ref_date({"window": window})
+    workload, ranked = _dash_workload(tickets, roster)
     return (
         _sec(1, "Sprint at a glance",
              (f"<p>{_link('JIRA Tickets Link: Active sprint ' + str(sprint['name']), _sprint_url(sprint['name']))}</p>"
               if sprint.get("name") else "")
-             + f"<div class='kpis'>{kpis}</div>")
-        + _sec(2, "Sprint burndown chart", _burndown(sprint, _ref_date({"window": window})))
-        + _sec(3, "Tickets by status", _bars(status_rows, total=True))
-        + _sec(4, "Tickets by team", _team_workload(tickets, roster))
-        + _sec(5, "Employees without tickets assigned in sprint (IOSP, COR, CITN, DBA)", _idle_employees(tickets, roster))
-        + _sec(6, "Tickets by employee",
-               "<p class='legend'><i class='seg'></i> done <i class='seg open'></i> not done"
-               f" &middot; {len(people)} employees account for {assigned} of {len(tickets)} tickets"
-               + (f" &middot; {unassigned} unassigned" if unassigned else "") + "</p>"
-               + _bars([(f"{n} ({orgteams.team_of(team_idx, n)})", d, o) for n, (d, o) in ranked]
-                       + ([(UNASSIGNED, *_done_open([t for t in tickets if not t.get("assignee")]))] if unassigned else []),
-                       total=True, stacked=True)
-               + "<p class='note'>Counts tickets, not story points or effort.</p>")
-        + (_sec(7, "Tickets added or removed from the sprint (during analyzed period)", _sprint_changes(sprint, window))
+             + _dash_totals(sprint, tickets, today)
+             + "<p class='note'>Statuses are current. QA counts as Done and Rejected is removed scope. Story points are not used: "
+               "everything counts tickets.</p>")
+        + _sec(2, "Tickets by status", _dash_status(tickets))
+        + _sec(3, "Tickets by sprints carried", _dash_carried(tickets))
+        + _sec(4, "Sprint burndown", _burndown(sprint, today))
+        + _sec(5, "Say/Do status per team", _dash_teams(tickets, roster))
+        + _sec(6, "Say/Do status per Epic", _dash_epics(tickets, base))
+        + _sec(7, "Workload by person", workload)
+        + _sec(8, "Questions to open the discussion", _dash_questions(tickets, ranked))
+        + _sec(9, "Employees without tickets assigned in sprint (IOSP, COR, CITN, DBA)", _idle_employees(tickets, roster))
+        + (_sec(10, "Tickets added or removed from the sprint (during analyzed period)", _sprint_changes(sprint, window))
            if sprint.get("changes") is not None else "")
     )
 
@@ -458,7 +640,7 @@ def _sprint_management(sprint: dict, past: list[dict] | None = None, roster: dic
                        base: str = "", today: date | None = None) -> str:
     """Sprint management tab: board link, then the "Sprint charts" and "JIRA tickets" sections (each foldable)."""
     board = _link("JIRA ScrumBoard Link", brand.JIRA_BOARD_URL)
-    charts = _sprint_charts(sprint or {}, roster, window) or "<p>No sprint tickets.</p>"
+    charts = _sprint_charts(sprint or {}, roster, window, base, today) or "<p>No sprint tickets.</p>"
     return (f"<p>{board}</p>" + _top("Sprint charts", charts, ident="sprint-charts")
             + _top("JIRA tickets", _sprint(sprint, past, base, today), ident="sprint"))
 
@@ -904,6 +1086,10 @@ p.tools{margin:20px 0 0}
 .bv{font-weight:700;color:var(--forest)}
 .bar.total{border-top:1px solid var(--forest);padding-top:4px}.bar.total .bt{background:none}
 .legend{font-size:13px;margin:6px 0}.legend .seg{width:12px;height:12px;vertical-align:-1px;margin-left:8px;border-radius:2px}
+.seg.g-done{background:var(--forest)}.seg.g-prog{background:var(--spearmint)}.seg.g-todo{background:var(--scout)}.seg.g-rej{background:var(--coral)}
+p.lead{font-size:16px;margin:.4rem 0 .8rem}ol.talk{margin:.4rem 0;padding-left:1.4rem}ol.talk li{margin:.3rem 0}
+table.pv td.n,table.pv th.n{text-align:right;font-variant-numeric:tabular-nums}table.pv td.z{opacity:.45}table.pv td.tc{font-weight:700}
+table.pv tr.tot td{font-weight:700;border-top:2px solid var(--forest)}
 .note{font-size:12px;opacity:.8}
 body.tabbed .tabpanel{display:none}body.tabbed .tabpanel.on{display:block}
 @media print{body.tabbed .tabpanel{display:block}.tabs{display:none}}

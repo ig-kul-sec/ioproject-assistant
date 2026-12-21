@@ -22,7 +22,7 @@ def test_report_renders_and_escapes(tmp_path):
     html = report.build(run / "data.json").read_text(encoding="utf-8")
     assert 'href="https://projects.example/IOSP-1"' in html
     assert "(5 days)" in html
-    assert "Ticket name</th>" in html and "Patch the sprint server" in html
+    assert "Summary</th>" in html and "Patch the sprint server" in html
     assert "Proj &lt;A&gt;" in html
     assert 'href="javascript' not in html
     assert "Not rated" in html
@@ -316,19 +316,22 @@ def test_sprint_status_subsections(tmp_path):
 def test_sprint_tickets_table_has_the_project_columns_and_flags_overdue(tmp_path):
     sprint = {"name": "I&O 26.45", "start": "2026-11-02", "end": "2026-11-06", "tickets": [
         {"key": "IOSP-1", "url": "https://sectigo.atlassian.net/browse/IOSP-1", "name": "Late one", "status": "In Progress",
-         "assignee": "Pat", "due": "2026-11-01", "start": "2026-10-26",
+         "assignee": "Pat", "due": "2026-11-01", "start": "2026-10-26", "priority": "High", "parent": "IOSP-7",
+         "parent_name": "The epic", "sprints": 2, "updated": "2026-11-02T08:00:00.000-0500",
          "related": [{"key": "COR-5", "url": "https://sectigo.atlassian.net/browse/COR-5"}]},
         {"key": "IOSP-2", "name": "On time", "status": "To Do", "due": "2026-11-20"},
-        {"key": "IOSP-3", "name": "Finished late", "status": "Done", "due": "2026-10-20"}]}
+        {"key": "IOSP-3", "name": "Finished late", "status": "Done", "due": "2026-10-20"},
+        {"key": "IOSP-4", "name": "Dropped", "status": "Rejected", "due": "2026-10-20"},
+        {"key": "IOSP-5", "name": "In QA", "status": "QA", "due": "2026-10-20"}]}
     html = _render_data(tmp_path, {"window": {"to": "2026-11-03T10:00:00-05:00"}, "sprint": sprint})
-    table = html[html.index("All 3 sprint tickets"):]
+    table = html[html.index("All 5 sprint tickets"):]
     table = table[:table.index("</table>")]
-    assert ("<th>Ticket #</th><th>Ticket name</th><th>Status</th><th>Sprint</th><th>Responsible</th>"
-            "<th>Start</th><th>End</th><th>Related tickets</th>") in table
-    assert table.count('<tr class="overdue">') == 1  # the open ticket past its date; the done one is not flagged
+    assert ("<th>Key</th><th>Summary</th><th>Status</th><th>Priority</th><th>Epic</th><th>Assignee</th>"
+            "<th>Due date</th><th>Sprints</th><th>Updated</th><th>Related tickets</th>") in table
+    assert table.count('<tr class="overdue">') == 1  # the open ticket past its date; Done, QA and Rejected are on-track
     late = table[table.index('<tr class="overdue">'):]
     late = late[:late.index("</tr>")]
-    assert all(x in late for x in ("IOSP-1", "overdue 2 d", "COR-5", "I&amp;O 26.45", "10/26", "Pat"))
+    assert all(x in late for x in ("IOSP-1", "overdue 2 d", "COR-5", "Pat", "High", "IOSP-7", "The epic", "<td>2</td>", "11/02"))
 
 
 def test_spend_total_row_sums_tokens_seconds_cost():
@@ -536,7 +539,7 @@ def test_sprint_charts_show_status_and_load_per_employee():
         {"key": "IOSP-4", "status": "Backlog"},
     ]
     html = report.render({"sprint": {"name": "S1", "tickets": tickets}, "projects": []}, "R")
-    assert "<h2>Sprint charts</h2>" in html and "Tickets by status" in html and "Tickets by employee" in html
+    assert "<h2>Sprint charts</h2>" in html and "Tickets by status" in html and "Workload by person" in html
     assert "2 employees account for 3 of 4 tickets" in html and "1 unassigned" in html
     assert "Tickets by status" not in report.render({"sprint": {"name": "S1", "tickets": []}, "projects": []}, "R")
 
@@ -557,9 +560,12 @@ def test_sprint_charts_group_tickets_by_team_from_ardoq_roster():
         {"key": "IOSP-5", "status": "Open"},
     ]
     html = report.render({"sprint": {"name": "S1", "tickets": tickets}, "org_teams": TEAMS, "projects": []}, "R")
-    assert "Tickets by team" in html and "DBA (Prajeet Singh Kahlon)" in html and "Network (Jaime Larsen)" in html
-    assert "Other: Karl Witt (1)" in html and "live for this run" in html
-    assert "<td>DBA</td><td>Prajeet Singh Kahlon</td><td>2</td><td>2</td><td>1</td><td>1</td><td>1.0</td>" in html
+    team = html[html.index("Say/Do status per team"):html.index("Say/Do status per Epic")]
+    assert "Other: Karl Witt (1)" in team and "live for this run" in team
+    # team, manager, Say/Do % (1 of 2 done), total, then one column per status (Done, Open)
+    assert "<td>DBA</td><td>Prajeet Singh Kahlon</td><td class='n'>50%</td><td class='n tc'>2</td>" in team
+    assert "<td>Network</td><td>Jaime Larsen</td><td class='n'>0%</td><td class='n tc'>1</td>" in team
+    assert "<td>Other</td><td>reporting to other managers</td>" in team and "<td>Unassigned</td><td>no assignee</td>" in team
     assert "static snapshot" not in html  # a live roster raises no data gap
 
 
@@ -567,7 +573,7 @@ def test_static_roster_snapshot_is_flagged_as_data_gap():
     data = {"sprint": {"name": "S1", "tickets": [{"key": "IOSP-1", "status": "Open", "assignee": "Calvin Cochran"}]},
             "projects": []}
     html = report.render(data, "R")
-    assert "SRE Tier 2 (Calvin Cochran)" in html and "static snapshot dated" in html
+    assert "<td>SRE Tier 2</td><td>Calvin Cochran</td>" in html and "static snapshot dated" in html
     assert "Ardoq was not connected for this run" in html and "id='tab-gaps'" in html
 
 
@@ -575,7 +581,7 @@ def test_sprint_statuses_follow_workflow_order():
     names = ["Done", "QA", "Unassigned", "Rejected", "On Hold", "In Progress", "To Do", "Backlog"]
     tickets = [{"key": f"IOSP-{i}", "status": s} for i, s in enumerate(names, 1)]
     html = report.render({"sprint": {"name": "S1", "tickets": tickets}, "projects": []}, "R")
-    chart = html[html.index("Tickets by status"):html.index("Tickets by team")]
+    chart = html[html.index("Tickets by status"):html.index("Tickets by sprints carried")]
     order = [m.group(1) for m in re.finditer(r"<span class='bl'>([^<]+)</span>", chart)]
     assert order == ["Backlog", "To Do", "In Progress", "QA", "On Hold", "Unassigned", "Done", "Rejected", "Total"]
     table = html[html.index("All 8 sprint tickets"):]
@@ -604,12 +610,13 @@ def test_totals_cover_all_tickets_and_employees_show_their_team():
         {"key": "IOSP-4", "status": "Backlog"},
     ]
     html = report.render({"sprint": {"name": "S1", "tickets": tickets}, "org_teams": TEAMS, "projects": []}, "R")
-    status = html[html.index("Tickets by status"):html.index("Tickets by team")]
-    team = html[html.index("Tickets by team"):html.index("Tickets by employee")]
+    status = html[html.index("Tickets by status"):html.index("Tickets by sprints carried")]
+    team = html[html.index("Say/Do status per team"):html.index("Say/Do status per Epic")]
+    work = html[html.index("Workload by person"):html.index("Questions to open the discussion")]
     assert "<span class='bl'>Total</span><span class='bt'></span><span class='bv'>4</span>" in status
-    assert "<span class='bl'>Total</span><span class='bt'></span><span class='bv'>4</span>" in team
-    assert "<td>Unassigned</td><td>no assignee</td><td>n/a</td><td>2</td>" in team
-    assert "<td><b>Total</b></td><td></td><td>4</td><td><b>4</b></td><td><b>1</b></td><td><b>3</b></td>" in team
+    assert "<span class='bl'>Total</span><span class='bt'></span><span class='bv'>4</span>" in work
+    assert "<td>Unassigned</td><td>no assignee</td><td class='n'>0%</td><td class='n tc'>2</td>" in team
+    assert "<tr class='tot'><td><b>Total</b></td><td></td><td class='n'>25%</td><td class='n tc'>4</td>" in team  # 1 of 4 done
     assert "Vlad Serbanescu (DBA)" in html and "Karl Witt (Other)" in html
 
 
@@ -621,11 +628,11 @@ def test_employee_chart_has_unassigned_row_and_total():
         {"key": "IOSP-4", "status": "Done"},
     ]
     html = report.render({"sprint": {"name": "S1", "tickets": tickets}, "org_teams": TEAMS, "projects": []}, "R")
-    emp = html[html.index("Tickets by employee"):html.index("<h2>JIRA tickets</h2>")]
+    emp = html[html.index("Workload by person"):html.index("Questions to open the discussion")]
     assert "<span class='bl'>Unassigned</span>" in emp and "<span class='bv'>2</span></div>" in emp
     assert "<span class='bl'>Total</span><span class='bt'></span><span class='bv'>4</span>" in emp
     no_gap = report.render({"sprint": {"name": "S1", "tickets": tickets[:2]}, "org_teams": TEAMS, "projects": []}, "R")
-    assert "<span class='bl'>Unassigned</span>" not in no_gap[no_gap.index("Tickets by employee"):no_gap.index("<h2>JIRA tickets</h2>")]
+    assert "<span class='bl'>Unassigned</span>" not in no_gap[no_gap.index("Workload by person"):no_gap.index("Questions to open the discussion")]
 
 
 def _issue(key, *histories):
@@ -675,7 +682,7 @@ def test_sprint_at_a_glance_opens_with_the_active_sprint_ticket_link():
               "tickets": [{"key": "IOSP-9", "status": "Open", "assignee": "Ann"}]}
     html = report.render({"sprint": sprint, "projects": [], "org_teams": TEAMS}, "R")
     sec = html[html.index("Sprint at a glance"):]
-    sec = sec[:sec.index("Sprint burndown chart")]
+    sec = sec[:sec.index("Tickets by status")]
     link = ">JIRA Tickets Link: Active sprint I&amp;O 26.45</a>"
     assert link in sec and sec.index(link) < sec.index("class='kpis'")
     assert "issues/?jql=sprint%20%3D%20%22I%26O%2026.45%22%20order%20by%20updated%20DESC" in sec
@@ -702,7 +709,7 @@ def test_sprint_changes_follow_the_analyzed_period_not_day_two():
     assert [r["key"] for r in got] == ["COR-9"]  # created straight into the sprint, inside the period only
 
 
-def test_sprint_burndown_chart_is_section_two_of_the_sprint_charts():
+def test_sprint_burndown_chart_is_section_four_of_the_sprint_charts():
     tickets = [
         {"key": "A-1", "name": "a", "status": "Done", "resolved": "2026-10-27T10:00:00.000-0400"},
         {"key": "A-2", "name": "b", "status": "Done", "resolved": "2026-10-28T09:00:00.000-0400"},
@@ -712,9 +719,9 @@ def test_sprint_burndown_chart_is_section_two_of_the_sprint_charts():
     sprint = {"name": "S1", "start": "2026-10-26", "end": "2026-10-30", "tickets": tickets}
     window = {"from": "2026-10-26T00:00:00-04:00", "to": "2026-10-28T15:00:00-04:00"}
     html = report.render({"sprint": sprint, "projects": [], "window": window}, "R")
-    sec = html[html.index("Sprint burndown chart"):html.index("Tickets by status")]
-    assert "<span>2</span> Sprint burndown chart" in html and "<span>3</span> Tickets by status" in html
-    assert "<span>7</span> Tickets added" not in html  # no changes recorded: that section stays out
+    sec = html[html.index("<span>4</span> Sprint burndown"):html.index("<span>5</span> Say/Do status per team")]
+    assert "<span>2</span> Tickets by status" in html
+    assert "Tickets added or removed from the sprint" not in html  # no changes recorded: that section stays out
     assert "<svg class='bd'" in sec and "bd-ideal" in sec and "bd-actual" in sec
     assert "Sprint burndown: 1 of 4 tickets open at 10/28, 1 ticket ahead of the ideal line" in sec
     # day, ideal open, open tickets: start 4, Mon 4, Tue 3, Wed 1 (A-3 counted today), Thu/Fri still to come
@@ -770,7 +777,8 @@ def test_sprint_tickets_merge_takes_jira_list_and_keeps_collector_fields():
     rows = sprinttickets.merge([{"key": "COR-1", "name": "old", "epic": "IOSP-9"}, {"key": "GONE-1"}], issues, "https://j")
     assert [r["key"] for r in rows] == ["COR-1", "COR-2"]
     assert rows[0] == {"key": "COR-1", "url": "https://j/browse/COR-1", "name": "A", "status": "QA", "assignee": None,
-                       "due": "2026-10-30", "resolved": None, "epic": "IOSP-9"}
+                       "due": "2026-10-30", "resolved": None, "epic": "IOSP-9", "priority": None, "parent": None,
+                       "parent_name": None, "category": None, "sprints": 0, "updated": None}
     assert rows[1]["assignee"] == "X Y" and rows[1]["due"] is None
     assert rows[1]["resolved"] == "2026-10-28T09:00:00.000-0400"  # feeds the burndown chart
     assert "resolutiondate" in sprinttickets.FIELDS
@@ -884,3 +892,73 @@ def test_rejected_ticket_is_not_active_in_project_ticket_list():
     assert "Open work" in html and "Rejected work" not in html and "Finished work" not in html
     assert "2 closed, done or rejected tickets are not listed." in html
     assert report._is_finished({"status": "Rejected"}) and not report._is_done({"status": "Rejected"})
+
+
+def test_sprint_tickets_merge_reads_the_dashboard_fields():
+    from ioassistant import sprinttickets
+    fields = {"summary": "A", "priority": {"name": "Blocker"}, "updated": "2026-10-28T09:00:00.000-0400",
+              "status": {"name": "In Progress", "statusCategory": {"name": "In Progress"}},
+              "parent": {"key": "IOSP-9", "fields": {"summary": "The epic"}},
+              "customfield_10020": [{"name": "I&O 26.43"}, {"name": "I&O 26.44"}, None]}
+    row = sprinttickets.merge([], [{"key": "IOSP-1", "fields": fields}], "https://j")[0]
+    assert (row["priority"], row["parent"], row["parent_name"], row["category"], row["sprints"], row["updated"]) == (
+        "Blocker", "IOSP-9", "The epic", "In Progress", 2, "2026-10-28T09:00:00.000-0400")
+    for name in ("priority", "parent", "customfield_10020", "updated"):
+        assert name in sprinttickets.FIELDS.split(",")
+
+
+DASH = {"name": "S1", "start": "2026-10-26", "end": "2026-10-30", "tickets": [
+    {"key": "IOSP-1", "name": "a", "status": "Done", "category": "Done", "assignee": "Vlad Serbanescu", "priority": "High",
+     "parent": "IOSP-9", "parent_name": "Epic nine", "sprints": 1, "resolved": "2026-10-27T10:00:00.000-0400"},
+    {"key": "IOSP-2", "name": "b", "status": "QA", "category": "In Progress", "assignee": "Shane Feola", "priority": "Medium",
+     "parent": "IOSP-9", "parent_name": "Epic nine", "sprints": 2, "resolved": "2026-10-28T09:00:00.000-0400"},
+    {"key": "IOSP-3", "name": "c", "status": "In Progress", "category": "In Progress", "assignee": "Shane Feola",
+     "priority": "Blocker", "sprints": 3},
+    {"key": "IOSP-4", "name": "d", "status": "Backlog", "category": "To Do", "priority": "Low", "sprints": 5},
+    {"key": "IOSP-5", "name": "e", "status": "Rejected", "category": "Done", "assignee": "Vlad Serbanescu", "sprints": 1}]}
+
+
+def _dash_html():
+    window = {"from": "2026-10-26T00:00:00-04:00", "to": "2026-10-28T15:00:00-04:00"}
+    return report.render({"sprint": DASH, "projects": [], "org_teams": TEAMS, "window": window}, "R")
+
+
+def test_sprint_dashboard_totals_follow_the_dashboard_rules():
+    html = _dash_html()
+    sec = html[html.index("Sprint at a glance"):html.index("Tickets by status")]
+    # QA counts as Done, Rejected is removed scope: 2 of 4 delivered, 2 days left, 2 open, 1 rejected
+    assert "<b>2</b> of <b>4</b> in-scope tickets are delivered (<b>50%</b>), 2 days left. <b>2</b> remain open and <b>1</b> were rejected." in sec
+    for label, value in (("Delivered", 2), ("In progress", 1), ("Not started", 1), ("Rejected", 1), ("Open blockers", 1), ("Carried over", 2)):
+        assert f'<div class="kpi-v">{value}</div><div class="kpi-l">{label}</div>' in sec
+    assert "20% of all tickets" in sec and "Open, in 2+ sprints" in sec
+
+
+def test_sprint_dashboard_sprints_carried_epics_and_questions():
+    html = _dash_html()
+    carried = html[html.index("Tickets by sprints carried"):html.index("Sprint burndown")]
+    assert carried.count("<span class='bv'>") == 4  # only open tickets: IOSP-3 (3 sprints) and IOSP-4 (4+)
+    assert re.findall(r"<span class='bl'>([^<]+)</span><span class='bt'>.*?</span><span class='bv'>(\d+)", carried) == [
+        ("1 sprint", "0"), ("2 sprints", "0"), ("3 sprints", "1"), ("4+ sprints", "1")]
+    epic = html[html.index("Say/Do status per Epic"):html.index("Workload by person")]
+    assert ">IOSP-9</a></td><td>Epic nine</td><td class='n'>100%</td><td class='n tc'>2</td>" in epic
+    assert "<td></td><td>No epic / parent</td><td class='n'>0%</td><td class='n tc'>3</td>" in epic  # 0 done of the 2 not rejected
+    assert epic.index("No epic / parent") < epic.index("Epic nine")  # most tickets first (3 against 2)
+    assert "<tfoot><tr class='tot'>" in epic
+    talk = html[html.index("Questions to open the discussion"):html.index("Employees without tickets")]
+    assert "<b>1</b> tickets were rejected (<b>20%</b>" in talk and "<b>1</b> blocker-priority tickets are still open" in talk
+    assert "<b>2</b> open tickets have rolled over" in talk and "<b>Shane Feola</b> carries the most open work (<b>1</b> tickets)" in talk
+    assert "<b>1</b> open tickets have no assignee" in talk
+
+
+def test_sprint_dashboard_burndown_leaves_rejected_out_and_counts_qa_done():
+    html = _dash_html()
+    sec = html[html.index("<span>4</span> Sprint burndown"):html.index("<span>5</span> Say/Do status per team")]
+    assert "Sprint burndown: 2 of 4 tickets open at 10/28" in sec  # Rejected out of the 5; QA resolved 10/28
+
+
+def test_sprint_dashboard_has_no_filters_or_buttons_and_old_data_still_renders():
+    html = _dash_html()
+    panel = html[html.index("id='tab-sprint'"):html.index("</section>", html.index("id='tab-sprint'"))]
+    assert "<button" not in panel and "<input" not in panel and "<select" not in panel
+    old = report.render({"sprint": {"name": "S1", "tickets": [{"key": "IOSP-1", "status": "Open"}]}, "projects": []}, "R")
+    assert "Carried over" in old and "n/a: the ticket data carries no sprint counts." in old

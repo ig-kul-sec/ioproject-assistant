@@ -6,6 +6,12 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.1.0] - in development
+
+### Changed
+- **Sprint management tab built with the Sprint Dashboard rules.** "Sprint charts" now shows the dashboard's sections for the current sprint, without its filters, tabs or buttons: Sprint at a glance (headline sentence and the tiles Delivered, In progress, Not started, Rejected, Open blockers, Carried over), Tickets by status (coloured by group), Tickets by sprints carried, Sprint burndown, Say/Do status per team (with manager), Say/Do status per Epic, Workload by person and Questions to open the discussion; "Employees without tickets" and "Tickets added or removed" stay as report-only sections. Same rules as the dashboard: QA counts as Done, Rejected is removed scope (also in the burndown), Say/Do % is Done divided by the tickets that are not Rejected. Teams still follow the Ardoq roster (SRE Tier 2/3), not the dashboard's fixed list, and "sprints carried" counts every sprint in the ticket's Sprint field. The retro board stays in the dashboard. The "JIRA tickets" table of each sprint has the dashboard's columns (Key, Summary, Status, Priority, Epic, Assignee, Due date, Sprints, Updated) plus Related tickets; the Start and Sprint columns are gone, and Done, QA and Rejected tickets are never flagged overdue.
+- The `sprint-tickets` step reads `priority`, `parent` (epic), the status category, the sprint count and `updated` from Jira for these sections (same Agile call, no new token or collector). Older `data.json` files still render; Carried over shows n/a.
+
 ## [2.0.1] - 2026-12-21
 
 ### Added

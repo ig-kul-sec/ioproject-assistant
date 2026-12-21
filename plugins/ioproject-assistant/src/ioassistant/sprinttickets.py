@@ -12,8 +12,10 @@ from .sprintchanges import BOARD_ID, JIRA_SITE, PAGE, TZ, _get, _local, _token, 
 
 # customfield_10023 is "Target end" and customfield_10022 "Target start": IOSP tickets keep their dates there and leave
 # "Due date" / "Start date" (customfield_10015) empty. issuelinks feed the "Related tickets" column.
+# resolutiondate feeds the burndown chart; priority, parent (the epic), customfield_10020 (the Sprint field: how many sprints
+# a ticket has been in), updated and the status category feed the Sprint Dashboard sections of the Sprint management tab.
 FIELDS = ("summary,status,assignee,duedate,customfield_10023,customfield_10022,customfield_10015,issuelinks,"
-          "resolutiondate")  # resolutiondate feeds the burndown chart
+          "resolutiondate,priority,parent,updated,customfield_10020")
 
 
 def _related(fields: dict, base: str, known: list | None) -> list:
@@ -36,6 +38,14 @@ def _row(issue: dict, base: str, old: dict | None) -> dict:
            "status": (fields.get("status") or {}).get("name"),
            "assignee": (fields.get("assignee") or {}).get("displayName"), "due": fields.get("duedate") or fields.get("customfield_10023"),
            "resolved": fields.get("resolutiondate")}
+    parent = fields.get("parent") or {}
+    row.update({
+        "priority": (fields.get("priority") or {}).get("name"),
+        "parent": parent.get("key"), "parent_name": (parent.get("fields") or {}).get("summary"),
+        "category": ((fields.get("status") or {}).get("statusCategory") or {}).get("name"),
+        "sprints": len([x for x in fields.get("customfield_10020") or [] if x]),
+        "updated": fields.get("updated"),
+    })
     start = fields.get("customfield_10022") or fields.get("customfield_10015")
     if start:  # Jira's value wins; with none, the collector's start (if any) stays
         row["start"] = start
