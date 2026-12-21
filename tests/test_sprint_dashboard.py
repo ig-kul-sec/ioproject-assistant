@@ -65,7 +65,7 @@ def test_header_and_artifact_names():
     assert build.meta_for("prod")["title"] == "I&O Sprint Dashboard"
     assert build.meta_for("dev")["title"] == "I&O Sprint Dashboard (DEV)"
     page = build.build_page("prod")
-    assert "'Sprint: '+l[0].name" in page and "Retrospective" not in page
+    assert "'Sprint Dashboard: '+l[0].name" in page and "Retrospective" not in page
 
 
 def test_dev_title_is_marked():

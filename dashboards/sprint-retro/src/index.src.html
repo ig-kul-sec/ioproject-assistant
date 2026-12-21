@@ -481,7 +481,7 @@ const selSprints=()=>arr(dash.params().sprint);
 function chosen(){const g=dash.data('sprintlist');if(g.status!=='ok')return [];const sel=selSprints();
   const l=g.data.filter(s=>!sel.length||sel.indexOf(s.name)>=0);return l.length?l:g.data;}
 dash.draw('title',el=>{const l=chosen();
-  el.textContent=!l.length?'Sprint':(l.length===1?'Sprint: '+l[0].name:'Sprint: '+l.length+' sprints');});
+  el.textContent=!l.length?'Sprint Dashboard':(l.length===1?'Sprint Dashboard: '+l[0].name:'Sprint Dashboard: '+l.length+' sprints');});
 dash.draw('fetched-at',el=>{const g=dash.data('fetched');
   if(g.status==='loading'){el.textContent='updating…';return;}
   const t=g.status==='ok'&&g.data[0]?g.data[0].at:'';
@@ -821,7 +821,7 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
     clone.querySelectorAll('[tabindex],[title]').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('title');});
     const lr=clone.querySelector('[data-draw="fetched-at"]');
     if(lr&&lr.parentNode){const p=document.createElement('p');p.className='rs-sub';p.textContent='Snapshot exported: '+stamp();lr.parentNode.after(p);}
-    const title=(($('title')||{}).textContent||'Sprint').trim();
+    const title=(($('title')||{}).textContent||'Sprint Dashboard').trim();
     let css=pageCss();css=await inlineBlobs(css);
     const extra='body{margin:0}.rs-scroll{max-height:none!important;overflow:visible}.rs th{position:static}'
       +'@media print{@page{size:A4;margin:10mm}.rs-card,.rs-tile{break-inside:avoid}.rs tr{break-inside:avoid}.rs thead{display:table-header-group}}';
