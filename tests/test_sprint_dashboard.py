@@ -85,6 +85,17 @@ def test_header_links_and_footer_match_the_assistant_report(page):
     assert page.rstrip().endswith("</script>") and "</footer>" in page  # the footer is the last visible block
 
 
+def test_status_filter_label_and_team_say_do_section(page):
+    assert "<label>Status <select" in page and "<label>Group" not in page
+    assert 'id="f-group"' in page and "dash.setParams({group:fg.value})" in page  # label only: the logic is unchanged
+    team, epic = page.index("Say/Do status per team</h2>"), page.index("Tickets by epic, per status</h2>")
+    assert team < epic  # the team section sits above the epic section
+    assert "[['Team name','team'],['Manager name','manager']]" in page
+    assert "[['Story number','epicKey'],['Name','epicName']]" in page
+    # both tables: lead columns, then Say/Do % (3rd), then Total (4th), then the statuses
+    assert page.index("add('Say/Do %','sayDo','n');add('Total','total','n');") < page.index("sl.data.forEach(s=>add(s.status")
+
+
 def test_script_is_valid_javascript(page, tmp_path):
     node = shutil.which("node")
     if not node:

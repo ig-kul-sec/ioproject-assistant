@@ -151,7 +151,7 @@
           <div class="rs-ms-list" role="group" aria-label="Epics" data-draw="f-epic" data-source="scoped"></div>
         </div>
       </div>
-      <label>Group <select class="dash-select" id="f-group" aria-label="Filter by status group">
+      <label>Status <select class="dash-select" id="f-group" aria-label="Filter by status">
         <option value="">All</option><option value="In Progress">In progress</option><option value="To Do">Not started</option><option value="Done">Done</option><option value="Rejected">Rejected</option></select></label>
       <input class="rs-input" id="f-q" type="search" placeholder="Search key or summary" aria-label="Search issues">
       <button class="rs-btn" id="f-reset" type="button">Reset filters</button>
@@ -187,6 +187,17 @@
       <div class="rs-chart dash-skeleton" data-draw="carry-chart" data-source="carry">—</div>
       <p class="rs-sub">How many sprints each open issue has been part of, this one included.</p>
     </div>
+  </section>
+
+  <section class="rs-card" id="tpivot-card" data-embeddable>
+    <h2>Say/Do status per team</h2>
+    <div class="rs-scroll dash-skeleton" id="tpivot-scroll" style="max-height:none">
+      <table class="rs-pivot" data-source="tpivot" data-row-key="rowKey">
+        <thead data-draw="tpivot-head"></thead>
+        <tbody data-draw="tpivot-body"></tbody>
+      </table>
+    </div>
+    <p class="rs-sub">Number of tickets per team, with the team's manager. Teams come from the assignee (Unmapped: not in the team list; Unassigned: no assignee). Statuses run in lifecycle order and are shaded by group. Say/Do % is Done divided by the tickets that are not Rejected. Follows the filters at the top.</p>
   </section>
 
   <section class="rs-card" id="pivot-card" data-embeddable>
@@ -265,6 +276,11 @@ const GROUPS=['In Progress','To Do','Done','Rejected'];
 const ORDER=['Backlog','Unassigned','To Do','In Progress','Documentation','QA','Done','Rejected'];
 const sidx=s=>{const i=ORDER.indexOf(s);return i<0?5.5:i;};
 const PRI={Blocker:0,High:1,Medium:2,Low:3};
+const MGR={Network:'Jaime Larsen',DBA:'Prajeet Singh Kahlon','SRE Cloud':'Calvin Cochran','SRE Project':'Maarten Broekman'};
+const TEAM_ORDER=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassigned'];
+// Say/Do % of a pivot row: Done divided by the tickets that are not Rejected (the rule of the completion tile)
+function addSayDo(o,sl){let done=0,rej=0;sl.forEach(s=>{const v=o['s_'+s.status]||0;if(s.group==='Done')done+=v;else if(s.group==='Rejected')rej+=v;});
+  const scope=o.total-rej;o.sayDo=scope?Math.round(done/scope*1000)/10:null;}
 const nf=d3.format(',');
 const fmt=v=>typeof v==='number'?(Number.isInteger(v)?nf(v):d3.format('.1f')(v)):(v==null?'—':String(v));
 const fd=d3.utcFormat('%b %-d');
@@ -322,7 +338,7 @@ dash.calc('scoped',{title:'Issues in the chosen sprints',description:'Issues tha
   return sel.length?issues.filter(r=>sel.some(s=>String(r.sprintNames).indexOf('|'+s+'|')>=0)):issues;
 }});
 
-dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, group, search).',inputs:['scoped'],fn:(issues)=>{
+dash.calc('fissues',{title:'Issues matching the filters',description:'The chosen sprints’ issues after the other filters at the top of the page (person, team, project, epic, status, search).',inputs:['scoped'],fn:(issues)=>{
   const p=dash.params(),a=p.assignee||'',t=Array.isArray(p.team)?p.team:(p.team?[p.team]:[]),pj=Array.isArray(p.project)?p.project:(p.project?[p.project]:[]),ep=Array.isArray(p.epic)?p.epic:(p.epic?[p.epic]:[]),gr=p.group||'',q=(p.q||'').toLowerCase();
   return issues.filter(r=>(!a||(a==='Unassigned'?!r.assignee:r.assignee===a))&&(!t.length||t.includes(r.team))&&(!pj.length||pj.includes(r.project))&&(!ep.length||ep.includes(r.parent||'-'))&&(!gr||r.group===gr)&&(!q||(r.key+' '+r.summary).toLowerCase().includes(q)));
 }});
@@ -377,9 +393,19 @@ dash.calc('pivot',{title:'Tickets by epic and status',description:'Issue counts 
   const rows=[...m.values()].sort((a,b)=>b.total-a.total||a.epicName.localeCompare(b.epicName));
   const tot=blank({rowKey:'total',epicName:'Total',epicKey:'',total:0});
   issues.forEach(r=>{tot['s_'+r.status]++;tot.total++;});
-  const sayDo=o=>{let done=0,rej=0;sl.forEach(s=>{const v=o['s_'+s.status]||0;if(s.group==='Done')done+=v;else if(s.group==='Rejected')rej+=v;});
-    const scope=o.total-rej;o.sayDo=scope?Math.round(done/scope*1000)/10:null;};
-  rows.forEach(sayDo);sayDo(tot);
+  rows.forEach(o=>addSayDo(o,sl));addSayDo(tot,sl);
+  return rows.length?rows.concat([tot]):[];
+}});
+dash.calc('tpivot',{title:'Say/Do status per team',description:'Issue counts per team (with its manager), one column per status in lifecycle order, plus Say/Do % (Done divided by tickets without Rejected) and the total.',inputs:['fissues','statuslist'],fn:(issues,sl)=>{
+  const blank=(o)=>{sl.forEach(s=>{o['s_'+s.status]=0;});return o;};
+  const m=new Map();
+  issues.forEach(r=>{const k=r.team;
+    if(!m.has(k))m.set(k,blank({rowKey:k,team:k,manager:MGR[k]||'',total:0}));
+    const o=m.get(k);o['s_'+r.status]++;o.total++;});
+  const rows=TEAM_ORDER.filter(k=>m.has(k)).map(k=>m.get(k)).concat([...m.keys()].filter(k=>TEAM_ORDER.indexOf(k)<0).map(k=>m.get(k)));
+  const tot=blank({rowKey:'total',team:'Total',manager:'',total:0});
+  issues.forEach(r=>{tot['s_'+r.status]++;tot.total++;});
+  rows.forEach(o=>addSayDo(o,sl));addSayDo(tot,sl);
   return rows.length?rows.concat([tot]):[];
 }});
 
@@ -440,25 +466,30 @@ dash.draw('work-chart',el=>{const g=dash.data('byassignee');if(!ready(el,g))retu
     onClick:d=>dash.setParams({assignee:cur===d.assignee?'':d.assignee})});});
 
 function jlink(td,key){if(!key){td.textContent='—';return;}const a=document.createElement('a');a.textContent=key;a.href='https://sectigo.atlassian.net/browse/'+encodeURIComponent(key);a.target='_blank';a.rel='noopener';td.appendChild(a);}
-dash.draw('pivot-head',th=>{const g=dash.data('pivot'),sl=dash.data('statuslist');
-  const w=$('pivot-scroll');if(w&&g.status!=='loading')w.classList.remove('dash-skeleton');
+function pvHead(th,src,lead){const g=dash.data(src),sl=dash.data('statuslist');
+  const w=$(src+'-scroll');if(w&&g.status!=='loading')w.classList.remove('dash-skeleton');
   th.replaceChildren();if(g.status!=='ok'||sl.status!=='ok'||!g.data.length)return;
   const tr=document.createElement('tr');
   const add=(t,f,cls)=>{const e=document.createElement('th');e.textContent=t;e.setAttribute('data-field',f);if(cls)e.className=cls;tr.appendChild(e);};
-  add('Story number','epicKey');add('Name','epicName');add('Say/Do %','sayDo','n');add('Total','total','n');
-  sl.data.forEach(s=>add(s.status,'s_'+s.status,'n'));th.appendChild(tr);});
-dash.draw('pivot-body',tb=>{const g=dash.data('pivot'),sl=dash.data('statuslist');
+  lead.forEach(l=>add(l[0],l[1]));add('Say/Do %','sayDo','n');add('Total','total','n');
+  sl.data.forEach(s=>add(s.status,'s_'+s.status,'n'));th.appendChild(tr);}
+function pvBody(tb,src,lead){const g=dash.data(src),sl=dash.data('statuslist');
   tb.replaceChildren();if(g.status!=='ok'||sl.status!=='ok')return;
   const c=C();
   if(!g.data.length){const tr=document.createElement('tr');const e=document.createElement('td');e.className='rs-empty';e.textContent='No issues match the filters.';tr.appendChild(e);tb.appendChild(tr);return;}
   g.data.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.rowKey);if(r.rowKey==='total')tr.className='tot';
     const td=(t,cls)=>{const e=document.createElement('td');if(cls)e.className=cls;e.textContent=t;tr.appendChild(e);return e;};
-    const k=td('');if(r.rowKey==='total')k.textContent='';else jlink(k,r.epicKey);td(r.epicName,'sum');
+    lead(r,td);
     td(r.sayDo==null?'—':r.sayDo+'%','n'+(r.sayDo==null?' z':''));td(String(r.total),'n tc');
     sl.data.forEach(s=>{const v=r['s_'+s.status]||0;const e=td(String(v),'n'+(v?'':' z'));
       if(v&&r.rowKey!=='total')e.style.background='color-mix(in srgb, '+c[s.group]+' '+Math.min(40,12+v*6)+'%, transparent)';});
-    tb.appendChild(tr);});
-});
+    tb.appendChild(tr);});}
+const EPIC_LEAD=[['Story number','epicKey'],['Name','epicName']];
+const TEAM_LEAD=[['Team name','team'],['Manager name','manager']];
+dash.draw('pivot-head',th=>pvHead(th,'pivot',EPIC_LEAD));
+dash.draw('pivot-body',tb=>pvBody(tb,'pivot',(r,td)=>{const k=td('');if(r.rowKey==='total')k.textContent='';else jlink(k,r.epicKey);td(r.epicName,'sum');}));
+dash.draw('tpivot-head',th=>pvHead(th,'tpivot',TEAM_LEAD));
+dash.draw('tpivot-body',tb=>pvBody(tb,'tpivot',(r,td)=>{td(r.team);td(r.manager||(r.rowKey==='total'?'':'—'));}));
 
 // ---------- filters ----------
 function checklist(box,opts,get,set){
@@ -484,8 +515,7 @@ dash.draw('f-assignee',sel=>{const g=dash.data('scoped');
 
 const teamSel=()=>arr(dash.params().team);
 dash.draw('f-team',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
-  const mgr={Network:'Jaime Larsen',DBA:'Prajeet Singh Kahlon','SRE Cloud':'Calvin Cochran','SRE Project':'Maarten Broekman'};
-  const order=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassigned'];
+  const mgr=MGR,order=TEAM_ORDER;
   const m=countBy(g.data,r=>r.team);
   checklist(box,order.filter(k=>m.has(k)).map(k=>({k,t:k+(mgr[k]?' · '+mgr[k]:''),n:m.get(k)})),teamSel,v=>dash.setParams({team:v}));});
 dash.draw('f-team-label',el=>{el.textContent=label('teams','All teams')(teamSel());});

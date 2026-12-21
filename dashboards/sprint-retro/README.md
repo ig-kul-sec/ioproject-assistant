@@ -1,6 +1,6 @@
 # Sprint retro dashboard
 
-Live dashboard for the sprint retro: Jira issues for the loaded sprints (I&O 26.49 to 26.51), a multi-select Sprint filter, filters for person, team, project, epic, group and search, an epic-by-status pivot, workload per person and a retro board with text and CSV export. Styled to the Sectigo brand 2026.
+Live dashboard for the sprint retro: Jira issues for the loaded sprints (I&O 26.49 to 26.51), a multi-select Sprint filter, filters for person, team, project, epic, status and search, an epic-by-status pivot, workload per person and a retro board with text and CSV export. Styled to the Sectigo brand 2026.
 
 It is a Claude **Data** artifact, not part of the plugin: the plugin users install does not contain it.
 
