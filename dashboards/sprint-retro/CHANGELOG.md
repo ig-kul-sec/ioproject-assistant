@@ -9,6 +9,7 @@ Dashboard changes only; the plugin has its own `CHANGELOG.md` at the repo root.
 - Header links as in the IO Project Assistant report: AI AGENT FACTORY, SharePoint Report Archive Link, Confluence Parent Page, JIRA ScrumBoard.
 - Version footer as in the report (AI AGENT FACTORY: IO Project Assistant, Version, Author, User-Guide, GitHub, sectigo.com, copyright). `build.py` takes both blocks from the plugin's `ioassistant.brand`, so the version follows each plugin bump after a rebuild.
 ### Changed
+- Tickets by epic, per status: new third column "Say/Do %" (Done divided by tickets that are not Rejected, the rule of the completion tile) and the Total column moved to fourth place, before the status columns.
 - `config.json` now holds an `environments` map. `dist/` is split per environment.
 
 ## 2026-12-18

@@ -197,7 +197,7 @@
         <tbody data-draw="pivot-body"></tbody>
       </table>
     </div>
-    <p class="rs-sub">Number of tickets per epic or parent issue. Statuses run in lifecycle order (backlog first, then in progress, done, rejected) and are shaded by group. Follows the filters at the top.</p>
+    <p class="rs-sub">Number of tickets per epic or parent issue. Statuses run in lifecycle order (backlog first, then in progress, done, rejected) and are shaded by group. Say/Do % is Done divided by the tickets that are not Rejected (the same rule as the completion in the summary). Follows the filters at the top.</p>
   </section>
 
   <section class="rs-card" id="workload-card" data-embeddable>
@@ -368,7 +368,7 @@ dash.calc('carry',{title:'Open issues by sprints carried',description:'Open issu
   return [1,2,3,4].map(k=>({label:k<4?k+(k===1?' sprint':' sprints'):'4+ sprints',sprints:k,n:open.filter(r=>k<4?r.sprints===k:r.sprints>=4).length}));
 }});
 
-dash.calc('pivot',{title:'Tickets by epic and status',description:'Issue counts per epic or parent issue, one column per status in lifecycle order.',inputs:['fissues','statuslist'],fn:(issues,sl)=>{
+dash.calc('pivot',{title:'Tickets by epic and status',description:'Issue counts per epic or parent issue, one column per status in lifecycle order, plus Say/Do % (Done divided by tickets without Rejected) and the total.',inputs:['fissues','statuslist'],fn:(issues,sl)=>{
   const blank=(o)=>{sl.forEach(s=>{o['s_'+s.status]=0;});return o;};
   const m=new Map();
   issues.forEach(r=>{const k=r.parent||'-';
@@ -377,6 +377,9 @@ dash.calc('pivot',{title:'Tickets by epic and status',description:'Issue counts 
   const rows=[...m.values()].sort((a,b)=>b.total-a.total||a.epicName.localeCompare(b.epicName));
   const tot=blank({rowKey:'total',epicName:'Total',epicKey:'',total:0});
   issues.forEach(r=>{tot['s_'+r.status]++;tot.total++;});
+  const sayDo=o=>{let done=0,rej=0;sl.forEach(s=>{const v=o['s_'+s.status]||0;if(s.group==='Done')done+=v;else if(s.group==='Rejected')rej+=v;});
+    const scope=o.total-rej;o.sayDo=scope?Math.round(done/scope*1000)/10:null;};
+  rows.forEach(sayDo);sayDo(tot);
   return rows.length?rows.concat([tot]):[];
 }});
 
@@ -442,9 +445,8 @@ dash.draw('pivot-head',th=>{const g=dash.data('pivot'),sl=dash.data('statuslist'
   th.replaceChildren();if(g.status!=='ok'||sl.status!=='ok'||!g.data.length)return;
   const tr=document.createElement('tr');
   const add=(t,f,cls)=>{const e=document.createElement('th');e.textContent=t;e.setAttribute('data-field',f);if(cls)e.className=cls;tr.appendChild(e);};
-  add('Story number','epicKey');add('Name','epicName');
-  sl.data.forEach(s=>add(s.status,'s_'+s.status,'n'));
-  add('Total','total','n');th.appendChild(tr);});
+  add('Story number','epicKey');add('Name','epicName');add('Say/Do %','sayDo','n');add('Total','total','n');
+  sl.data.forEach(s=>add(s.status,'s_'+s.status,'n'));th.appendChild(tr);});
 dash.draw('pivot-body',tb=>{const g=dash.data('pivot'),sl=dash.data('statuslist');
   tb.replaceChildren();if(g.status!=='ok'||sl.status!=='ok')return;
   const c=C();
@@ -452,9 +454,10 @@ dash.draw('pivot-body',tb=>{const g=dash.data('pivot'),sl=dash.data('statuslist'
   g.data.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.rowKey);if(r.rowKey==='total')tr.className='tot';
     const td=(t,cls)=>{const e=document.createElement('td');if(cls)e.className=cls;e.textContent=t;tr.appendChild(e);return e;};
     const k=td('');if(r.rowKey==='total')k.textContent='';else jlink(k,r.epicKey);td(r.epicName,'sum');
+    td(r.sayDo==null?'—':r.sayDo+'%','n'+(r.sayDo==null?' z':''));td(String(r.total),'n tc');
     sl.data.forEach(s=>{const v=r['s_'+s.status]||0;const e=td(String(v),'n'+(v?'':' z'));
       if(v&&r.rowKey!=='total')e.style.background='color-mix(in srgb, '+c[s.group]+' '+Math.min(40,12+v*6)+'%, transparent)';});
-    td(String(r.total),'n tc');tb.appendChild(tr);});
+    tb.appendChild(tr);});
 });
 
 // ---------- filters ----------
