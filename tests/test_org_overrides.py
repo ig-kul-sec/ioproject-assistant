@@ -61,7 +61,9 @@ def test_the_shipped_override_reaches_the_report_roster_and_the_dashboard_file()
     assert "Karanbeer Kaur" in members(live, "SRE Tier 2") and live["live"] is True
     assert "Karanbeer Kaur" in members(orgteams.load(), "SRE Tier 2")  # bundled fallback too
     snap = dashboard.snapshot_file({"org_teams": ardoq_pull()})
-    assert {"team": "SRE Tier 2", "manager": "Calvin Cochran", "person": "Karanbeer Kaur", "asOf": snap["rows"][0]["asOf"]} in snap["rows"]
+    row = next(r for r in snap["rows"] if r["person"] == "Karanbeer Kaur")
+    assert (row["team"], row["manager"]) == ("SRE Tier 2", "Calvin Cochran")
+    assert row["ardoq"]  # Ardoq shows another manager: the "Teams Mapping" tab names it
 
 
 def test_the_agreed_calvin_maarten_mapping_holds_in_the_report_roster_and_the_dashboard_file():
@@ -108,7 +110,8 @@ def test_an_unmapped_entry_takes_the_person_out_of_every_team():
 def test_ruslan_jabbarov_is_outside_the_four_teams_in_the_report_and_the_dashboard_file():
     assert any(o["person"] == "Ruslan Jabbarov" and o.get("unmapped") for o in orgteams.load_overrides())
     snap = dashboard.snapshot_file({"org_teams": ardoq_pull()})
-    assert "Ruslan Jabbarov" not in {r["person"] for r in snap["rows"]}  # the page maps a person not in the file to "Unmapped"
+    row = next(r for r in snap["rows"] if r["person"] == "Ruslan Jabbarov")  # a row of the team "Unmapped": the page keeps it out of the grouping
+    assert (row["team"], row["manager"], row["ardoq"]) == ("Unmapped", "Daniel Tse", "Maarten Broekman")
     assert any("Ruslan Jabbarov" in m["value"] for m in snap["meta"] if m["label"].startswith("Differs from Ardoq"))
     assert any(line.startswith("Ruslan Jabbarov: Ardoq shows SRE Tier 3 (Maarten Broekman)") for line in orgteams.differences(orgteams.load({"org_teams": ardoq_pull()})))
 

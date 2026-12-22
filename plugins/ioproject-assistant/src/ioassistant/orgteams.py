@@ -71,15 +71,19 @@ def apply_overrides(roster: dict, overrides: list | None = None) -> dict:
     return out
 
 
+def diff_list(roster: dict) -> list:
+    """The differences between the approved mapping and Ardoq as dicts (person, ardoq_team, ardoq_manager, team, manager):
+    `mapping_diffs` of a run with a live pull, else `override_diffs` (the overrides against the bundled snapshot)."""
+    diffs = roster.get("mapping_diffs")
+    return list(diffs if diffs is not None else roster.get("override_diffs") or [])
+
+
 def differences(roster: dict) -> list:
     """One plain-language line per person whose approved team differs from what Ardoq shows, for the data gaps of a run;
     [] when there is none. Ardoq is not followed: the approved mapping (the bundled snapshot plus config/org-overrides.json)
     wins in the report, the dashboard and the leadership updates until the person confirms that Ardoq is correct."""
-    diffs = roster.get("mapping_diffs")
-    if diffs is None:
-        diffs = roster.get("override_diffs") or []
     lines = []
-    for d in diffs:
+    for d in diff_list(roster):
         ardoq = f"{d['ardoq_team']} ({d['ardoq_manager']})" if d.get("ardoq_team") else "no team"
         agreed = f"{d['team']} ({d['manager']})" if d.get("team") else f"none of the four teams (reports to {d['manager']})"
         lines.append(f"{d['person']}: Ardoq shows {ardoq}; the agreed mapping is {agreed}.")

@@ -21,13 +21,24 @@ ARTIFACTS = {
 DEV_PREFIX = "DEV_"
 
 
+NOT_UNDER_FOUR = "Not under the four managers"
+
+
 def snapshot_rows(roster: dict) -> list:
-    """Rows [team, manager, person] with the dashboard's team labels. Names only: no emails leave the roster."""
+    """Rows [team, manager, person] with the dashboard's team labels. Names only: no emails leave the roster.
+    A person whose manager in Ardoq differs from the approved mapping has a 4th item, the manager Ardoq shows (for the
+    "Teams Mapping" tab). A person the approved mapping keeps outside the four teams is a row of the team "Unmapped" (their
+    actual manager, then Ardoq's), which the page leaves out of the team grouping of the tickets."""
+    diffs = orgteams.diff_list(roster)
+    by_person = {orgteams._key(d["person"]): d for d in diffs if d.get("team")}
     rows = []
     for t in roster["teams"]:
         label = ORG_TEAM_LABELS[t["name"]]
         rows.append([label, t["manager"], t["manager"]])
-        rows += [[label, t["manager"], m["name"]] for m in t["members"]]
+        for m in t["members"]:
+            d = by_person.get(orgteams._key(m["name"]))
+            rows.append([label, t["manager"], m["name"]] + ([d["ardoq_manager"] or NOT_UNDER_FOUR] if d else []))
+    rows += [["Unmapped", d["manager"], d["person"], d["ardoq_manager"] or NOT_UNDER_FOUR] for d in diffs if not d.get("team")]
     return rows
 
 
@@ -41,7 +52,8 @@ def snapshot_file(pull: dict) -> dict:
     if names != set(ORG_TEAM_LABELS) or any(not t.get("manager") or not t.get("members") for t in org["teams"]):
         raise ValueError("the pull must have the four teams %s, each with a manager and members" % sorted(ORG_TEAM_LABELS))
     org = orgteams.merge_live(org)  # the approved mapping (snapshot + config/org-overrides.json) plus the people new in Ardoq
-    rows = [{"team": t, "manager": m, "person": p, "asOf": org["as_of"]} for t, m, p in snapshot_rows(org)]
+    rows = [{"team": r[0], "manager": r[1], "person": r[2], "asOf": org["as_of"], **({"ardoq": r[3]} if len(r) > 3 else {})}
+            for r in snapshot_rows(org)]
     meta = [{"label": "Pulled from Ardoq", "value": org["as_of"]},
             {"label": "Source", "value": "collector-org, Manager Of references (Entra Users)"}]
     if org.get("mapping_diffs"):  # a data gap: the approved mapping differs from Ardoq and is kept until the person confirms Ardoq

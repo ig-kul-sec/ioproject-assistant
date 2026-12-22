@@ -76,6 +76,7 @@
 .rs td.sum{min-width:220px}
 .rs td a{color:var(--forest);text-decoration-color:color-mix(in srgb,var(--forest) 40%,var(--ow))}
 .rs td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.rs tr.disc td{background:color-mix(in srgb,var(--coral) 22%,transparent)}
 .rs tr.overdue td{background:color-mix(in srgb,var(--coral) 22%,transparent)}
 .rs .odn{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;background:var(--coral);color:var(--ob);font-size:12px;font-weight:600;white-space:nowrap}
 .rs-retro{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--cds-gap-md);align-items:start}
@@ -166,6 +167,8 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
     <a class="grp" href="#retro-card">Retro</a>
     <a href="#retro-card">Retro board</a>
     <a href="#talk-card">Discussion questions</a>
+    <a class="grp" href="#mapping-card">Teams Mapping</a>
+    <a href="#mapping-card">Team structure</a>
     <a class="top" href="#" id="toc-top">↑ Go to the top</a>
   </nav>
   <div class="rs-main">
@@ -173,6 +176,7 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
   <div class="rs-tabs" role="tablist" aria-label="Sections">
     <button class="rs-tab" id="tab-btn-dash" type="button" role="tab" aria-selected="true" aria-controls="tab-dash" data-tab="dash">Dashboard</button>
     <button class="rs-tab" id="tab-btn-retro" type="button" role="tab" aria-selected="false" aria-controls="tab-retro" data-tab="retro" tabindex="-1">Retro</button>
+    <button class="rs-tab" id="tab-btn-mapping" type="button" role="tab" aria-selected="false" aria-controls="tab-mapping" data-tab="mapping" tabindex="-1">Teams Mapping</button>
   </div>
 
   <div class="rs-bar" id="filterbar">
@@ -368,6 +372,20 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
 
   </div>
 
+  <div class="rs-panel" id="tab-mapping" role="tabpanel" aria-labelledby="tab-btn-mapping" hidden>
+  <section class="rs-card" id="mapping-card">
+    <h2>Teams Mapping</h2>
+    <p class="rs-sub" data-draw="teammap-note" data-source="teammap">—</p>
+    <div class="rs-scroll dash-skeleton" id="teammap-scroll" style="max-height:none">
+      <table data-source="teammap" data-row-key="rowKey">
+        <thead><tr><th>Team</th><th>Name</th><th>Manager</th><th>Ardoq discrepancy</th></tr></thead>
+        <tbody data-draw="teammap-rows"></tbody>
+      </table>
+    </div>
+    <p class="rs-sub">The teams the report and this dashboard use: the approved mapping, which does not follow Ardoq until the owner confirms that Ardoq is correct. People new in Ardoq under a team manager are added to that team. <b>Ardoq discrepancy</b> names the manager Ardoq shows when it differs from this mapping (shaded rows). Unmapped: not in the four teams (their manager is shown). Source: the last pull of the daily report (dataset orgsnap), else the pull embedded in the page.</p>
+  </section>
+  </div>
+
   </div>
   </div>
 
@@ -462,7 +480,8 @@ dash.loader('issues',{description:'One row per Jira issue across the loaded spri
 // Teams come from the last daily-report pull of Ardoq (dataset orgsnap), else the pull embedded at build time. No live Ardoq call.
 const normName=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 // Team rows, best source first: the file dataset orgsnap (the latest report run's Ardoq pull), else the pull embedded at build time.
-const orgRows=snap=>(snap&&snap.length?snap:ORG_SNAP.rows.map(r=>({team:r[0],manager:r[1],person:r[2],asOf:ORG_SNAP.asOf}))).map(r=>LEGACY_TEAM[r.team]?Object.assign({},r,{team:LEGACY_TEAM[r.team]}):r);
+const orgRowsAll=snap=>(snap&&snap.length?snap:ORG_SNAP.rows.map(r=>({team:r[0],manager:r[1],person:r[2],ardoq:r[3]||'',asOf:ORG_SNAP.asOf}))).map(r=>LEGACY_TEAM[r.team]?Object.assign({},r,{team:LEGACY_TEAM[r.team]}):r);
+const orgRows=snap=>orgRowsAll(snap).filter(r=>r.team!=='Unmapped');  // "Unmapped" rows (people kept outside the four teams) only feed the Teams Mapping tab
 const teamIndex=snap=>{const m=new Map();orgRows(snap).forEach(r=>m.set(normName(r.person),r.team));return m;};
 const managerOf=snap=>{const o={};orgRows(snap).forEach(r=>{o[r.team]=r.manager;});return o;};
 
@@ -893,8 +912,25 @@ if(form)form.addEventListener('submit',ev=>{ev.preventDefault();
   const text=(t.value||'').trim();if(!text)return;
   claude.use('db').then(db=>db.collection('data/team/retro').add({col:c.value,text:text,at:new Date().toISOString()}))
     .then(()=>{t.value='';showErr(false);},()=>showErr(true));});
+// ---------- Teams Mapping tab: team, name, manager and the manager Ardoq shows when it differs ----------
+dash.calc('teammap',{title:'Teams mapping',description:'Every person of the four teams with their team and manager, plus the manager Ardoq shows when it differs from the mapping; people kept outside the four teams come last as Unmapped.',inputs:['orgsnap'],fn:(orgsnap)=>{
+  const ord=k=>{const i=TEAM_ORDER.indexOf(k);return i<0?99:i;};
+  return orgRowsAll(orgsnap).filter(r=>r.person!==r.manager).map(r=>({rowKey:r.team+'|'+r.person,team:r.team,name:r.person,manager:r.manager||'',ardoq:r.ardoq||''}))
+    .sort((a,b)=>ord(a.team)-ord(b.team)||natural(a.name,b.name));
+}});
+dash.draw('teammap-note',el=>{const g=dash.data('teammap');
+  if(g.status!=='ok'){el.textContent='—';return;}
+  const d=g.data.filter(r=>r.ardoq).length,n=g.data.filter(r=>r.team!=='Unmapped').length;
+  el.textContent=n+' people in the four teams'+(d?'; '+d+' with an Ardoq discrepancy (shaded).':'; no Ardoq discrepancy.');});
+dash.draw('teammap-rows',tb=>{const g=dash.data('teammap');
+  const w=$('teammap-scroll');if(w&&g.status!=='loading')w.classList.remove('dash-skeleton');
+  tb.replaceChildren();if(g.status!=='ok')return;
+  g.data.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.rowKey);if(r.ardoq)tr.className='disc';
+    [r.team,r.name,r.manager||'—',r.ardoq||'—'].forEach(t=>{const e=document.createElement('td');e.textContent=t;tr.appendChild(e);});
+    tb.appendChild(tr);});
+  if(!g.data.length){const tr=document.createElement('tr');const e=document.createElement('td');e.colSpan=4;e.className='rs-empty';e.textContent='No team data yet.';tr.appendChild(e);tb.appendChild(tr);}});
 // ---------- tabs ----------
-const TABS=['dash','retro'];
+const TABS=['dash','retro','mapping'];
 function showTab(name,focus){if(TABS.indexOf(name)<0)name='dash';
   TABS.forEach(t=>{const b=$('tab-btn-'+t),p=$('tab-'+t);
     if(b){b.setAttribute('aria-selected',t===name?'true':'false');b.tabIndex=t===name?0:-1;}
