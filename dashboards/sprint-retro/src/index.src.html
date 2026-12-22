@@ -184,19 +184,19 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
           <div class="rs-ms-list" role="group" aria-label="Sprints" data-draw="f-sprint" data-source="sprintlist"></div>
         </div>
       </div>
+      <div class="rs-ms" id="team-ms">
+        <button class="rs-btn" id="team-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="team-pop">Team: <span data-draw="f-team-label">—</span> ▾</button>
+        <div class="rs-ms-pop" id="team-pop" hidden>
+          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="team-clear" type="button">Clear</button></div>
+          <div class="rs-ms-list" role="group" aria-label="Teams" data-draw="f-team" data-source="scoped"></div>
+        </div>
+      </div>
       <div class="rs-ms" id="assignee-ms">
         <button class="rs-btn" id="assignee-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="assignee-pop">Person: <span data-draw="f-assignee-label">—</span> ▾</button>
         <div class="rs-ms-pop" id="assignee-pop" hidden>
           <input class="rs-input" id="assignee-search" type="search" placeholder="Search people…" aria-label="Search people" style="width:100%;box-sizing:border-box">
           <div class="rs-ms-actions"><button class="rs-btn" id="assignee-all" type="button">Select shown</button><button class="rs-btn" id="assignee-clear" type="button">Clear</button></div>
           <div class="rs-ms-list" role="group" aria-label="People" data-draw="f-assignee" data-source="scoped"></div>
-        </div>
-      </div>
-      <div class="rs-ms" id="team-ms">
-        <button class="rs-btn" id="team-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="team-pop">Team: <span data-draw="f-team-label">—</span> ▾</button>
-        <div class="rs-ms-pop" id="team-pop" hidden>
-          <div class="rs-ms-actions" style="margin-top:0"><button class="rs-btn" id="team-clear" type="button">Clear</button></div>
-          <div class="rs-ms-list" role="group" aria-label="Teams" data-draw="f-team" data-source="scoped"></div>
         </div>
       </div>
       <div class="rs-ms" id="project-ms">
@@ -731,8 +731,9 @@ const assigneeSel=()=>arr(dash.params().assignee);
 function assigneeSearch(){const q=(($('assignee-search')||{}).value||'').toLowerCase();
   document.querySelectorAll('#assignee-pop .rs-ms-opt').forEach(o=>{o.hidden=!!q&&!(o.getAttribute('data-text')||'').includes(q);});}
 dash.draw('f-assignee',box=>{const g=dash.data('scoped');box.replaceChildren();if(g.status!=='ok')return;
-  const m=countBy(g.data,r=>r.assignee||'Unassigned');
-  checklist(box,[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>({k,t:k,n})),assigneeSel,v=>dash.setParams({assignee:v}));
+  const m=countBy(g.data,r=>r.assignee||'Unassigned'),tm=new Map();
+  g.data.forEach(r=>{if(r.assignee&&!tm.has(r.assignee))tm.set(r.assignee,r.team);});  // the person's team, shown in brackets (search matches it too)
+  checklist(box,[...m].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,n])=>({k,t:tm.get(k)?k+' ('+tm.get(k)+')':k,n})),assigneeSel,v=>dash.setParams({assignee:v}));
   assigneeSearch();});
 dash.draw('f-assignee-label',el=>{el.textContent=label('people','All people')(assigneeSel());});
 

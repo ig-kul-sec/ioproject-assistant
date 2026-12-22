@@ -312,6 +312,13 @@ def test_teams_come_from_the_last_report_pull(page):
     assert "inputs:['issues','orgsnap']" in page and "inputs:['fissues','statuslist','orgsnap']" in page
 
 
+def test_team_filter_comes_before_person_and_people_show_their_team(page):
+    ids = [m for m in re.findall(r'id="(\w+)-ms"', page)]
+    assert ids.index("sprint") < ids.index("team") < ids.index("assignee") < ids.index("project")
+    assert "k+' ('+tm.get(k)+')'" in page  # "Person (Team)": the team is in the label, so the search box finds it too
+    assert "Unassigned" in page.split("dash.draw('f-assignee'")[1].split("dash.draw('f-assignee-label'")[0]
+
+
 def test_the_saved_snapshot_file_is_built_from_a_live_pull_only(tmp_path):
     roster = json.loads(build.ORG_SNAPSHOT.read_text(encoding="utf-8"))
     live = {"org_teams": {**roster, "source": "Ardoq (live)", "as_of": "2026-12-22"}, "gap": None}
