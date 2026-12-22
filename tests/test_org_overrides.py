@@ -72,7 +72,7 @@ def test_the_agreed_calvin_maarten_mapping_holds_in_the_report_roster_and_the_da
             assert orgteams.team_index(roster)[orgteams._key(person)] == "SRE Tier 3", person
         # not in the agreed list: they keep the team Ardoq shows
         assert orgteams.team_index(roster)[orgteams._key("Adam Theis")] == "SRE Tier 2"
-        assert orgteams.team_index(roster)[orgteams._key("Ruslan Jabbarov")] == "SRE Tier 3"
+        assert orgteams.team_index(roster).get(orgteams._key("Ruslan Jabbarov"), orgteams.OTHER) == orgteams.OTHER  # reports to Daniel Tse
     snap = dashboard.snapshot_file({"org_teams": ardoq_pull()})
     by = {r["person"]: r["team"] for r in snap["rows"]}
     assert all(by[p] == "SRE Tier 2" for p in CALVIN) and all(by[p] == "SRE Tier 3" for p in MAARTEN)
@@ -92,6 +92,25 @@ def test_differences_from_ardoq_are_listed_as_data_gaps():
     assert orgteams.differences(orgteams.apply_overrides(fixed, OV)) == []  # Ardoq agrees: no gap
     snap = dashboard.snapshot_file({"org_teams": ardoq_pull()})
     assert any(m["label"].startswith("Differs from Ardoq") and "Andrey Shabotov" in m["value"] for m in snap["meta"])
+
+
+def test_an_unmapped_entry_takes_the_person_out_of_every_team():
+    ov = [{"person": "Di", "manager": "Daniel Tse", "unmapped": True}]
+    src = roster()
+    out = orgteams.apply_overrides(src, ov)
+    assert members(out, "SRE Tier 3") == [] and members(src, "SRE Tier 3") == ["Di"]  # the input is untouched
+    assert orgteams.team_of(orgteams.team_index(out), "Di") == orgteams.OTHER and out["overrides_applied"] == ["Di"]
+    assert orgteams.differences(out) == ["Di: Ardoq shows SRE Tier 3 (Tom); the agreed mapping is none of the four teams (reports to Daniel Tse)."]
+    assert orgteams.apply_overrides(out, ov) == out  # already outside the teams: nothing to do
+    assert orgteams.apply_overrides(roster(), [{"person": "Nobody", "manager": "Daniel Tse", "unmapped": True}]) == roster()
+
+
+def test_ruslan_jabbarov_is_outside_the_four_teams_in_the_report_and_the_dashboard_file():
+    assert any(o["person"] == "Ruslan Jabbarov" and o.get("unmapped") for o in orgteams.load_overrides())
+    snap = dashboard.snapshot_file({"org_teams": ardoq_pull()})
+    assert "Ruslan Jabbarov" not in {r["person"] for r in snap["rows"]}  # the page maps a person not in the file to "Unmapped"
+    assert any("Ruslan Jabbarov" in m["value"] for m in snap["meta"] if m["label"].startswith("Differs from Ardoq"))
+    assert any(line.startswith("Ruslan Jabbarov: Ardoq shows SRE Tier 3 (Maarten Broekman)") for line in orgteams.differences(orgteams.load({"org_teams": ardoq_pull()})))
 
 
 def test_the_report_shows_each_difference_as_a_data_gap():

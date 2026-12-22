@@ -46,7 +46,8 @@ def snapshot_file(pull: dict) -> dict:
             {"label": "Source", "value": "collector-org, Manager Of references (Entra Users)"}]
     if org.get("override_diffs"):  # a data gap: the agreed mapping differs from Ardoq
         meta.append({"label": "Differs from Ardoq (agreed mapping applied)",
-                     "value": "; ".join(orgteams.differences(org)).replace("Ardoq shows", "Ardoq")})
+                     "value": "; ".join(f"{d['person']}: Ardoq {d['ardoq_team'] or 'no team'}, agreed {d['team'] or 'none of the four teams'}"
+                                        for d in org["override_diffs"])})
     return {"rows": rows, "meta": meta}
 
 

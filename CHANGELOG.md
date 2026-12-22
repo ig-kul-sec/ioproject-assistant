@@ -13,6 +13,7 @@ tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DE
 - **One naming for the two SRE teams everywhere:** "SRE Tier 2" (Calvin) and "SRE Tier 3" (Maarten). The Sprint Dashboard no longer says "SRE Cloud" / "SRE Project"; a snapshot saved under the old names is still read correctly.
 
 ### Added
+- **Override entries can take a person out of the four teams** (`"unmapped": true`, for someone whose manager is outside them): Ruslan Jabbarov (manager Daniel Tse) is no longer in Maarten Broekman's team and shows as Other (report) / Unmapped (dashboard).
 - **Ardoq differences are data gaps.** `collector-org` returns `differences` (who Ardoq places in another team than the agreed mapping); the orchestrators say each one at once as `⚠ DATA GAP (Ardoq team mapping)`, the report lists each in "Data gaps" (so the leadership updates carry them), and the dashboard's team file has a "Differs from Ardoq" line. `orgteams.differences`, `override_diffs`.
 
 ## [2.0.8] - 2026-12-22
