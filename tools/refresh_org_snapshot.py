@@ -2,6 +2,10 @@
 
     python tools/refresh_org_snapshot.py output/<RUN_ID>/org_teams.json
 
+This is the "confirm" step: the report and the dashboard keep this snapshot (plus config/org-overrides.json) as the approved
+mapping and do not follow Ardoq, except that people new in Ardoq are added to their manager's team. Run it only after the
+owner has confirmed that Ardoq shows the correct teams, then delete the override entries Ardoq now agrees with.
+
 The input is the collector-org result (`org_teams.json`, written on every report run). It must be a live pull (not the
 bundled fallback) with the same four teams as the snapshot. The snapshot is the fallback of the report (Ardoq not signed
 in) and of the Sprint Dashboard (viewer without the Ardoq connector); the dashboard embeds it when it is built, so build

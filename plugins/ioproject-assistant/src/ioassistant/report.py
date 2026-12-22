@@ -1197,8 +1197,10 @@ def _render(data: dict, title: str, compact: bool) -> str:
         gaps.append(f"Ardoq: team roster is the static snapshot dated {roster.get('as_of') or NA}; "
                     "Ardoq was not connected for this run (sign in with /mcp to refresh it).")
     if (data.get("sprint") or {}).get("tickets"):  # the roster only feeds the sprint charts
-        gaps += [f"Ardoq team mapping differs: {line} Fix it in Ardoq, then remove the entry from config/org-overrides.json."
+        gaps += [f"Ardoq team mapping differs: {line} The approved mapping is kept until you confirm that Ardoq is correct."
                  for line in orgteams.differences(roster)]
+        gaps += [f"Ardoq team mapping: {line} Any later move stays unapplied until you confirm Ardoq is correct."
+                 for line in orgteams.new_people(roster)]
     non_project = data.get("non_project") or []
     attention = sum(1 for p in projects if _rag(p)[1] in ("risk", "off"))
     jira_todo = sum(

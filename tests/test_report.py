@@ -3,7 +3,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from ioassistant import report, spend
+from ioassistant import orgteams, report, spend
 
 DATA = {
     "generated_at": "2026-10-16T09:00:00",
@@ -589,7 +589,11 @@ def test_sprint_statuses_follow_workflow_order():
     assert keys == [8, 7, 6, 2, 5, 3, 1, 4]
 
 
-def test_idle_employees_per_team_listed_without_tickets():
+def test_idle_employees_per_team_listed_without_tickets(monkeypatch, tmp_path):
+    # the approved mapping is the bundled snapshot (a live pull only adds new people): point it at the small fixture
+    (tmp_path / "org-teams.json").write_text(json.dumps(TEAMS), encoding="utf-8")
+    monkeypatch.setattr(orgteams, "ROSTER_PATH", tmp_path / "org-teams.json")
+    monkeypatch.setattr(orgteams, "OVERRIDES_PATH", tmp_path / "none.json")
     tickets = [
         {"key": "IOSP-1", "status": "Done", "assignee": "Vlad Serbanescu"},
         {"key": "IOSP-2", "status": "Open", "assignee": "shane feola"},

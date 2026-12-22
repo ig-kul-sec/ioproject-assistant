@@ -72,24 +72,80 @@ def apply_overrides(roster: dict, overrides: list | None = None) -> dict:
 
 
 def differences(roster: dict) -> list:
-    """One plain-language line per person whose agreed team (config/org-overrides.json) differs from what Ardoq shows, for
-    the data gaps of a run; [] when there is none. Ardoq is not changed: the agreed mapping wins in the report, the
-    dashboard and the leadership updates until Ardoq is fixed."""
+    """One plain-language line per person whose approved team differs from what Ardoq shows, for the data gaps of a run;
+    [] when there is none. Ardoq is not followed: the approved mapping (the bundled snapshot plus config/org-overrides.json)
+    wins in the report, the dashboard and the leadership updates until the person confirms that Ardoq is correct."""
+    diffs = roster.get("mapping_diffs")
+    if diffs is None:
+        diffs = roster.get("override_diffs") or []
     lines = []
-    for d in roster.get("override_diffs") or []:
+    for d in diffs:
         ardoq = f"{d['ardoq_team']} ({d['ardoq_manager']})" if d.get("ardoq_team") else "no team"
         agreed = f"{d['team']} ({d['manager']})" if d.get("team") else f"none of the four teams (reports to {d['manager']})"
         lines.append(f"{d['person']}: Ardoq shows {ardoq}; the agreed mapping is {agreed}.")
     return lines
 
 
+def new_people(roster: dict) -> list:
+    """One line per person who is new in Ardoq (under a team manager, unknown to the approved mapping) and was added to that
+    team by `merge_live`; [] when there is none."""
+    return [f"{a['person']} is new in Ardoq under {a['manager']}: added to {a['team']}." for a in roster.get("added_people") or []]
+
+
+def merge_live(live: dict, baseline: dict | None = None, overrides: list | None = None) -> dict:
+    """The roster of a run with a live Ardoq pull. The mapping does NOT follow Ardoq: the approved mapping is the bundled
+    snapshot (config/org-teams.json, refreshed only when the person confirms Ardoq is correct, tools/refresh_org_snapshot.py)
+    plus the temporary corrections (config/org-overrides.json). Two things come from the pull:
+      * a person who is new (in neither the snapshot, nor the overrides, nor as a manager) and appears under a team's manager
+        is added to that team (`added_people`);
+      * everyone else stays where the approved mapping has them, even when Ardoq moved them; each such difference is in
+        `mapping_diffs` (person, where Ardoq has them, where the approved mapping has them) for the data gaps.
+    The pull and the baseline are never modified."""
+    if baseline is None:
+        baseline = json.loads(ROSTER_PATH.read_text(encoding="utf-8"))
+    overrides = load_overrides() if overrides is None else overrides
+    approved = apply_overrides(baseline, overrides)
+    teams = approved["teams"]
+    by_name = {t["name"]: t for t in teams}
+    known = {_key(p) for t in baseline.get("teams", []) for p in [t.get("manager"), *[m.get("name") for m in t.get("members", [])]] if p}
+    known |= {_key(o["person"]) for o in overrides}
+    approved_of = {_key(m.get("name")): t for t in teams for m in t["members"]}  # before the additions
+    live_of, added = {}, []
+    for lt in live.get("teams", []):
+        for m in lt.get("members", []):
+            key = _key(m.get("name"))
+            live_of.setdefault(key, lt)
+            target = by_name.get(lt.get("name"))
+            if key in known or target is None:
+                continue
+            known.add(key)
+            target["members"].append({"name": m["name"], "email": m.get("email")})
+            added.append({"person": m["name"], "team": target["name"], "manager": target.get("manager")})
+    diffs, seen = [], set()
+    for person, mgr_of_unmapped in [(m["name"], None) for t in teams for m in t["members"] if _key(m["name"]) in approved_of] + \
+                                   [(o["person"], o["manager"]) for o in overrides if o.get("unmapped")]:
+        key = _key(person)
+        if key in seen:
+            continue
+        seen.add(key)
+        mine, theirs = approved_of.get(key), live_of.get(key)
+        if (mine or {}).get("name") == (theirs or {}).get("name"):
+            continue
+        diffs.append({"person": person, "ardoq_team": (theirs or {}).get("name"), "ardoq_manager": (theirs or {}).get("manager"),
+                      "team": (mine or {}).get("name"), "manager": (mine or {}).get("manager") or mgr_of_unmapped})
+    out = {**approved, "source": live.get("source"), "as_of": live.get("as_of"), "teams": teams, "mapping_diffs": diffs}
+    if added:
+        out["added_people"] = added
+    return out
+
+
 def load(data: dict | None = None) -> dict:
-    """Roster for the report: `data["org_teams"]` (fresh from Ardoq in this run) when present, else the bundled
-    snapshot, with the temporary overrides applied. Adds `live` (True when it came from the run) so the report can flag a
-    static snapshot."""
+    """Roster for the report: with a fresh Ardoq pull in `data["org_teams"]`, the approved mapping plus the people new in
+    Ardoq (`merge_live`); else the bundled snapshot with the temporary overrides. Adds `live` (True when a pull from this run
+    was used) so the report can flag a static snapshot."""
     fresh = (data or {}).get("org_teams")
     if isinstance(fresh, dict) and fresh.get("teams"):
-        return {**apply_overrides(fresh), "live": True}
+        return {**merge_live(fresh), "live": True}
     try:
         roster = json.loads(ROSTER_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):

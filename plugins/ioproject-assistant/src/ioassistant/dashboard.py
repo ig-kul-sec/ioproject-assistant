@@ -40,14 +40,16 @@ def snapshot_file(pull: dict) -> dict:
     names = {t["name"] for t in org.get("teams", [])}
     if names != set(ORG_TEAM_LABELS) or any(not t.get("manager") or not t.get("members") for t in org["teams"]):
         raise ValueError("the pull must have the four teams %s, each with a manager and members" % sorted(ORG_TEAM_LABELS))
-    org = orgteams.apply_overrides(org)  # temporary corrections on top of Ardoq (config/org-overrides.json)
+    org = orgteams.merge_live(org)  # the approved mapping (snapshot + config/org-overrides.json) plus the people new in Ardoq
     rows = [{"team": t, "manager": m, "person": p, "asOf": org["as_of"]} for t, m, p in snapshot_rows(org)]
     meta = [{"label": "Pulled from Ardoq", "value": org["as_of"]},
             {"label": "Source", "value": "collector-org, Manager Of references (Entra Users)"}]
-    if org.get("override_diffs"):  # a data gap: the agreed mapping differs from Ardoq
-        meta.append({"label": "Differs from Ardoq (agreed mapping applied)",
-                     "value": "; ".join(f"{d['person']}: Ardoq {d['ardoq_team'] or 'no team'}, agreed {d['team'] or 'none of the four teams'}"
-                                        for d in org["override_diffs"])})
+    if org.get("mapping_diffs"):  # a data gap: the approved mapping differs from Ardoq and is kept until the person confirms Ardoq
+        meta.append({"label": "Differs from Ardoq (approved mapping kept)",
+                     "value": "; ".join(f"{d['person']}: Ardoq {d['ardoq_team'] or 'no team'}, approved {d['team'] or 'none of the four teams'}"
+                                        for d in org["mapping_diffs"])})
+    if org.get("added_people"):  # new in Ardoq: added to the team of their manager
+        meta.append({"label": "New in Ardoq (added)", "value": "; ".join(f"{a['person']}: {a['team']}" for a in org["added_people"])})
     return {"rows": rows, "meta": meta}
 
 

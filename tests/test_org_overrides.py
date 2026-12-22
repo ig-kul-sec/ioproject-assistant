@@ -119,4 +119,77 @@ def test_the_report_shows_each_difference_as_a_data_gap():
     html = report.render(data, "R")
     assert "Ardoq team mapping differs" not in report.render({"projects": []}, "R")  # no sprint charts: no roster, no gap
     assert "Ardoq team mapping differs: Andrey Shabotov: Ardoq shows SRE Tier 2 (Calvin Cochran)" in html
-    assert "org-overrides.json" in html
+    assert "kept until you confirm that Ardoq is correct" in html
+
+
+# ---- the mapping does not follow Ardoq: new people are added, moves wait for the person's confirmation ----
+
+def pull(**moves):
+    """A live pull built from roster(); moves={'Di': 'SRE Tier 2'} puts a person in another team, 'new:<Name>': team adds one."""
+    live = roster()
+    for who, team in moves.items():
+        if who.startswith("new:"):
+            next(t for t in live["teams"] if t["name"] == team)["members"].append({"name": who[4:], "email": ""})
+            continue
+        person = next(m for t in live["teams"] for m in t["members"] if m["name"] == who)
+        for t in live["teams"]:
+            t["members"] = [m for m in t["members"] if m["name"] != who]
+        next(t for t in live["teams"] if t["name"] == team)["members"].append(person)
+    return live
+
+
+def test_a_person_moved_in_ardoq_stays_where_the_approved_mapping_has_them():
+    live = pull(Di="SRE Tier 2")
+    out = orgteams.merge_live(live, roster(), [])
+    assert members(out, "SRE Tier 3") == ["Di"] and members(out, "SRE Tier 2") == ["Cy"]
+    assert orgteams.differences(out) == ["Di: Ardoq shows SRE Tier 2 (Calvin Cochran); the agreed mapping is SRE Tier 3 (Tom)."]
+    assert "added_people" not in out
+    assert members(live, "SRE Tier 2") == ["Cy", "Di"]  # the pull itself is untouched
+
+
+def test_a_person_new_in_ardoq_is_added_to_the_team_of_their_manager():
+    out = orgteams.merge_live(pull(**{"new:Zed": "SRE Tier 3", "new:Amy": "DBA"}), roster(), [])
+    assert members(out, "SRE Tier 3") == ["Di", "Zed"] and members(out, "DBA") == ["Ann", "Amy"]
+    assert out["added_people"] == [{"person": "Amy", "team": "DBA", "manager": "Dee"}, {"person": "Zed", "team": "SRE Tier 3", "manager": "Tom"}] \
+        or out["added_people"] == [{"person": "Zed", "team": "SRE Tier 3", "manager": "Tom"}, {"person": "Amy", "team": "DBA", "manager": "Dee"}]
+    assert orgteams.team_of(orgteams.team_index(out), "Zed") == "SRE Tier 3"
+    assert orgteams.differences(out) == [] and len(orgteams.new_people(out)) == 2
+    assert "Zed is new in Ardoq under Tom: added to SRE Tier 3." in orgteams.new_people(out)
+
+
+def test_people_in_the_overrides_or_taken_out_by_them_are_not_new():
+    ov = [{"person": "Di", "manager": "Daniel Tse", "unmapped": True}, {"person": "Kay", "manager": "Calvin Cochran"}]
+    live = pull(**{"new:Kay": "SRE Tier 3"})  # Kay: Ardoq says Tom's team, the approved mapping says Calvin's
+    out = orgteams.merge_live(live, roster(), ov)
+    assert "added_people" not in out and members(out, "SRE Tier 3") == []  # Di stays out, and is not added back
+    assert members(out, "SRE Tier 2") == ["Cy", "Kay"]
+    assert set(orgteams.differences(out)) == {
+        "Di: Ardoq shows SRE Tier 3 (Tom); the agreed mapping is none of the four teams (reports to Daniel Tse).",
+        "Kay: Ardoq shows SRE Tier 3 (Tom); the agreed mapping is SRE Tier 2 (Calvin Cochran)."}
+
+
+def test_a_person_missing_from_ardoq_is_kept_and_flagged_and_a_matching_ardoq_has_no_gap():
+    live = roster()
+    live["teams"][0]["members"] = []  # Ann is no longer under Dee
+    out = orgteams.merge_live(live, roster(), [])
+    assert members(out, "DBA") == ["Ann"]
+    assert orgteams.differences(out) == ["Ann: Ardoq shows no team; the agreed mapping is DBA (Dee)."]
+    same = orgteams.merge_live(roster(), roster(), [])
+    assert orgteams.differences(same) == [] and orgteams.new_people(same) == []
+
+
+def test_the_report_and_the_dashboard_file_use_the_frozen_mapping_plus_new_people():
+    live = ardoq_pull()
+    live["teams"][2]["members"].append({"name": "Pat Newhire", "email": "pat@x.com"})  # new under Calvin Cochran
+    moved = next(m for m in live["teams"][2]["members"] if m["name"] == "Deepa Madheswaran")
+    live["teams"][2]["members"].remove(moved)
+    live["teams"][3]["members"].append(moved)  # moved to Maarten in Ardoq: not applied
+    from ioassistant import report
+    html = report.render({"org_teams": live, "projects": [], "sprint": {"name": "S1", "tickets": [{"key": "IOSP-1", "status": "Open", "assignee": "Pat Newhire"}]}}, "R")
+    assert "Pat Newhire is new in Ardoq under Calvin Cochran: added to SRE Tier 2." in html
+    assert "Deepa Madheswaran: Ardoq shows SRE Tier 3 (Maarten Broekman); the agreed mapping is SRE Tier 2 (Calvin Cochran)." in html
+    snap = dashboard.snapshot_file({"org_teams": live})
+    by = {r["person"]: r["team"] for r in snap["rows"]}
+    assert by["Pat Newhire"] == "SRE Tier 2" and by["Deepa Madheswaran"] == "SRE Tier 2"
+    assert any(m["label"] == "New in Ardoq (added)" and "Pat Newhire" in m["value"] for m in snap["meta"])
+    assert any(m["label"].startswith("Differs from Ardoq") and "Deepa Madheswaran" in m["value"] for m in snap["meta"])
