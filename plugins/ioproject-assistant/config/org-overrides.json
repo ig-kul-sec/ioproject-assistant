@@ -1,11 +1,29 @@
 {
-  "_note": "TEMPORARY reporting-line corrections applied on top of Ardoq (live pull and bundled snapshot) for the report and the Sprint Dashboard, until Ardoq is fixed. Delete an entry once Ardoq shows the person under that manager; an entry whose person Ardoq already places under that manager does nothing.",
+  "_note": "TEMPORARY agreed mapping of engineers between Calvin Cochran's team (SRE Tier 2) and Maarten Broekman's team (SRE Tier 3), applied on top of Ardoq (live pull and bundled snapshot) for the report, the leadership updates and the Sprint Dashboard, until Ardoq is fixed. Each run lists the people whose Ardoq team differs from this file as data gaps. Delete an entry once Ardoq shows the person under that manager; an entry whose person Ardoq already places under that manager does nothing. People not listed here keep the team Ardoq shows (Adam Theis: Calvin; Ruslan Jabbarov: Maarten).",
   "overrides": [
     {
       "person": "Karanbeer Kaur",
       "manager": "Calvin Cochran",
       "added": "2026-12-22",
-      "reason": "Not yet reporting to Calvin Cochran in Ardoq"
+      "reason": "Not yet reporting to Calvin Cochran in Ardoq (Ardoq shows a Development manager)"
+    },
+    {
+      "person": "Oleg Mandrychenko",
+      "manager": "Calvin Cochran",
+      "added": "2026-12-22",
+      "reason": "Agreed mapping: Calvin's team. Ardoq 'Manager Of' still shows Maarten Broekman (his Entra manager field says Calvin)"
+    },
+    {
+      "person": "Andrey Shabotov",
+      "manager": "Maarten Broekman",
+      "added": "2026-12-22",
+      "reason": "Agreed mapping: Maarten's team. Ardoq shows Calvin Cochran; still to be changed in the HR system"
+    },
+    {
+      "person": "Raymond Raiani",
+      "manager": "Maarten Broekman",
+      "added": "2026-12-22",
+      "reason": "Agreed mapping: Maarten's team. Ardoq 'Manager Of' still shows Calvin Cochran (his Entra manager field says Maarten)"
     }
   ]
 }

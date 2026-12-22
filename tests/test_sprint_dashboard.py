@@ -303,7 +303,7 @@ def test_teams_come_from_the_last_report_pull(page):
     roster = build._snap.orgteams.apply_overrides(json.loads(build.ORG_SNAPSHOT.read_text(encoding="utf-8")))  # + temporary overrides
     assert snap["asOf"] == roster["as_of"]
     assert len(snap["rows"]) == sum(1 + len(t["members"]) for t in roster["teams"])  # each manager plus their members
-    assert {r[0] for r in snap["rows"]} == {"Network", "DBA", "SRE Cloud", "SRE Project"}
+    assert {r[0] for r in snap["rows"]} == {"Network", "DBA", "SRE Tier 2", "SRE Tier 3"}
     assert "@@ORGSNAP@@" not in page and "const ORG_SNAP={" in page and snap["rows"][0][2] in page
     assert "@" not in json.dumps(snap)  # names only, no emails in the page
     assert "orgRows=snap=>" in page
@@ -317,7 +317,7 @@ def test_the_saved_snapshot_file_is_built_from_a_live_pull_only(tmp_path):
     live = {"org_teams": {**roster, "source": "Ardoq (live)", "as_of": "2026-12-22"}, "gap": None}
     snap = build.org_snapshot_file(live)
     assert snap["rows"][0] == {"team": "DBA", "manager": roster["teams"][0]["manager"], "person": roster["teams"][0]["manager"], "asOf": "2026-12-22"}
-    assert {r["team"] for r in snap["rows"]} == {"Network", "DBA", "SRE Cloud", "SRE Project"}
+    assert {r["team"] for r in snap["rows"]} == {"Network", "DBA", "SRE Tier 2", "SRE Tier 3"}
     assert snap["meta"][0] == {"label": "Pulled from Ardoq", "value": "2026-12-22"}  # the {rows, meta} form of a file source
     assert "@" not in json.dumps(snap)  # names only
     for bad in ({"org_teams": None, "gap": "Ardoq not signed in"}, {"org_teams": {**roster, "source": "bundled snapshot"}},

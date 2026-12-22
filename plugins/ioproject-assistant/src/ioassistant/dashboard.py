@@ -8,8 +8,11 @@ from pathlib import Path
 
 from . import orgteams
 
-# the roster's team names (Ardoq reporting lines) and the dashboard's labels
-ORG_TEAM_LABELS = {"DBA": "DBA", "Network": "Network", "SRE Tier 2": "SRE Cloud", "SRE Tier 3": "SRE Project"}
+# the roster's team names (Ardoq reporting lines) and the dashboard's labels: the same names everywhere (report, leadership
+# updates, dashboard). Calvin Cochran's team is "SRE Tier 2" and Maarten Broekman's is "SRE Tier 3"; the dashboard used to
+# call them "SRE Cloud" and "SRE Project" (LEGACY_TEAM_LABELS, still understood by the page for an older saved snapshot).
+ORG_TEAM_LABELS = {"DBA": "DBA", "Network": "Network", "SRE Tier 2": "SRE Tier 2", "SRE Tier 3": "SRE Tier 3"}
+LEGACY_TEAM_LABELS = {"SRE Cloud": "SRE Tier 2", "SRE Project": "SRE Tier 3"}
 # the dashboard artifacts (dashboards/sprint-retro/config.json): PROD for runs from main, DEV for DEV_ runs
 ARTIFACTS = {
     "prod": {"slug": "b265bd54-a734-4590-98a1-3083363936a5", "url": "https://claude.ai/artifact/P2hUi4WiYpLAxUCBazTBm6"},
@@ -39,8 +42,12 @@ def snapshot_file(pull: dict) -> dict:
         raise ValueError("the pull must have the four teams %s, each with a manager and members" % sorted(ORG_TEAM_LABELS))
     org = orgteams.apply_overrides(org)  # temporary corrections on top of Ardoq (config/org-overrides.json)
     rows = [{"team": t, "manager": m, "person": p, "asOf": org["as_of"]} for t, m, p in snapshot_rows(org)]
-    return {"rows": rows, "meta": [{"label": "Pulled from Ardoq", "value": org["as_of"]},
-                                   {"label": "Source", "value": "collector-org, Manager Of references (Entra Users)"}]}
+    meta = [{"label": "Pulled from Ardoq", "value": org["as_of"]},
+            {"label": "Source", "value": "collector-org, Manager Of references (Entra Users)"}]
+    if org.get("override_diffs"):  # a data gap: the agreed mapping differs from Ardoq
+        meta.append({"label": "Differs from Ardoq (agreed mapping applied)",
+                     "value": "; ".join(orgteams.differences(org)).replace("Ardoq shows", "Ardoq")})
+    return {"rows": rows, "meta": meta}
 
 
 def build(path: Path) -> str:

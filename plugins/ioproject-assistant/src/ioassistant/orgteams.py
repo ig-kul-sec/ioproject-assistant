@@ -30,28 +30,45 @@ def load_overrides(path: Path = OVERRIDES_PATH) -> list:
 def apply_overrides(roster: dict, overrides: list | None = None) -> dict:
     """A copy of the roster with each override applied: the person is a member of the team whose manager is the override's
     manager, and is taken out of any other team. Nothing changes when Ardoq already has the person there, or when no team has
-    that manager. The roster given is never modified; `overrides_applied` lists the people who were moved or added."""
+    that manager. The roster given is never modified. `overrides_applied` lists the people who were moved or added;
+    `override_diffs` says for each where Ardoq has them (`ardoq_team`/`ardoq_manager`, None when in no team) and where the
+    agreed mapping puts them (`team`/`manager`), so the run can show the difference as a data gap (see `differences`)."""
     overrides = load_overrides() if overrides is None else overrides
     teams = [{**t, "members": [dict(m) for m in t.get("members", [])]} for t in roster.get("teams", [])]
-    applied = []
+    applied, diffs = [], []
     for o in overrides:
         target = next((t for t in teams if _key(t.get("manager")) == _key(o["manager"])), None)
         if target is None or _key(o["person"]) == _key(o["manager"]):
             continue
         if any(_key(m.get("name")) == _key(o["person"]) for m in target["members"]):
             continue
-        email = None
+        email, was = None, None
         for t in teams:
             for m in t["members"]:
                 if _key(m.get("name")) == _key(o["person"]):
                     email = email or m.get("email")
+                    was = was or t
             t["members"] = [m for m in t["members"] if _key(m.get("name")) != _key(o["person"])]
         target["members"].append({"name": o["person"], "email": email})
         applied.append(o["person"])
+        diffs.append({"person": o["person"], "ardoq_team": was and was["name"], "ardoq_manager": was and was.get("manager"),
+                      "team": target["name"], "manager": target.get("manager")})
     out = {**roster, "teams": teams}
     if applied:
         out["overrides_applied"] = applied
+        out["override_diffs"] = diffs
     return out
+
+
+def differences(roster: dict) -> list:
+    """One plain-language line per person whose agreed team (config/org-overrides.json) differs from what Ardoq shows, for
+    the data gaps of a run; [] when there is none. Ardoq is not changed: the agreed mapping wins in the report, the
+    dashboard and the leadership updates until Ardoq is fixed."""
+    lines = []
+    for d in roster.get("override_diffs") or []:
+        ardoq = f"{d['ardoq_team']} ({d['ardoq_manager']})" if d.get("ardoq_team") else "no team"
+        lines.append(f"{d['person']}: Ardoq shows {ardoq}; the agreed mapping is {d['team']} ({d['manager']}).")
+    return lines
 
 
 def load(data: dict | None = None) -> dict:

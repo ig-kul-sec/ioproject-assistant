@@ -6,6 +6,15 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.9] - 2026-12-22
+
+### Changed
+- **Agreed mapping between Calvin Cochran's team (SRE Tier 2) and Maarten Broekman's team (SRE Tier 3).** `config/org-overrides.json` now holds the agreed corrections on top of Ardoq: Andrey Shabotov and Raymond Raiani to Maarten's team, Oleg Mandrychenko and Karanbeer Kaur to Calvin's. They apply to the report, the leadership updates (which read the report) and the Sprint Dashboard. People not on the agreed list keep the team Ardoq shows.
+- **One naming for the two SRE teams everywhere:** "SRE Tier 2" (Calvin) and "SRE Tier 3" (Maarten). The Sprint Dashboard no longer says "SRE Cloud" / "SRE Project"; a snapshot saved under the old names is still read correctly.
+
+### Added
+- **Ardoq differences are data gaps.** `collector-org` returns `differences` (who Ardoq places in another team than the agreed mapping); the orchestrators say each one at once as `⚠ DATA GAP (Ardoq team mapping)`, the report lists each in "Data gaps" (so the leadership updates carry them), and the dashboard's team file has a "Differs from Ardoq" line. `orgteams.differences`, `override_diffs`.
+
 ## [2.0.8] - 2026-12-22
 
 ### Added

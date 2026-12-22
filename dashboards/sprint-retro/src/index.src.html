@@ -382,7 +382,8 @@ const ORDER=['Backlog','Unassigned','To Do','In Progress','Documentation','QA','
 const sidx=s=>{const i=ORDER.indexOf(s);return i<0?5.5:i;};
 const PRI={Blocker:0,High:1,Medium:2,Low:3};
 const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
-const TEAM_ORDER=['Network','DBA','SRE Cloud','SRE Project','Unmapped','Unassigned'];
+const TEAM_ORDER=['Network','DBA','SRE Tier 2','SRE Tier 3','Unmapped','Unassigned'];
+const LEGACY_TEAM={'SRE Cloud':'SRE Tier 2','SRE Project':'SRE Tier 3'};  // names in a snapshot saved before the rename
 // Changes after the sprint started, from the Jira change history (scope_changes.py, embedded at build time)
 const SCOPE=@@SCOPE@@;
 const ORG_SNAP=@@ORGSNAP@@;  // last resort: the pull from Ardoq embedded at build time
@@ -461,7 +462,7 @@ dash.loader('issues',{description:'One row per Jira issue across the loaded spri
 // Teams come from the last daily-report pull of Ardoq (dataset orgsnap), else the pull embedded at build time. No live Ardoq call.
 const normName=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
 // Team rows, best source first: the file dataset orgsnap (the latest report run's Ardoq pull), else the pull embedded at build time.
-const orgRows=snap=>snap&&snap.length?snap:ORG_SNAP.rows.map(r=>({team:r[0],manager:r[1],person:r[2],asOf:ORG_SNAP.asOf}));
+const orgRows=snap=>(snap&&snap.length?snap:ORG_SNAP.rows.map(r=>({team:r[0],manager:r[1],person:r[2],asOf:ORG_SNAP.asOf}))).map(r=>LEGACY_TEAM[r.team]?Object.assign({},r,{team:LEGACY_TEAM[r.team]}):r);
 const teamIndex=snap=>{const m=new Map();orgRows(snap).forEach(r=>m.set(normName(r.person),r.team));return m;};
 const managerOf=snap=>{const o={};orgRows(snap).forEach(r=>{o[r.team]=r.manager;});return o;};
 
