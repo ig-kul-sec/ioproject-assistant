@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.8] - 2026-12-22
+
+### Added
+- **Sprint Dashboard: "Export to CSV" button in the JIRA Tickets section.** Downloads the tickets as shown (current filters and sort) as `IO_JiraTickets_<sprints>_<yyyymmdd_hhmm>.csv`: Key, Summary, Status, Priority, Epic, Assignee, Due date, Sprints, Updated, Change and a Jira link. UTF-8 with BOM for Excel; cells starting with `=`, `+`, `-` or `@` are neutralised. Shown only where downloads are available; left out of Export HTML.
+
 ## [2.0.7] - 2026-12-22
 
 ### Changed

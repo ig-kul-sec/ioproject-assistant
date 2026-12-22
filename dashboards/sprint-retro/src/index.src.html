@@ -325,7 +325,8 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
   </section>
 
   <section class="rs-card" id="issues-card">
-    <h2>JIRA Tickets</h2>
+    <div class="rs-cardhead"><h2>JIRA Tickets</h2>
+      <div class="rs-ex" id="iss-ex-wrap" hidden><button class="rs-btn" id="iss-ex-csv" type="button">Export to CSV</button></div></div>
     <div class="rs-scroll dash-skeleton" id="issues-scroll">
       <table data-source="fissues" data-row-key="key">
         <thead><tr>
@@ -795,6 +796,7 @@ dash.draw('f-count',el=>{const a=dash.data('scoped'),f=dash.data('fissues');
 // Issues table sorting: click a header (asc, desc, back to the default order). Empty values always sort last.
 const ISORT={f:'',d:1};
 let CHG=new Map();  // row -> 'Added' / 'Removed' / '' for the sprints the filters look at
+let SHOWN=[];       // the rows of the JIRA Tickets table as shown (filtered and sorted), for Export to CSV
 const SORTERS={key:(a,b)=>natural(a.key,b.key),summary:(a,b)=>natural(a.summary,b.summary),
   status:(a,b)=>sidx(a.status)-sidx(b.status)||natural(a.status,b.status),
   priority:(a,b)=>(PRI[a.priority]??9)-(PRI[b.priority]??9),parent:(a,b)=>natural(a.parent,b.parent),
@@ -811,10 +813,12 @@ function paintRows(tb){const g=dash.data('fissues');
   const wrap=$('issues-scroll');
   if(wrap&&g.status!=='loading')wrap.classList.remove('dash-skeleton');
   tb.replaceChildren();
+  SHOWN=[];
   if(g.status!=='ok')return;
   const iss=dash.data('issues'),S=sprintScope(dash.params(),iss.status==='ok'?iss.data:g.data);
   CHG=new Map(g.data.map(r=>[r,S.some(s=>has(r.removedFrom,s)&&!has(r.sprintNames,s))?'Removed':(S.some(s=>has(r.addedIn,s)&&has(r.sprintNames,s))?'Added':'')]));
   const rows=sortIssues(g.data.slice());
+  SHOWN=rows;
   const c=C();
   rows.forEach(r=>{const tr=document.createElement('tr');tr.setAttribute('data-key',r.key);
     const late=dueKind(r)==='overdue';if(late)tr.className='overdue';  // open and due before today: tinted row, plus the days late in words
@@ -942,6 +946,22 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
       Promise.resolve(dl.save({filename:slug()+'-retro-'+day()+'.'+ext,data:body(kind),mimeType:mime})).catch(()=>{});};
     $('ex-txt').addEventListener('click',go('txt','txt','text/plain'));
     $('ex-csv').addEventListener('click',go('csv','csv','text/csv'));
+  },()=>{});
+})();
+// ---------- export the JIRA Tickets table to CSV: the rows as filtered and sorted on screen ----------
+(function(){
+  const wrap=$('iss-ex-wrap'),btn=$('iss-ex-csv');if(!wrap||!btn)return;
+  const cell=v=>{let t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+  const stamp=()=>{const p={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>{p[x.type]=x.value;});return p.year+p.month+p.day+'_'+p.hour+p.minute;};
+  const HEAD=['Key','Summary','Status','Priority','Epic','Assignee','Due date','Sprints','Updated','Change','Link'];
+  function body(){
+    const lines=[HEAD.map(cell).join(',')];
+    SHOWN.forEach(r=>lines.push([r.key,r.summary,r.status,r.priority,r.parent,r.assignee,r.due,r.sprints,r.updated,CHG.get(r)||'','https://sectigo.atlassian.net/browse/'+r.key].map(cell).join(',')));
+    return '\uFEFF'+lines.join('\r\n')+'\r\n';}  // BOM so Excel reads UTF-8
+  claude.use('downloads').then(dl=>{if(!dl)return;wrap.hidden=false;
+    btn.addEventListener('click',()=>{if(!SHOWN.length)return;
+      const sp=chosen().map(s=>String(s.name).replace(/[^A-Za-z0-9.]+/g,'')).filter(Boolean).join('-')||'AllSprints';
+      Promise.resolve(dl.save({filename:'IO_JiraTickets_'+sp+'_'+stamp()+'.csv',data:body(),mimeType:'text/csv'})).catch(()=>{});});
   },()=>{});
 })();
 // ---------- export HTML: a self-contained snapshot of the report as it is shown ----------
