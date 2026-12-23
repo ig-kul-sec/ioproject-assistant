@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.11] - 2026-12-23
+
+### Added
+- **Postgres EDB migration: e-mail thread "[EXTERNAL] Re: PEM ticket" (2026/12/22)** added as a project resource (`config/project-resources.json`); it appears in the report's project sources and the leadership report's key project resources.
+
 ## [2.0.10] - 2026-12-22
 
 ### Added
