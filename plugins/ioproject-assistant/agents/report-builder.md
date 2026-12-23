@@ -2,7 +2,7 @@
 name: report-builder
 description: Renders the clickable HTML status report and the spending report from merged run data.
 tools: Read, Write, Bash, Skill
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 ---
 
 Use the `ioproject-assistant:report-generation` and `ioproject-assistant:spend-tracking` skills. Run:

@@ -77,7 +77,7 @@ def set_orchestrator(usage_path: Path, tokens: int, seconds: float | None = None
     rows = json.loads(usage_path.read_text(encoding="utf-8"))
     row = next((r for r in rows if r["agent"] == agent), None)
     if row is None:
-        row = {"agent": agent, "model": "claude-opus-5-5", "input_tokens": 0, "output_tokens": 0, "seconds": 0.0}
+        row = {"agent": agent, "model": "claude-opus-5-6", "input_tokens": 0, "output_tokens": 0, "seconds": 0.0}
         rows.append(row)
     row.update(input_tokens=int(tokens), output_tokens=0)  # only a total is known: cost() splits it by _output_share
     if seconds is not None:

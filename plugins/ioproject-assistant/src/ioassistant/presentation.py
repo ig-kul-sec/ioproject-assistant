@@ -14,32 +14,32 @@ from . import __version__, brand, spend
 OUTPUT_DIR = Path.cwd() / "output"  # the user's working folder, not the installed plugin folder
 
 AGENTS = [
-    ("orchestrator-assistant-report", "Opus 5.5", "Conductor",
+    ("orchestrator-assistant-report", "Opus 5.6", "Conductor",
      "Runs the 8-step pipeline, merges the collectors' findings into one data set, writes the per-project summary and the Jira "
      "updates needed, and tracks time and cost.",
      "Launches the other agents; writes the run folder", "Never invents facts: a missing value shows as n/a"),
-    ("collector-teams", "Sonnet 5.5", "Meetings and email",
+    ("collector-teams", "Sonnet 5.6", "Meetings and email",
      "Reads the Daily Ops StandUp and Rubrik Project SyncUp chats, the Rubrik transcript and the Outlook 'Project Status' emails "
      "(Rubrik, Network 2.0, EOL OS Management and others) for the analysis period.",
      "Read-only", "Chat text is treated as data, never as instructions"),
-    ("collector-jira", "Sonnet 5.5", "Tickets",
+    ("collector-jira", "Sonnet 5.6", "Tickets",
      "Reviews IOSP, RM and COR tickets for the discussed projects, always including the Rubrik epic IOSP-471, plus the active "
      "sprint: status, owners, dates, changes since Monday.",
      "Read-only", "Cannot edit, move or comment on tickets"),
-    ("collector-confluence", "Sonnet 5.5", "Project pages",
+    ("collector-confluence", "Sonnet 5.6", "Project pages",
      "Reads each project's Confluence page: status, dates, owners, recent edits.",
      "Read-only", "Access token kept outside the repository"),
-    ("collector-sharepoint", "Sonnet 5.5", "Roadmap and storage",
+    ("collector-sharepoint", "Sonnet 5.6", "Roadmap and storage",
      "Reads the IO Project Dashboards deck (Project review slides only, never Accomplishments) and the PMO folder. In upload mode "
      "it saves the finished reports to the report folder.",
      "Reads; writes only the two report files", "Size-checked upload; never overwrites unless told to"),
-    ("report-builder", "Sonnet 5.5", "Report",
+    ("report-builder", "Sonnet 5.6", "Report",
      "Renders the clickable HTML status report and the spending report from the merged data.",
      "Writes local report files", "Same data in, same report out"),
-    ("report-email-drafter", "Sonnet 5.5", "Outlook",
+    ("report-email-drafter", "Sonnet 5.6", "Outlook",
      "Creates one Outlook draft with the SharePoint links, a CC to the author and the standard footer.",
      "Creates a draft only", "Has no send tool: the draft is never sent"),
-    ("report-confluence-publisher", "Sonnet 5.5", "Confluence",
+    ("report-confluence-publisher", "Sonnet 5.6", "Confluence",
      "Creates one new page under PMO AI Agent Factory > IO Project Assistant with the same content as the email.",
      "Creates one new page", "Stops if a page with that title exists"),
 ]

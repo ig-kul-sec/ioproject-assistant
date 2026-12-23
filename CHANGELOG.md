@@ -6,6 +6,14 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [2.0.12] - in development
+
+### Changed
+- **Models moved from Sonnet 5.5 / Opus 5.5 to Sonnet 5.6 / Opus 5.6**: `report-builder` model pin, the orchestrator placeholder row in the spending report, model labels in the guide/presentation, skill text and test data.
+
+### Fixed
+- **Spending report showed n/a for 5.6 models**: `config/pricing.json` now prices `claude-opus-5-6` and `claude-sonnet-5-6` (the 5-5 prices stay for earlier runs).
+
 ## [2.0.11] - 2026-12-23
 
 ### Added

@@ -335,8 +335,8 @@ def test_sprint_tickets_table_has_the_project_columns_and_flags_overdue(tmp_path
 
 
 def test_spend_total_row_sums_tokens_seconds_cost():
-    rows = [{"agent": "a", "model": "claude-sonnet-5-5", "input_tokens": 1000, "output_tokens": 0, "seconds": 10.5},
-            {"agent": "b", "model": "claude-opus-5-5", "input_tokens": 2000, "output_tokens": 0, "seconds": 4.5}]
+    rows = [{"agent": "a", "model": "claude-sonnet-5-6", "input_tokens": 1000, "output_tokens": 0, "seconds": 10.5},
+            {"agent": "b", "model": "claude-opus-5-6", "input_tokens": 2000, "output_tokens": 0, "seconds": 4.5}]
     html = spend.render(rows, spend.load_pricing(), "R")
     assert "<tfoot><tr class='total'><td><b>Total</b></td><td></td><td><b>3,000</b></td><td><b>15.0</b></td><td><b>0.01$</b></td>" in html
 
@@ -823,7 +823,7 @@ def test_spend_set_orchestrator_replaces_placeholder_and_prices_it(tmp_path):
     from ioassistant import spend
     path = tmp_path / "usage.json"
     path.write_text(json.dumps([
-        {"agent": "orchestrator", "model": "claude-opus-5-5", "input_tokens": 0, "output_tokens": 0, "seconds": 5.0, "note": "placeholder"}]),
+        {"agent": "orchestrator", "model": "claude-opus-5-6", "input_tokens": 0, "output_tokens": 0, "seconds": 5.0, "note": "placeholder"}]),
         encoding="utf-8")
     spend.set_orchestrator(path, 100000, 1500.0)
     row = json.loads(path.read_text(encoding="utf-8"))[0]
@@ -835,8 +835,8 @@ def test_spend_set_orchestrator_resume_row_keeps_first_run(tmp_path):
     from ioassistant import spend
     path = tmp_path / "usage.json"
     path.write_text(json.dumps([
-        {"agent": "orchestrator", "model": "claude-opus-5-5", "input_tokens": 152708, "output_tokens": 0, "seconds": 1852.0},
-        {"agent": "orchestrator (resume)", "model": "claude-opus-5-5", "input_tokens": 0, "output_tokens": 0, "seconds": 199.0}]),
+        {"agent": "orchestrator", "model": "claude-opus-5-6", "input_tokens": 152708, "output_tokens": 0, "seconds": 1852.0},
+        {"agent": "orchestrator (resume)", "model": "claude-opus-5-6", "input_tokens": 0, "output_tokens": 0, "seconds": 199.0}]),
         encoding="utf-8")
     spend.set_orchestrator(path, 37903, 254.3, "orchestrator (resume)")
     first, resume = json.loads(path.read_text(encoding="utf-8"))
@@ -849,7 +849,7 @@ def test_spend_build_with_bare_relative_path_names_file_after_run_folder(tmp_pat
     run = tmp_path / "IOProjectAssistantReport_20261027_1651"
     run.mkdir()
     (run / "usage.json").write_text(json.dumps([
-        {"agent": "a", "model": "claude-opus-5-5", "input_tokens": 10, "output_tokens": 0, "seconds": 1.0}]), encoding="utf-8")
+        {"agent": "a", "model": "claude-opus-5-6", "input_tokens": 10, "output_tokens": 0, "seconds": 1.0}]), encoding="utf-8")
     monkeypatch.chdir(run)
     out = spend.build(Path("usage.json"))
     assert out.name == "IOProjectAssistantReport_20261027_1651_spending.html" and out.exists()

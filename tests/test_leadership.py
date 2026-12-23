@@ -243,8 +243,8 @@ def test_email_and_confluence_bodies(tmp_path):
 
 
 USAGE = [
-    {"agent": "collector-sharepoint", "model": "claude-sonnet-5-5", "input_tokens": 59506, "output_tokens": 0, "seconds": 146.0},
-    {"agent": "orchestrator", "model": "claude-opus-5-5", "input_tokens": 0, "output_tokens": 0, "seconds": 1242.6,
+    {"agent": "collector-sharepoint", "model": "claude-sonnet-5-6", "input_tokens": 59506, "output_tokens": 0, "seconds": 146.0},
+    {"agent": "orchestrator", "model": "claude-opus-5-6", "input_tokens": 0, "output_tokens": 0, "seconds": 1242.6,
      "note": "tokens are filled in by the launching session"},
 ]
 
