@@ -1,0 +1,18 @@
+{
+  "environments": {
+    "prod": {
+      "branch": "main",
+      "slug": "174724a6-0582-4052-8f36-8be3fb7f9965",
+      "url": "https://claude.ai/artifact/3sifc5YUCF3Tf44gBLJkzQ",
+      "title": "IO Project Workload Dashboard",
+      "badge": ""
+    },
+    "dev": {
+      "branch": "DEV",
+      "slug": "5e59d1c3-139e-4ac1-a090-2c10181d1260",
+      "url": "https://claude.ai/artifact/CekSsocCwGmo42g4vMW7no",
+      "title": "IO Project Workload Dashboard (DEV)",
+      "badge": "DEV"
+    }
+  }
+}

@@ -476,7 +476,7 @@ def _render(data: dict, title: str, compact: bool) -> str:
         + report._card("Data gaps", len(gaps), "see the Data gaps tab")
     )
     deck_url = report._safe_url((data.get("deck") or {}).get("url"))
-    note = brand.header_links() + (
+    note = brand.header_links(project=brand.is_dev(title)) + (
         f' &nbsp;|&nbsp; <a href="{escape(deck_url, quote=True)}" target="_blank" rel="noopener">IO Project Dashboards deck</a>'
         if deck_url else "")
     gap_body = (f"<p>{len(gaps)} gaps in this run</p>" + report._ul([f"<li>{report._rich(g)}</li>" for g in gaps])
@@ -535,6 +535,7 @@ def render_body(run_id: str, window=None, confluence: bool = False) -> str:
         f"Spending report: {link(run_id + '_spending.html', brand.sharepoint_file_url(run_id + '_spending.html'))}{br}"
         f"Folder: {link('IO Project Assistant Reports', brand.sharepoint_folder_url())}{br}"
         f"Confluence parent page: {link('PMO AI Agent Factory', brand.CONFLUENCE_PARENT_URL)}</p>"
+        f"<p>Dashboard: {link('ProjectDashboard', brand.project_dashboard_url(brand.is_dev(run_id)))}</p>"
         + hr + emaildraft.footer_block(br)
     )
 

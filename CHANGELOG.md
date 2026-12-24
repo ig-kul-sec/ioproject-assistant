@@ -8,6 +8,10 @@ tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DE
 
 ## [2.0.12] - in development
 
+### Added
+- **ProjectDashboard link** in every deliverable: the headers of the status, leadership and spending reports, the Outlook drafts, the Confluence draft pages and the Sprint Dashboard header. DEV runs and builds link the DEV dashboard.
+- **IO Project Workload Dashboard** (`dashboards/workload/`, a Claude artifact, not part of the plugin): Gantt of the I&O board and RM tickets, editing Sprint, dates and comments, with a DEV build (branch DEV) and a PROD build (branch main).
+
 ### Changed
 - **Models moved from Sonnet 5.5 / Opus 5.5 to Sonnet 5.6 / Opus 5.6**: `report-builder` model pin, the orchestrator placeholder row in the spending report, model labels in the guide/presentation, skill text and test data.
 

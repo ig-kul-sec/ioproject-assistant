@@ -150,8 +150,9 @@ def check_branch(env: str, cfg: dict, branch: str = None) -> str:
     return ""
 
 
-def report_blocks(share_url: str = "") -> tuple:
-    """(header links, footer) as the IO Project Assistant report renders them, plus a SprintDashboard link.
+def report_blocks(share_url: str = "", dev: bool = False) -> tuple:
+    """(header links, footer) as the IO Project Assistant report renders them, plus a SprintDashboard link and the
+    ProjectDashboard link of the same environment.
 
     They come from the plugin's own brand module, so the links, the version (plugin __version__), the author, the
     user guide and the repo stay in step with the report. The SharePoint folder is the built-in default, not the
@@ -169,7 +170,17 @@ def report_blocks(share_url: str = "") -> tuple:
     if share_url:  # the dashboard of this environment: dev build -> dev artifact, prod build -> prod artifact
         links += (' &nbsp;|&nbsp; <a href="%s" target="_blank" rel="noopener">SprintDashboard</a>'
                   % html.escape(share_url, quote=True))
+    links += " &nbsp;|&nbsp; " + project_link(brand, dev)
     return links, brand.footer()
+
+
+def project_link(brand, dev: bool) -> str:
+    """The report's ProjectDashboard link, or the local share link of that environment (git-ignored) when there is one."""
+    local = HERE.parent / "workload" / "config.local.json"
+    envs = json.loads(local.read_text(encoding="utf-8")).get("environments", {}) if local.is_file() else {}
+    share = envs.get("dev" if dev else "prod", {}).get("shareUrl")
+    link = brand.project_dashboard_link(dev)
+    return link.replace(html.escape(brand.project_dashboard_url(dev), quote=True), html.escape(share, quote=True)) if share else link
 
 
 def sharepoint_js(cfg: dict, env: str) -> str:
@@ -198,7 +209,7 @@ def build_page(env: str = "prod") -> str:
     badge = '<span class="rs-env">%s</span>' % e["badge"] if e.get("badge") else ""
     # "DEV:" in front of the title, as in the IO Project Assistant report (dev builds only)
     devmark = '<span class="rs-devmark">DEV:</span> ' if e.get("badge") else ""
-    links, footer = report_blocks(e.get("shareUrl") or e["url"])
+    links, footer = report_blocks(e.get("shareUrl") or e["url"], env == "dev")
     page = (page.replace("@@FONTS@@", fonts_css())
                 .replace("@@LINKS@@", links)
                 .replace("@@FOOTER@@", footer)

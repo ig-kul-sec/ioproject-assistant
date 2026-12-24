@@ -977,3 +977,15 @@ def test_header_link_box_has_the_sprint_dashboard_after_the_scrumboard():
         assert box and box.group(0).index("JIRA ScrumBoard</a>") < box.group(0).index("Sprint Dashboard</a>")
         assert 'href="%s" target="_blank" rel="noopener">Sprint Dashboard</a>' % url in head
     assert "Sprint Dashboard" not in brand.header_links()  # no link unless the caller asks (the dashboard adds its own)
+
+
+def test_project_dashboard_link_follows_the_environment():
+    from ioassistant import brand, emaildraft, leadership
+
+    for run, url, other in (("R", brand.PROJECT_DASHBOARD_URL, brand.PROJECT_DASHBOARD_DEV_URL),
+                            ("DEV_R", brand.PROJECT_DASHBOARD_DEV_URL, brand.PROJECT_DASHBOARD_URL)):
+        for body in (emaildraft.render(run), leadership.render_body(run), leadership.render_body(run, confluence=True)):
+            assert f'<a href="{url}">ProjectDashboard</a>' in body and other not in body
+        head = brand.header_links(brand.is_dev(run), project=brand.is_dev(run))
+        assert head.endswith(brand.project_dashboard_link(brand.is_dev(run))) and "Sprint Dashboard" in head
+    assert "ProjectDashboard" not in brand.header_links()

@@ -132,6 +132,9 @@ JIRA_BOARD_URL = "https://sectigo.atlassian.net/jira/software/c/projects/IOSP/bo
 # Sprint AI Dashboard (dashboards/sprint-retro, a Claude Data artifact): PROD build, and the DEV build for DEV_ runs
 SPRINT_DASHBOARD_URL = "https://claude.ai/artifact/P2hUi4WiYpLAxUCBazTBm6"
 SPRINT_DASHBOARD_DEV_URL = "https://claude.ai/artifact/FfVTa44y4UWMdhzZpAZQnQ"
+# Project Dashboard (dashboards/workload, a Claude artifact): PROD build, and the DEV build for DEV_ runs
+PROJECT_DASHBOARD_URL = "https://claude.ai/artifact/3sifc5YUCF3Tf44gBLJkzQ"
+PROJECT_DASHBOARD_DEV_URL = "https://claude.ai/artifact/CekSsocCwGmo42g4vMW7no"
 CONFLUENCE_PARENT_URL = "https://sectigo.atlassian.net/wiki/spaces/CO/pages/110166017/PMO+AI+Agent+Factory+IO+Project+Assistant"
 REPORT_FOLDER_URL = (
     "https://comodoca.sharepoint.com/sites/IOProjectTeam/Shared%20Documents/"
@@ -161,13 +164,24 @@ def sharepoint_file_url(filename: str) -> str:
     return folder if "?" in folder else folder.rstrip("/") + "/" + filename
 
 
-def header_links(dashboard: bool | None = None) -> str:
+def project_dashboard_url(dev: bool) -> str:
+    return PROJECT_DASHBOARD_DEV_URL if dev else PROJECT_DASHBOARD_URL
+
+
+def project_dashboard_link(dev: bool) -> str:
+    return f'<a href="{escape(project_dashboard_url(dev), quote=True)}" target="_blank" rel="noopener">ProjectDashboard</a>'
+
+
+def header_links(dashboard: bool | None = None, project: bool | None = None) -> str:
     """Raw HTML links line for the status report header. With `dashboard` set, the Sprint Dashboard link follows the JIRA
     ScrumBoard one: False = the PROD dashboard, True = the DEV dashboard (DEV_ runs). None (default) leaves it out, for
-    callers that add their own (the dashboard's own header)."""
+    callers that add their own (the dashboard's own header). `project` does the same for the ProjectDashboard link, which
+    comes last."""
     dash = "" if dashboard is None else (
         f' &nbsp;|&nbsp; <a href="{SPRINT_DASHBOARD_DEV_URL if dashboard else SPRINT_DASHBOARD_URL}" target="_blank" '
         'rel="noopener">Sprint Dashboard</a>')
+    if project is not None:
+        dash += f" &nbsp;|&nbsp; {project_dashboard_link(project)}"
     return (
         f'<a href="{GUIDE_URL}" target="_blank" rel="noopener">AI AGENT FACTORY</a> &nbsp;|&nbsp; '
         f'<a href="{escape(sharepoint_folder_url(), quote=True)}" target="_blank" rel="noopener">SharePoint Report Archive Link</a>'

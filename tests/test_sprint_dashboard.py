@@ -82,10 +82,12 @@ def test_header_links_and_footer_match_the_assistant_report(env, page):
     from ioassistant import __version__, brand
     head = re.search(r'<p class="rs-links">(.*?)</p>', page, re.S).group(1)
     labels = re.findall(r">([^<]+)</a>", head)
-    assert labels == ["AI AGENT FACTORY", "SharePoint Report Archive Link", "Confluence Parent Page", "JIRA ScrumBoard", "SprintDashboard"]
+    assert labels == ["AI AGENT FACTORY", "SharePoint Report Archive Link", "Confluence Parent Page", "JIRA ScrumBoard", "SprintDashboard", "ProjectDashboard"]
     envs = build.load_config()["environments"]
     mine = envs[env].get("shareUrl") or envs[env]["url"]  # the local share link (with ?sk=) when there is one
-    assert head.rstrip().endswith('<a href="%s" target="_blank" rel="noopener">SprintDashboard</a>' % mine)
+    assert '<a href="%s" target="_blank" rel="noopener">SprintDashboard</a>' % mine in head
+    last = re.search(r'<a href="([^"]+)" target="_blank" rel="noopener">ProjectDashboard</a>$', head.rstrip())
+    assert last and last.group(1).startswith(brand.project_dashboard_url(env == "dev"))  # dev links DEV, prod PROD
     other = envs["prod" if env == "dev" else "dev"]
     assert (other.get("shareUrl") or other["url"]) not in page and other["slug"] != envs[env]["slug"]  # dev links to dev, prod to prod
     assert mine.startswith(envs[env]["url"])

@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@@TITLE@@</title>
+<meta name="claude:search" content="A Gantt chart of Jira tickets by sprint, epic, team and person, with dependency arrows. Change sprint, start and end dates or add comments, keep snapshots of the changes and publish the chosen ones to Jira.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Urbanist:wght@700&display=swap" rel="stylesheet">
+<style>
+/* layout: header and actions, filter bar, one scrolling Gantt with a frozen left pane */
+:root{--forest:#015258;--mint:#06DFC7;--ow:#F3F2EA;--ob:#333132;--coral:#FF9479;--scout:#7FA9B4;
+--bg:color-mix(in srgb,var(--ow) 95%,var(--ob));--panel:var(--ow);--fg:var(--ob);--muted:color-mix(in srgb,var(--ob) 68%,var(--ow));
+--line:color-mix(in srgb,var(--ob) 15%,var(--ow));--accent:var(--forest);--on-accent:var(--ow);--left:var(--user-left,520px);
+--body:'DM Sans',Arial,sans-serif;--display:'Urbanist','DM Sans',Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f2524;--panel:#282f2e;--fg:var(--ow);--muted:#b4bdb9;--line:#414a48;--accent:var(--mint);--on-accent:#12312f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1f2524;--panel:#282f2e;--fg:var(--ow);--muted:#b4bdb9;--line:#414a48;--accent:var(--mint);--on-accent:#12312f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 var(--body);display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+[hidden]{display:none!important}
+.hero{background:var(--forest);color:var(--ow);border-radius:16px;padding:24px 28px;display:flex;flex-direction:column;gap:14px}
+.hero img{display:block;width:150px;height:auto;margin-bottom:6px}
+h1{font:700 clamp(26px,3.6vw,38px)/1.1 var(--display);color:var(--ow);margin:0}
+.hero .muted{color:color-mix(in srgb,var(--ow) 85%,var(--forest));font-size:14px}
+.links{margin:0;font-size:13px}
+.hero a{color:var(--mint);text-underline-offset:2px}.hero a:hover{color:var(--ow)}
+.hero :focus-visible{outline-color:var(--mint)}
+.hero button.primary{background:var(--mint);border-color:var(--mint);color:var(--forest)}
+footer{border-top:1px solid var(--line);padding-top:12px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+footer p{margin:0 0 4px}
+.devmark{color:var(--coral)}
+h2{font:700 18px var(--display);color:var(--accent);margin:0}
+a{color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spread{justify-content:space-between}
+button,select,input,textarea{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button,summary{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+button.small{padding:2px 8px;font-size:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+details.filter{position:relative}
+details.filter>summary{list-style:none;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px}
+details.filter>summary b{color:var(--accent)}
+.pop{position:absolute;z-index:30;top:calc(100% + 4px);left:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;width:max-content;min-width:230px;max-width:min(380px,85vw);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.opts{max-height:min(300px,45vh);overflow:auto}
+.opts label{display:flex;gap:8px;padding:3px 0;align-items:flex-start}
+.n{margin-left:auto;padding-left:10px;color:var(--muted)}
+#status{min-height:18px}
+#status.bad{border-left:3px solid var(--coral);padding-left:8px;color:var(--fg)}
+:root{--view:calc(100vw - 48px)}
+body{width:max-content;min-width:100%}
+.hero,#pinned,#legend,footer{position:sticky;left:16px;width:var(--view)}
+#pinned{top:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+#gantt{width:max-content;min-width:var(--view);background:var(--panel);border:1px solid var(--line);border-radius:12px;position:relative}
+.gr{display:flex;width:max-content;min-width:100%;height:30px;border-bottom:1px solid var(--line)}
+.lc{position:sticky;left:0;z-index:5;flex:0 0 var(--left);width:var(--left);background:var(--panel);border-right:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 8px;overflow:hidden;white-space:nowrap}
+.tl{position:relative;flex:0 0 auto}
+.head{position:sticky;top:var(--pin,0px);z-index:12;height:52px;background:var(--panel)}
+.head .lc{z-index:13;font-weight:700;color:var(--accent)}
+.col{position:relative;align-self:stretch;line-height:52px}
+.grip{position:absolute;top:0;bottom:0;right:0;width:8px;cursor:col-resize;touch-action:none;border-right:2px solid var(--line)}
+.grip:hover,.grip:focus-visible{border-right-color:var(--accent)}
+.pop input[type=search]{width:100%;margin-top:6px}
+.sp{position:absolute;top:0;height:28px;border-left:2px solid var(--accent);padding:0 4px;overflow:hidden;white-space:nowrap;font-size:11px;line-height:13px}
+.sp b{display:block;font-size:12px;color:var(--accent)}
+.dy{position:absolute;bottom:2px;font-size:11px;color:var(--muted);white-space:nowrap}
+.group .lc{font-weight:700;background:color-mix(in srgb,var(--mint) 16%,var(--panel));cursor:pointer}
+.group .tl{background:color-mix(in srgb,var(--mint) 8%,transparent)}
+.ticket{cursor:pointer}
+.ticket:hover .lc,.ticket:hover .tl{background:color-mix(in srgb,var(--scout) 14%,var(--panel))}
+.key{flex:0 0 auto;font-weight:700;font-variant-numeric:tabular-nums}
+.sum{flex:1;overflow:hidden;text-overflow:ellipsis}
+.st{flex:0 0 var(--user-st,108px);overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.who{flex:0 0 var(--user-who,110px);overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--scout)}
+.prog{background:var(--mint)}.done{background:var(--forest)}.rej{background:var(--coral)}
+.bar{position:absolute;top:5px;height:20px;border-radius:4px;z-index:4;color:#152120;font-size:11px;font-weight:700;line-height:20px;white-space:nowrap}
+.bar span{padding:0 5px}
+.bar.outside span{position:absolute;left:100%;color:var(--fg)}
+.chip{color:#152120;border-color:transparent}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px}
+.bar.off{border:1px solid;line-height:18px;color:var(--fg)}
+.bar.late{box-shadow:0 0 0 2px var(--coral)}
+.bar.nodates{border:2px dashed var(--fg);line-height:16px;opacity:.75}
+.bar.edited{outline:2px dashed var(--accent);outline-offset:2px}
+.today{position:absolute;top:0;bottom:0;width:2px;background:var(--coral);z-index:1}
+.sline{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+#links{position:absolute;left:var(--left);top:52px;pointer-events:none;z-index:3}
+#legend{gap:12px}
+#links path{fill:none;stroke:var(--muted);stroke-width:1.5}
+#links path.blocks{stroke:var(--coral)}
+#links path.other{stroke-dasharray:4 3}
+.badge{flex:0 0 auto;font-size:11px;border-radius:999px;padding:0 6px;border:1px solid var(--line)}
+.badge.edit{background:var(--mint);color:#012f33;border-color:transparent}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(640px,94vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(20,24,24,.55)}
+dl{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;margin:12px 0}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+dd input,dd select,dd textarea{width:100%}
+.item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+.item div{flex:1;min-width:0;overflow-wrap:anywhere}
+del{color:var(--muted)}
+.err{color:var(--fg);border-left:3px solid var(--coral);padding-left:8px;font-size:12px}
+@media (max-width:900px){:root{--left:230px}.st,.who{display:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div><img src="@@LOGO@@" alt="Sectigo"><h1>@@DEVMARK@@IO Project Workload Dashboard</h1><div class="muted" id="pulled">Not pulled from Jira yet</div></div>
+  <p class="links">@@LINKS@@</p>
+  <div class="row">
+    <select id="snapsel" aria-label="Snapshots"></select>
+    <button id="snapsave">Save snapshot</button>
+    <button id="snapshow" disabled>View snapshot</button>
+    <button id="pull">Pull Jira</button>
+    <button id="resetchg" disabled>Reset unpublished changes</button>
+    <button id="publish" class="primary">Publish updates to Jira</button>
+  </div>
+</header>
+<div id="pinned">
+<div class="row" id="filters"></div>
+<div class="row spread">
+  <div id="status" class="muted" role="status"></div>
+  <div class="row">
+    <span class="muted" id="count"></span>
+    <label class="muted"><input type="checkbox" id="showlinks" checked> Connections (coral: blocks, dashed: other)</label>
+    <label class="muted">Colour by <select id="colorby"><option value="status">Status</option><option value="epic">Epic</option><option value="team">Team</option><option value="person">Person</option></select></label>
+    <select id="zoom" aria-label="Timeline scale"><option value="30">Days</option><option value="16" selected>Compact</option><option value="8">Weeks</option></select>
+    <button class="small" id="expand">Expand all</button><button class="small" id="collapse">Collapse all</button>
+  </div>
+</div>
+</div>
+<div class="row muted" id="legend" aria-label="Colour legend"></div>
+<main id="gantt" aria-label="Gantt chart"></main>
+@@FOOTER@@
+<dialog id="dlg"></dialog>
+
+<script>
+(function(){
+"use strict";
+const CLOUD="a003ac56-9e97-4379-84ef-d26bdd95fdfc", SITE="https://sectigo.atlassian.net", BOARD=318, SERVER="Atlassian";
+const TEAMS=@@TEAMS@@, SPRINT_SEED=@@SPRINTS@@, BOARD_JQL=@@BOARDJQL@@, STORE=@@STORE@@;
+const F={sprint:"customfield_10020",start:"customfield_10022",end:"customfield_10023"};
+const FIELDS=["summary","status","assignee","parent","issuetype","priority","issuelinks","duedate",F.sprint,F.start,F.end];
+const LABEL={sprint:"Sprint",start:"Start date",end:"End date"};
+const TEAM_ORDER=["Network","DBA","SRE Tier 2","SRE Tier 3","Unmapped","Unassigned"];
+// ticket lifecycle order; a status that is not listed here goes just before Ready for QA
+const STATUS_ORDER=["Submitted","Backlog","Unassigned","On hold","To Do","Selected for Development","In Development","In Progress","Ready for QA","QA","QA Accepted","Done","Success","Rejected"];
+const rank=st=>{const x=STATUS_ORDER.findIndex(v=>norm(v)===norm(st));return x<0?STATUS_ORDER.indexOf("Ready for QA")-.5:x;};
+const byStatus=(a,b)=>rank(a)-rank(b)||String(a).localeCompare(String(b));
+const finished=st=>rank(st)>=STATUS_ORDER.indexOf("Ready for QA");
+const DUE={overdue:"Overdue",week:"On-track, approaching this week",ok:"On-track"};
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+const teamOf=new Map(TEAMS.filter(r=>r[0]!=="Unmapped").map(r=>[norm(r[2]),r[0]]));
+const $=id=>document.getElementById(id);
+const nat=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
+const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+const day=iso=>iso?(String(iso).length>10?new Date(iso).toLocaleDateString("en-CA",{timeZone:"America/New_York"}):iso):"";
+const num=d=>Math.round(Date.parse(d+"T00:00:00Z")/864e5);
+const iso=n=>new Date(n*864e5).toISOString().slice(0,10);
+const short=d=>d?new Date(d+"T00:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}):"none";
+const stamp=t=>new Date(t).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+function el(tag,attrs,...kids){const e=document.createElement(tag);
+  for(const k in attrs||{}){const v=attrs[k];if(v==null||v===false)continue;if(k.startsWith("on"))e[k]=v;else if(k==="class")e.className=v;else if(k in e&&k!=="list")e[k]=v;else e.setAttribute(k,v);}
+  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e;}
+const store={get(k,d){try{const v=localStorage.getItem(STORE+k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(STORE+k,JSON.stringify(v));}catch(e){}}};
+
+// ---------- state ----------
+let issues=new Map(), sprints=new Map(), changes={}, posted=[], snaps=[], selSnap="", errors={}, pulledAt=0, busy=false;
+let mcp=null, db=null, uid="";
+SPRINT_SEED.forEach(s=>sprints.set(s.id,s));
+const DEF={sprint:null,status:null,team:[],person:[],space:[],due:[],epic:[],group:[{k:"epic",on:true},{k:"team",on:false},{k:"person",on:false}]};
+let flt=Object.assign(JSON.parse(JSON.stringify(DEF)),store.get("filters",{}));
+const closedGroups=new Set();
+
+function say(text,bad){const s=$("status");s.textContent=text||"";s.className=bad?"bad":"muted";}
+function explain(e){const c=e&&e.code;
+  if(c==="server_not_connected"||c==="server_not_found"||c==="selection_required")return "Connect the Atlassian connector in claude.ai Settings > Connectors, then try again.";
+  if(c==="needs_reauth")return "Reconnect Atlassian in claude.ai Settings > Connectors.";
+  if(c==="not_in_manifest"||c==="consent_required"||c==="not_granted"||c==="approval_required")return "This page was not allowed to use Atlassian for that action.";
+  if(c==="blocked_by_policy")return "That Jira action is not available to this page for your account.";
+  if(c==="server_unavailable"||c==="upstream_error"||c==="cancelled")return "Jira did not answer. It may or may not have been applied; check the ticket before retrying.";
+  return String((e&&e.message)||e).slice(0,300);}
+
+// ---------- Jira ----------
+async function call(tool,args){const r=await mcp.callTool(SERVER,tool,args,{cache:false});let p=r.payload;
+  if(typeof p==="string"){try{p=JSON.parse(p);}catch(e){throw new Error(p.slice(0,300));}}return p;}
+async function search(jql,fields){
+  const out=[];let token=null;
+  for(let page=0;page<20;page++){
+    const args={cloudId:CLOUD,jql,fields,maxResults:50,responseContentFormat:"markdown"};if(token)args.nextPageToken=token;
+    const p=await call("searchJiraIssuesUsingJql",args);
+    const box=p&&p.issues;const list=Array.isArray(box)?box:(box&&box.nodes);
+    if(!list)throw new Error("Jira answered without a list of issues.");
+    out.push(...list);
+    const info=(box&&box.pageInfo)||{};
+    token=p.nextPageToken||(info.hasNextPage?info.endCursor:null);
+    if(!token)return out;
+  }
+  throw new Error("More than 1,000 tickets matched, so the pull stopped.");
+}
+function learnSprints(list){list.forEach(i=>((i.fields||{})[F.sprint]||[]).forEach(s=>{if(s&&s.boardId===BOARD)sprints.set(s.id,{id:s.id,name:s.name,state:s.state,startDate:s.startDate,endDate:s.endDate});}));}
+const byStart=(a,b)=>String(a.startDate||"9999").localeCompare(String(b.startDate||"9999"))||nat(a.name,b.name);
+function windowSprints(){const all=[...sprints.values()].sort(byStart);const closed=all.filter(s=>s.state==="closed");
+  return [...closed.slice(-4),...all.filter(s=>s.state!=="closed")];}
+function defaultSprints(){const all=windowSprints();const last=all.filter(s=>s.state==="closed").pop();
+  return all.filter(s=>s.state!=="closed"||s===last).map(s=>s.id);}
+// the active sprint and the next two that have dates
+function nearSprints(){const all=windowSprints();return [...all.filter(s=>s.state==="active"),...all.filter(s=>s.state==="future"&&s.startDate).slice(0,2)].map(s=>s.id);}
+function toIssue(i){const f=i.fields||{},st=f.status||{},cat=(st.statusCategory||{}).key||"";
+  const sp=(f[F.sprint]||[]).filter(s=>s&&s.boardId===BOARD);
+  const cur=sp.filter(s=>s.state!=="closed").pop();
+  const par=f.parent||{};
+  const links=(f.issuelinks||[]).map(l=>{const out=!!l.outwardIssue,o=l.outwardIssue||l.inwardIssue;if(!o)return null;
+    return {key:o.key,out,type:(l.type||{}).name||"",text:(out?l.type.outward:l.type.inward)||"linked to",status:(((o.fields||{}).status)||{}).name||"",summary:(o.fields||{}).summary||""};}).filter(Boolean);
+  const who=(f.assignee||{}).displayName||"";
+  return {key:i.key,space:i.key.split("-")[0],summary:f.summary||"",status:st.name||"",
+    closed:cat==="done"||finished(st.name||""),who,team:who?(teamOf.get(norm(who))||"Unmapped"):"Unassigned",
+    epic:par.key||"",epicName:(par.fields||{}).summary||"",links,due:f.duedate||"",
+    sprint:cur?cur.id:null,sprintIds:sp.map(s=>s.id),start:day(f[F.start]),end:day(f[F.end])};}
+async function pull(){
+  if(!mcp){say("Jira is not available in this view. Open the page on claude.ai with the Atlassian connector.",true);return false;}
+  if(busy)return false;busy=true;$("pull").disabled=true;say("Pulling from Jira…");
+  try{
+    learnSprints(await search("project = IOSP AND (sprint in openSprints() OR sprint in futureSprints() OR updated >= -30d)",[F.sprint]));
+    const ids=windowSprints().map(s=>s.id);
+    if(!ids.length)throw new Error("No sprints of board 318 were found.");
+    const list=await search("("+BOARD_JQL+") AND sprint in ("+ids.join(",")+") ORDER BY key",FIELDS);
+    learnSprints(list);
+    // RM tickets are never put in a sprint: take those whose dates fall within the pulled sprints
+    const from=windowSprints().map(s=>day(s.startDate)).filter(Boolean).sort()[0];
+    const rm=from?await search('project = RM AND (cf[10022] >= "'+from+'" OR cf[10023] >= "'+from+'" OR duedate >= "'+from+'") ORDER BY key',FIELDS):[];
+    issues=new Map(list.map(i=>[i.key,toIssue(i)]));
+    rm.map(toIssue).filter(i=>ids.some(id=>inSprint(i,id))).forEach(i=>issues.set(i.key,i));pulledAt=Date.now();errors={};say("");render();return true;
+  }catch(e){say("Pull failed. "+explain(e),true);return false;}
+  finally{busy=false;$("pull").disabled=false;}
+}
+
+// ---------- changes ----------
+const count=items=>Object.values(items).reduce((n,c)=>n+Object.keys(c.fields).length+(c.comment?1:0),0);
+const sprintName=id=>id==null?"none (backlog)":((sprints.get(id)||{}).name||"sprint "+id);
+const show=(f,v)=>f==="sprint"?sprintName(v):(v||"none");
+function eff(i){const c=changes[i.key];if(!c)return i;const o=Object.assign({},i);for(const f in c.fields)o[f]=c.fields[f].new;return o;}
+const clone=o=>JSON.parse(JSON.stringify(o));
+async function saveDraft(){
+  const doc={changes,posted:posted.slice(-200)};store.set("draft",doc);updateButtons();
+  if(!db||!uid)return;
+  try{await db.doc("data/users/"+uid+"/draft").set(clone(doc));}
+  catch(e){say("The draft was kept in this browser only; saving it online failed.",true);}
+}
+async function writeSnaps(){
+  store.set("snaps",snaps);
+}
+async function addSnap(items,kind){
+  const s={id:"s"+Date.now()+Math.random().toString(36).slice(2,6),at:Date.now(),kind,items:clone(items)};
+  if(db&&uid)await db.doc("data/users/"+uid+"/lists/snapshots/"+s.id).set(clone(s));
+  snaps.unshift(s);
+  while(snaps.length>50){const old=snaps.pop();if(db&&uid)db.doc("data/users/"+uid+"/lists/snapshots/"+old.id).delete().catch(()=>{});}
+  writeSnaps();drawSnaps();return s;}
+async function updateSnap(s){if(db&&uid)await db.doc("data/users/"+uid+"/lists/snapshots/"+s.id).set(clone(s));writeSnaps();drawSnaps();}
+async function removeSnap(s){
+  if(db&&uid)await db.doc("data/users/"+uid+"/lists/snapshots/"+s.id).delete();
+  snaps=snaps.filter(x=>x!==s);if(selSnap===s.id)selSnap="";writeSnaps();drawSnaps();}
+function drawSnaps(){
+  const sel=$("snapsel");sel.replaceChildren(el("option",{value:""},"Snapshots ("+snaps.length+")"));
+  snaps.forEach(s=>sel.append(el("option",{value:s.id},stamp(s.at)+" · "+count(s.items)+" change"+(count(s.items)===1?"":"s")+(s.kind==="auto"?" · before publish":""))));
+  sel.value=selSnap;$("snapshow").disabled=!selSnap;}
+function updateButtons(){const n=count(changes);$("publish").textContent="Publish updates to Jira"+(n?" ("+n+")":"");$("snapsave").disabled=!n;$("resetchg").disabled=!n;}
+
+// ---------- dialogs ----------
+const dlg=$("dlg");
+function open(...kids){dlg.replaceChildren(...kids.flat().filter(Boolean));if(!dlg.open)dlg.showModal();}
+const close=()=>dlg.close();
+const issueLink=k=>el("a",{href:SITE+"/browse/"+encodeURIComponent(k),target:"_blank",rel:"noopener"},k);
+function changeLines(c){const out=Object.keys(c.fields).map(f=>el("div",null,LABEL[f]+": ",el("del",null,show(f,c.fields[f].old))," → ",el("b",null,show(f,c.fields[f].new))));
+  if(c.comment)out.push(el("div",null,"New comment: ",el("b",null,c.comment)));return out;}
+
+function ticketDialog(key){
+  const base=issues.get(key);if(!base)return;const i=eff(base),c=changes[key]||{fields:{},comment:""};
+  const sel=el("select",{id:"e-sprint"},el("option",{value:""},"none (backlog)"),
+    [...sprints.values()].filter(s=>s.state!=="closed"||s.id===i.sprint).sort(byStart).map(s=>el("option",{value:String(s.id)},s.name+(s.state==="active"?" · active":""))));
+  sel.value=i.sprint==null?"":String(i.sprint);
+  const start=el("input",{id:"e-start",type:"date",value:i.start}),end=el("input",{id:"e-end",type:"date",value:i.end});
+  const com=el("textarea",{id:"e-com",rows:3,value:c.comment||"",placeholder:"Posted to Jira when you publish"});
+  const err=el("div",{class:"err",hidden:true});
+  const fail=t=>{err.textContent=t;err.hidden=false;};
+  const save=el("button",{class:"primary",onclick:async()=>{
+    const next={sprint:sel.value?Number(sel.value):null,start:start.value,end:end.value};
+    if(next.start&&next.end&&next.end<next.start)return fail("The end date is before the start date.");
+    const fields={};for(const f in next)if(next[f]!==base[f])fields[f]={old:base[f],new:next[f]};
+    const item={summary:base.summary,fields,comment:com.value.trim()};
+    const empty=!Object.keys(fields).length&&!item.comment;
+    save.disabled=true;
+    if(empty)delete changes[key];else changes[key]=item;
+    await saveDraft();
+    try{
+      let s=snaps.find(x=>x.id===selSnap&&x.kind!=="auto");
+      if(s){if(empty)delete s.items[key];else s.items[key]=clone(item);await updateSnap(s);}
+      else if(!empty){s=await addSnap({[key]:item},"manual");selSnap=s.id;drawSnaps();}
+      say(empty?"No changes on "+key+".":"Saved "+key+" to the snapshot. Nothing was sent to Jira.");
+    }catch(e){say("The change is in the publish list, but the snapshot was not saved.",true);}
+    close();render();}},"Save to snapshot");
+  open(el("h2",null,issueLink(key)," ",el("span",{class:"muted"},"opens in Jira")),
+    el("dl",null,
+      el("dt",null,"Subject"),el("dd",null,i.summary),
+      el("dt",null,"Status"),el("dd",null,i.status),
+      el("dt",null,"Assignee"),el("dd",null,(i.who||"Unassigned")+" ("+i.team+")"),
+      el("dt",null,el("label",{htmlFor:"e-sprint"},"Sprint#")),el("dd",null,sel),
+      el("dt",null,el("label",{htmlFor:"e-start"},"Start date")),el("dd",null,start),
+      el("dt",null,el("label",{htmlFor:"e-end"},"End date")),el("dd",null,end),
+      el("dt",null,el("label",{htmlFor:"e-com"},"New comment")),el("dd",null,com),
+      i.links.length?[el("dt",null,"Connections"),el("dd",null,i.links.map(l=>el("div",null,l.text+" ",issueLink(l.key)," · "+l.status)))]:null),
+    err,el("div",{class:"row"},save,el("button",{onclick:close},"Cancel")));
+}
+
+function publishDialog(){
+  const keys=Object.keys(changes).sort(nat);
+  if(!keys.length){open(el("h2",null,"Publish updates to Jira"),el("p",null,"There are no unpublished changes. Click a ticket to make one."),el("button",{onclick:close},"Close"));return;}
+  const boxes=new Map();
+  const items=keys.map(k=>{const b=el("input",{type:"checkbox",checked:true,id:"p-"+k});boxes.set(k,b);
+    return el("div",{class:"item"},b,el("div",null,el("b",null,issueLink(k))," ",el("label",{htmlFor:"p-"+k},changes[k].summary),changeLines(changes[k]),errors[k]?el("div",{class:"err"},errors[k]):null),
+      el("button",{class:"small",onclick:async()=>{delete changes[k];delete errors[k];await saveDraft();render();publishDialog();}},"Discard"));});
+  const go=el("button",{class:"primary",onclick:()=>publish(keys.filter(k=>boxes.get(k).checked))},"Publish selected to Jira");
+  go.disabled=!mcp;
+  open(el("h2",null,"Publish updates to Jira"),
+    el("p",{class:"muted"},"Checked tickets are written to Jira under your account. Unchecked ones stay in the list."),
+    el("div",{class:"row"},el("button",{class:"small",onclick:()=>boxes.forEach(b=>b.checked=true)},"Check all"),el("button",{class:"small",onclick:()=>boxes.forEach(b=>b.checked=false)},"Uncheck all")),
+    items,el("div",{class:"row"},go,
+      el("button",{onclick:async()=>{await saveDraft();close();say("Draft saved. Nothing was sent to Jira.");}},"Save draft"),
+      el("button",{onclick:close},"Cancel")));
+}
+
+async function publish(keys){
+  if(!keys.length){say("Nothing is checked.",true);return;}
+  if(busy)return;busy=true;
+  open(el("h2",null,"Publishing…"),el("p",{id:"prog"},"Saving a copy of your changes first."));
+  dlg.oncancel=e=>e.preventDefault();
+  const done=[],failed=[];
+  try{
+    await addSnap(changes,"auto");
+    const fresh=new Map((await search("key in ("+keys.join(",")+")",FIELDS)).map(i=>[i.key,toIssue(i)]));
+    for(const k of keys){
+      $("prog").textContent="Writing "+k+" ("+(done.length+failed.length+1)+" of "+keys.length+")";
+      const c=changes[k],now=fresh.get(k);
+      try{
+        if(!now)throw new Error("Jira did not return this ticket.");
+        const clash=[],fields={};
+        for(const f in c.fields){const ch=c.fields[f];
+          if(now[f]===ch.new){delete c.fields[f];continue;}
+          if(now[f]!==ch.old){clash.push(LABEL[f]+" is now "+show(f,now[f]));ch.old=now[f];continue;}
+          fields[F[f]]=f==="sprint"?ch.new:(ch.new||null);}
+        if(clash.length){issues.set(k,now);throw new Error("Changed in Jira since your pull: "+clash.join("; ")+". Nothing was written for this ticket; publish again to overwrite.");}
+        if(Object.keys(fields).length)await call("editJiraIssue",{cloudId:CLOUD,issueIdOrKey:k,fields});
+        for(const f in c.fields)now[f]=c.fields[f].new;
+        c.fields={};issues.set(k,now);
+        if(c.comment){await call("addCommentToJiraIssue",{cloudId:CLOUD,issueIdOrKey:k,commentBody:c.comment,contentFormat:"markdown"});posted.push(k+"\n"+c.comment);c.comment="";}
+        delete changes[k];delete errors[k];done.push(k);
+      }catch(e){errors[k]=explain(e);failed.push(k);}
+      await saveDraft();
+    }
+  }catch(e){busy=false;dlg.oncancel=null;open(el("h2",null,"Nothing was published"),el("p",null,explain(e)),el("button",{onclick:close},"Close"));return;}
+  busy=false;dlg.oncancel=null;render();
+  open(el("h2",null,done.length+" of "+keys.length+" tickets published"),
+    done.map(k=>el("div",null,"Published ",issueLink(k))),
+    failed.map(k=>el("div",{class:"item"},el("div",null,issueLink(k),el("div",{class:"err"},errors[k])))),
+    el("p",{class:"muted"},Object.keys(changes).length+" ticket(s) with unpublished changes remain in the list."),
+    el("button",{class:"primary",onclick:close},"Close"));
+}
+
+function snapDialog(){
+  const s=snaps.find(x=>x.id===selSnap);if(!s)return;
+  open(el("h2",null,"Snapshot · "+stamp(s.at)),
+    el("p",{class:"muted"},count(s.items)+" change(s)"+(s.kind==="auto"?", saved automatically before a publish":"")+". Restoring does not undo anything already in Jira."),
+    Object.keys(s.items).sort(nat).map(k=>el("div",{class:"item"},el("div",null,issueLink(k)," ",s.items[k].summary,changeLines(s.items[k])))),
+    el("div",{class:"row"},
+      el("button",{class:"primary",onclick:async()=>{
+        const next={};
+        for(const k in s.items){const c=clone(s.items[k]),cur=issues.get(k);
+          if(cur)for(const f in c.fields){if(cur[f]===c.fields[f].new)delete c.fields[f];else c.fields[f].old=cur[f];}
+          if(c.comment&&posted.includes(k+"\n"+c.comment))c.comment="";
+          if(Object.keys(c.fields).length||c.comment)next[k]=c;}
+        changes=next;errors={};await saveDraft();render();close();
+        say("Restored "+count(next)+" change(s) to the publish list. Nothing goes to Jira until you publish.");}},"Restore these changes"),
+      el("button",{onclick:async()=>{try{await removeSnap(s);close();say("Snapshot deleted.");}catch(e){say("The snapshot could not be deleted.",true);close();}}},"Delete snapshot"),
+      el("button",{onclick:close},"Close")));
+}
+
+function pullClicked(){
+  const n=count(changes);
+  if(!n)return pull();
+  const go=async keep=>{close();
+    if(keep){try{await addSnap(changes,"manual");}catch(e){say("The snapshot could not be saved, so nothing was pulled.",true);return;}}
+    const old=changes,oldErr=errors;changes={};
+    if(await pull()){await saveDraft();render();}else{changes=old;errors=oldErr;}};
+  open(el("h2",null,"Pull Jira"),el("p",null,"Pulling reloads the board and clears your "+n+" unpublished change(s)."),
+    el("div",{class:"row"},el("button",{class:"primary",onclick:()=>go(true)},"Save snapshot and pull"),el("button",{onclick:()=>go(false)},"Discard and pull"),el("button",{onclick:close},"Cancel")));
+}
+
+function resetClicked(){
+  const n=count(changes);if(!n)return;
+  const go=async keep=>{close();
+    if(keep){try{await addSnap(changes,"manual");}catch(e){say("The snapshot could not be saved, so nothing was reset.",true);return;}}
+    changes={};errors={};await saveDraft();render();
+    say("Reset "+n+" unpublished change(s). Nothing in Jira was changed.");};
+  open(el("h2",null,"Reset unpublished changes"),
+    el("p",null,"This removes your "+n+" unpublished change(s), so the board shows what was last pulled from Jira. Saved snapshots are kept."),
+    Object.keys(changes).sort(nat).map(k=>el("div",{class:"item"},el("div",null,issueLink(k)," ",changes[k].summary,changeLines(changes[k])))),
+    el("div",{class:"row"},el("button",{class:"primary",onclick:()=>go(true)},"Save snapshot and reset"),el("button",{onclick:()=>go(false)},"Reset without saving"),el("button",{onclick:close},"Cancel")));
+}
+
+// ---------- filters ----------
+function dueKind(i){const d=i.end||i.due;if(i.closed||!d)return "ok";const t=today();if(d<t)return "overdue";
+  const n=num(t),sunday=iso(n+(7-new Date(t+"T00:00:00Z").getUTCDay())%7);return d<=sunday?"week":"ok";}
+const notRejected=st=>st.filter(s=>s!=="Rejected");
+function options(name){
+  const all=[...issues.values()].map(eff);
+  const tally=(key,label)=>{const m=new Map();all.forEach(i=>{const k=key(i);if(!m.has(k))m.set(k,{v:k,t:label(i),n:0});m.get(k).n++;});return [...m.values()];};
+  if(name==="sprint")return windowSprints().reverse().map(s=>({v:s.id,t:s.name+" · "+s.state,n:all.filter(i=>inSprint(i,s.id)).length}));
+  if(name==="status")return tally(i=>i.status,i=>i.status).sort((a,b)=>byStatus(a.v,b.v));
+  if(name==="team")return tally(i=>i.team,i=>i.team).sort((a,b)=>TEAM_ORDER.indexOf(a.v)-TEAM_ORDER.indexOf(b.v));
+  if(name==="person")return tally(i=>i.who||"-",i=>i.who?i.who+" ("+i.team+")":"Unassigned").sort((a,b)=>nat(a.t,b.t));
+  if(name==="space")return tally(i=>i.space,i=>i.space).sort((a,b)=>nat(a.t,b.t));
+  if(name==="due"){const m=tally(dueKind,()=>"");return Object.keys(DUE).map(k=>({v:k,t:DUE[k],n:(m.find(x=>x.v===k)||{}).n||0}));}
+  return tally(i=>i.epic||"-",i=>i.epic?i.epic+" · "+i.epicName:"No epic").sort((a,b)=>nat(a.v,b.v));
+}
+// an RM ticket without a sprint belongs to every sprint its dates overlap
+function inSprint(i,id){const s=sprints.get(id)||{};
+  if(i.space==="RM"&&i.sprint==null&&!i.sprintIds.length){const a=i.start||i.end||i.due,b=i.end||i.due||i.start;
+    return !!(a&&s.startDate&&s.endDate&&a<=day(s.endDate)&&b>=day(s.startDate));}
+  return i.sprint===id||(s.state==="closed"&&i.sprintIds.includes(id));}
+const selSprints=()=>flt.sprint||defaultSprints();
+const statusSel=()=>flt.status||notRejected([...new Set([...issues.values()].map(i=>i.status))]);
+function visible(){
+  const sp=selSprints(),st=statusSel(),has=(a,v)=>!a.length||a.includes(v);
+  return [...issues.values()].map(eff).filter(i=>sp.some(id=>inSprint(i,id))&&st.includes(i.status)&&has(flt.team,i.team)&&has(flt.person,i.who||"-")&&has(flt.space,i.space)&&has(flt.due,dueKind(i))&&has(flt.epic,i.epic||"-"));
+}
+const NAMES={sprint:"Sprints",status:"Statuses",team:"Team",person:"Person",space:"Jira spaces",due:"Due dates",view:"View",epic:"Epic"};
+const SEARCHABLE=["sprint","person","epic"], query={};
+function narrow(list,name){const q=norm(query[name]);for(const l of list.children)l.hidden=!!q&&!norm(l.textContent).includes(q);}
+const current=n=>n==="sprint"?selSprints():(n==="status"?statusSel():flt[n]);
+function drawFilters(){
+  const bar=$("filters"),openName=(bar.querySelector("details[open]")||{}).id;
+  const scroll=openName?(bar.querySelector("details[open] .opts")||{}).scrollTop:0;
+  const focus=document.activeElement&&bar.contains(document.activeElement)?document.activeElement.id:"";
+  bar.replaceChildren(...["sprint","status","team","person","space","due","view","epic"].map(name=>{
+    let body,label;
+    if(name==="view"){
+      label=flt.group.filter(g=>g.on).map(g=>g.k[0].toUpperCase()+g.k.slice(1)).join(" > ")||"No grouping";
+      body=[el("div",{class:"muted"},"Group rows by, in this order"),el("div",{class:"opts"},flt.group.map((g,x)=>el("div",{class:"row"},
+        el("label",null,el("input",{type:"checkbox",id:"v-"+g.k,checked:g.on,onchange:e=>{g.on=e.target.checked;apply();}})," "+g.k[0].toUpperCase()+g.k.slice(1)),
+        ...[[-1,"↑","up"],[1,"↓","down"]].map(([d,t,w])=>el("button",{class:"small",id:"m-"+g.k+w,disabled:!flt.group[x+d],"aria-label":"Move "+g.k+" "+w,onclick:()=>{flt.group.splice(x,1);flt.group.splice(x+d,0,g);apply();}},t)))))];
+    }else{
+      const opts=options(name),sel=current(name),isAll=!["sprint","status"].includes(name)&&!sel.length;
+      label=isAll?"All":(sel.length===1?((opts.find(o=>o.v===sel[0])||{}).t||"1"):sel.length+" selected");
+      if(label.length>28)label=label.slice(0,27)+"…";
+      const set=v=>{flt[name]=v;apply();};
+      const quick=name==="status"?[["Default",()=>set(null)],["All",()=>set(opts.map(o=>o.v))],["None",()=>set([])],["Not closed",()=>set([...new Set([...issues.values()].filter(i=>!i.closed).map(i=>i.status))])]]
+        :name==="sprint"?[["Default",()=>set(null)],["Active+2",()=>set(nearSprints())],["All",()=>set(opts.map(o=>o.v))],["None",()=>set([])]]:[["Clear",()=>set([])]];
+      const list=el("div",{class:"opts"},opts.map((o,x)=>el("label",null,el("input",{type:"checkbox",id:"f-"+name+x,checked:sel.includes(o.v),onchange:e=>set(e.target.checked?[...sel,o.v]:sel.filter(v=>v!==o.v))}),el("span",null,o.t),el("span",{class:"n"},String(o.n)))));
+      narrow(list,name);
+      body=[el("div",{class:"row"},quick.map(([t,f])=>el("button",{class:"small",id:"q-"+name+t.replace(" ",""),onclick:f},t))),
+        SEARCHABLE.includes(name)?el("input",{type:"search",id:"s-"+name,value:query[name]||"",placeholder:"Search…","aria-label":"Search "+NAMES[name],oninput:e=>{query[name]=e.target.value;narrow(list,name);}}):null,
+        list];
+    }
+    const d=el("details",{class:"filter",id:"d-"+name},el("summary",null,NAMES[name]+": ",el("b",null,label)),el("div",{class:"pop"},body));
+    if("d-"+name===openName)d.open=true;
+    d.ontoggle=()=>{if(d.open)bar.querySelectorAll("details[open]").forEach(o=>{if(o!==d)o.open=false;});};
+    return d;}),el("button",{id:"resetflt",onclick:resetFilters},"Reset filters"));
+  if(openName){const o=bar.querySelector("#"+openName+" .opts");if(o)o.scrollTop=scroll;}
+  if(focus&&$(focus))$(focus).focus({preventScroll:true});
+}
+function apply(){store.set("filters",flt);render();}
+function resetFilters(){for(const k in query)delete query[k];flt=clone(DEF);closedGroups.clear();apply();}
+
+// ---------- colours ----------
+// light fills, so the dark ticket key stays readable on every one of them in both themes
+const PALETTE=["#64B5F6","#F2C14E","#B39DDB","#8BCB6B","#F48FB1","#06DFC7","#FFB74D","#C5D86D","#D7B899","#4DD0E1","#FF9479","#9FA8DA"];
+const STATUS_COLOR={"Submitted":"#F48FB1","Success":"#8BCB6B","On hold":"#FFB74D","Selected for Development":"#4DD0E1","In Development":"#9FA8DA","Ready for QA":"#C5D86D","QA Accepted":"#06DFC7","Backlog":"#C9C7BC","Unassigned":"#D7B899","To Do":"#9FC3CC","In Progress":"#64B5F6","Documentation":"#B39DDB","QA":"#F2C14E","Done":"#8BCB6B","Rejected":"#FF9479"};
+const COLOR_KEY={status:i=>i.status,epic:i=>i.epic?i.epic+" · "+i.epicName:"No epic",team:i=>i.team,person:i=>i.who||"Unassigned"};
+// colours are assigned over every pulled ticket, so filtering does not repaint them
+function colors(){const by=$("colorby").value||"status",key=COLOR_KEY[by];
+  const names=[...new Set([...issues.values()].map(eff).map(key))].sort(nat);
+  const map=new Map(names.map((n,x)=>[n,(by==="status"&&STATUS_COLOR[n])||PALETTE[x%PALETTE.length]]));
+  return {key,of:i=>map.get(key(i))};}
+
+// ---------- column widths ----------
+// the left pane is as wide as its three columns: resizing one of them moves the pane edge with it
+const COLS={left:520,st:108,who:110};
+let cols=Object.assign({},COLS,store.get("cols",{}));
+function applyCols(){for(const k in COLS)document.documentElement.style.setProperty("--user-"+k,cols[k]+"px");}
+function resize(col,delta,from){
+  const min={ticket:from.st+from.who+140,st:50,who:50}[col];
+  if(col==="ticket")cols.left=Math.min(1400,Math.max(min,from.left+delta));
+  else{cols[col]=Math.min(400,Math.max(min,from[col]+delta));cols.left=from.left+cols[col]-from[col];}
+  applyCols();
+}
+function grip(col){
+  const done=()=>{applyCols();store.set("cols",cols);render();};
+  return el("span",{class:"grip",tabIndex:0,role:"separator","aria-label":"Width of the "+{ticket:"Ticket",st:"Status",who:"Assignee"}[col]+" column",title:"Drag to resize, double-click to reset",
+    onpointerdown:e=>{e.preventDefault();const x0=e.clientX,from=Object.assign({},cols),t=e.target;t.setPointerCapture(e.pointerId);
+      t.onpointermove=m=>resize(col,m.clientX-x0,from);t.onpointerup=t.onpointercancel=()=>{t.onpointermove=null;done();};},
+    ondblclick:()=>{cols=Object.assign({},COLS);done();},
+    onkeydown:e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(!d)return;e.preventDefault();resize(col,d,Object.assign({},cols));done();
+      const g=$("gantt").querySelector('[aria-label="'+e.target.getAttribute("aria-label")+'"]');if(g)g.focus();}});
+}
+
+// the page is the only scroller: the sprint header sticks under the pinned filters, and the full-width blocks follow the window
+function measure(){const root=document.documentElement,w=root.clientWidth,h=$("pinned").offsetHeight;
+  if(w)root.style.setProperty("--view",(w-32)+"px");if(h)root.style.setProperty("--pin",h+"px");}
+
+// ---------- Gantt ----------
+const ROW=30;
+function span(i,chosen){
+  // a ticket without dates is drawn over the selected sprint it belongs to
+  const sp=chosen.find(s=>inSprint(i,s.id))||sprints.get(i.sprint!=null?i.sprint:i.sprintIds[i.sprintIds.length-1])||{};
+  let a=i.start,b=i.end||i.due,fallback=false;
+  if(!a&&!b){a=day(sp.startDate);b=day(sp.endDate);fallback=true;}
+  if(!a)a=b;if(!b)b=a;
+  return a?{a:num(a),b:Math.max(num(a),num(b)),fallback}:null;
+}
+function render(){
+  drawFilters();updateButtons();
+  $("pulled").textContent=pulledAt?"Pulled from Jira "+stamp(pulledAt)+" · board 318 and RM":"Not pulled from Jira yet";
+  const g=$("gantt");
+  const list=visible(),paint=colors();
+  const used=new Map(list.map(i=>[paint.key(i),paint.of(i)]));
+  $("legend").replaceChildren(...($("colorby").value==="epic"?[]:[...used].sort((a,b)=>$("colorby").value==="status"?byStatus(a[0],b[0]):nat(a[0],b[0])).map(([n,c])=>el("span",null,el("span",{class:"swatch",style:"background:"+c}),n))));
+  $("count").textContent=pulledAt?"Showing "+list.length+" of "+issues.size+" tickets":"";
+  if(!list.length){g.replaceChildren(el("p",{style:"padding:16px"},pulledAt?"No tickets match these filters.":"Press Pull Jira to load the board."));return;}
+  const chosen=selSprints().map(id=>sprints.get(id)).filter(s=>s&&s.startDate&&s.endDate);
+  // the timeline holds only the days of the selected sprints; days between two of them are left out
+  const set=new Set();chosen.forEach(sp=>{for(let n=num(day(sp.startDate));n<=num(day(sp.endDate));n++)set.add(n);});
+  const spans=new Map(list.map(i=>[i.key,span(i,chosen)]));
+  if(!set.size){
+    // no selected sprint has dates: fall back to the ticket dates
+    const ends=[...spans.values()].filter(Boolean);
+    const from=ends.length?Math.min(...ends.map(s=>s.a)):num(today()),to=ends.length?Math.max(...ends.map(s=>s.b)):from+14;
+    for(let n=from;n<=Math.min(to,from+180);n++)set.add(n);
+  }
+  const days=[...set].sort((a,b)=>a-b),first=days[0],last=days[days.length-1];
+  // a short selection is stretched to use the free width, up to four times the chosen scale
+  const zoom=Number($("zoom").value),lc=matchMedia("(max-width:900px)").matches?230:cols.left;
+  const w=Math.max(zoom,Math.min(zoom*4,Math.floor(((document.documentElement.clientWidth||0)-32-lc-60)/days.length)));
+  const W=days.length*w,x=n=>{const at=days.findIndex(d=>d>=n);return (at<0?days.length:at)*w;};
+  const head=el("div",{class:"gr head"},el("div",{class:"lc"},el("span",{class:"sum col"},"Ticket",grip("ticket")),el("span",{class:"st col"},"Status",grip("st")),el("span",{class:"who col"},"Assignee",grip("who"))),
+    el("div",{class:"tl",style:"width:"+W+"px"},
+      chosen.map(s=>{const a=x(num(day(s.startDate))),b=x(num(day(s.endDate))+1);
+        return el("div",{class:"sp",title:s.name+": "+short(day(s.startDate))+" – "+short(day(s.endDate)),style:"left:"+a+"px;width:"+Math.max(0,b-a)+"px"},el("b",null,s.name),short(day(s.startDate))+" – "+short(day(s.endDate)));}),
+      days.filter(n=>new Date(n*864e5).getUTCDay()===1).map(n=>el("span",{class:"dy",style:"left:"+x(n)+"px"},short(iso(n))))));
+  const levels=flt.group.filter(v=>v.on).map(v=>v.k);
+  const groupOf={epic:i=>[i.epic||"~",i.epic?i.epic+" · "+i.epicName:"No epic"],team:i=>[String(TEAM_ORDER.indexOf(i.team)),i.team],person:i=>[i.who||"~",i.who?i.who+" ("+i.team+")":"Unassigned"]};
+  const rows=[];
+  (function walk(items,depth,path){
+    if(depth===levels.length){items.sort((a,b)=>((spans.get(a.key)||{}).a||1e9)-((spans.get(b.key)||{}).a||1e9)||nat(a.key,b.key)).forEach(i=>rows.push({i,depth}));return;}
+    const m=new Map();items.forEach(i=>{const [k,t]=groupOf[levels[depth]](i);if(!m.has(k))m.set(k,{t,items:[]});m.get(k).items.push(i);});
+    [...m].sort((a,b)=>nat(a[0],b[0])).forEach(([k,grp])=>{const id=path+"/"+k;rows.push({group:grp.t,id,depth,n:grp.items.length});if(!closedGroups.has(id))walk(grp.items,depth+1,id);});
+  })(list,0,"");
+  const at=new Map();
+  const body=rows.map((r,n)=>{
+    const tl=el("div",{class:"tl",style:"width:"+W+"px"});
+    if(r.group!==undefined){
+      const toggle=()=>{if(!closedGroups.delete(r.id))closedGroups.add(r.id);render();};
+      return el("div",{class:"gr group"},el("div",{class:"lc",style:"padding-left:"+(8+r.depth*16)+"px",tabIndex:0,role:"button","aria-expanded":String(!closedGroups.has(r.id)),title:r.group,onclick:toggle,onkeydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggle();}}},
+        el("span",null,closedGroups.has(r.id)?"▸":"▾"),el("span",{class:"sum"},r.group),el("span",{class:"n"},String(r.n))),tl);
+    }
+    const i=r.i,s=spans.get(i.key),edited=!!changes[i.key],late=dueKind(i)==="overdue";
+    const tip=i.key+" "+i.summary+"\n"+i.status+" · "+(i.who||"Unassigned")+" ("+i.team+")\n"+(i.epic?i.epic+" · "+i.epicName:"No epic")+"\n"+sprintName(i.sprint)+" · start "+short(i.start)+" · end "+short(i.end||i.due);
+    if(s){
+      let a=x(s.a),bw=x(s.b+1)-a,label=i.key,hint=s.fallback?"\nNo dates: drawn over the sprint":"";
+      const off=bw<=0;
+      if(off){
+        // dates fall outside the selected sprints: keep a marker at the nearest edge
+        const before=s.b<first;bw=i.key.length*7+22;
+        label=before?"◂ "+i.key:i.key+" ▸";a=s.a>last?Math.max(0,W-bw):Math.min(a,Math.max(0,W-bw));
+        hint="\nDates are outside the selected sprints";
+      }else bw=Math.max(6,bw);
+      at.set(i.key,{a,b:a+bw,y:n*ROW+ROW/2});
+      tl.append(el("div",{class:"bar"+(off?" off":(bw<i.key.length*7+10?" outside":""))+(s.fallback?" nodates":"")+(late?" late":"")+(edited?" edited":""),title:tip+hint,
+        style:"left:"+a+"px;width:"+bw+"px;"+(off?"border-color:":"background:")+paint.of(i)},el("span",null,label)));}
+    return el("div",{class:"gr ticket",onclick:()=>ticketDialog(i.key),title:tip},
+      el("div",{class:"lc",style:"padding-left:"+(8+r.depth*16)+"px"},
+        el("button",{class:"small key chip",style:"background:"+paint.of(i),onclick:e=>{e.stopPropagation();ticketDialog(i.key);}},i.key),el("span",{class:"sum"},i.summary),
+        edited?el("span",{class:"badge edit"},"unpublished"):null,late?el("span",{class:"badge"},"overdue"):null,
+        i.links.length?el("span",{class:"badge",title:i.links.map(l=>l.text+" "+l.key+" ("+l.status+")").join("\n")},"⇄ "+i.links.length):null,
+        el("span",{class:"st"},el("span",{class:"dot",style:"background:"+(STATUS_COLOR[i.status]||"#9FA8DA")}),i.status),el("span",{class:"who"},i.who||"Unassigned")),tl);
+  });
+  const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
+  svg.id="links";svg.setAttribute("width",W);svg.setAttribute("height",rows.length*ROW);
+  if($("showlinks").checked){
+    list.forEach(i=>i.links.forEach(l=>{
+      // each link is listed on both tickets: draw it once, from the outward side
+      if(!l.out)return;const s=at.get(i.key),t=at.get(l.key);if(!s||!t)return;
+      const p=document.createElementNS(NS,"path"),sx=s.b,tx=t.a,dir=t.y>s.y?1:-1;
+      p.setAttribute("d","M"+sx+","+s.y+" h6 V"+(t.y-dir*ROW/2)+" H"+(tx-8)+" V"+t.y+" H"+tx+" m-4,-3 l4,3 l-4,3");
+      p.setAttribute("class",l.type==="Blocks"?"blocks":"other");svg.append(p);}));
+  }
+  const overlay=el("div",{style:"position:absolute;top:52px;left:var(--left);width:"+W+"px;height:"+rows.length*ROW+"px;pointer-events:none"},
+    set.has(num(today()))?el("div",{class:"today",style:"left:"+x(num(today()))+"px"}):null,
+    chosen.map(s=>el("div",{class:"sline",style:"left:"+x(num(day(s.startDate)))+"px"})));
+  g.replaceChildren(head,...body,overlay,svg);
+  measure();
+}
+
+// ---------- wiring ----------
+applyCols();$("pull").onclick=pullClicked;
+if(window.ResizeObserver){const ro=new ResizeObserver(measure);ro.observe($("pinned"));ro.observe(document.documentElement);}
+$("publish").onclick=publishDialog;
+$("resetchg").onclick=resetClicked;
+$("snapsave").onclick=async()=>{try{const s=await addSnap(changes,"manual");selSnap=s.id;drawSnaps();say("Snapshot saved with "+count(s.items)+" change(s).");}catch(e){say("The snapshot could not be saved.",true);}};
+$("snapsel").onchange=e=>{selSnap=e.target.value;drawSnaps();if(selSnap)snapDialog();};
+$("snapshow").onclick=snapDialog;
+$("zoom").onchange=render;
+$("colorby").value=store.get("colorby","status");$("colorby").onchange=()=>{store.set("colorby",$("colorby").value);render();};$("showlinks").onchange=render;
+$("expand").onclick=()=>{closedGroups.clear();render();};
+$("collapse").onclick=()=>{const k=flt.group.filter(v=>v.on);if(!k.length)return;closedGroups.clear();render();
+  const ids=new Set();visible().forEach(i=>{const v=k[0].k;ids.add("/"+(v==="epic"?i.epic||"~":v==="team"?String(TEAM_ORDER.indexOf(i.team)):i.who||"~"));});
+  ids.forEach(x=>closedGroups.add(x));render();};
+document.addEventListener("click",e=>{if(!e.target.isConnected)return;document.querySelectorAll("details.filter[open]").forEach(d=>{if(!d.contains(e.target))d.open=false;});});
+
+async function boot(){
+  render();drawSnaps();say("Connecting…");
+  const use=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+  const [m,d,u]=await Promise.all([use("mcp"),use("db"),use("user")]);
+  mcp=m;db=d;
+  try{uid=u?await u.id():"";}catch(e){uid="";}
+  let draft=store.get("draft",null);snaps=store.get("snaps",[]);
+  if(db&&uid){
+    try{
+      const got=await db.doc("data/users/"+uid+"/draft").get();if(got.exists)draft=clone(got.data());
+      const all=await db.collection("data/users/"+uid+"/lists/snapshots").get();
+      snaps=all.docs.map(x=>clone(x.data())).sort((a,b)=>b.at-a.at);
+    }catch(e){say("Saved drafts and snapshots could not be read online; showing this browser's copy.",true);}
+  }
+  if(draft){changes=draft.changes||{};posted=draft.posted||[];}
+  drawSnaps();updateButtons();
+  await pull();
+}
+boot();
+})();
+</script>
+</body>
+</html>

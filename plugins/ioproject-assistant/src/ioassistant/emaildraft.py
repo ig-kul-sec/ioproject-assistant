@@ -48,6 +48,7 @@ def render(run_id: str, window=None) -> str:
         f"Spending report: {_a(run_id + '_spending.html', brand.sharepoint_file_url(run_id + '_spending.html'))}<br>"
         f"Folder: {_a('IO Project Assistant Reports', brand.sharepoint_folder_url())}<br>"
         f"Confluence parent page: {_a('PMO AI Agent Factory', brand.CONFLUENCE_PARENT_URL)}</p>"
+        f"<p>Dashboard: {_a('ProjectDashboard', brand.project_dashboard_url(brand.is_dev(run_id)))}</p>"
         "<hr>" + footer_block("<br>")
     )
 

@@ -58,7 +58,7 @@ def render(rows: list[dict], pricing: dict, title: str, compact: bool = False) -
         brand.head(f"{title} spending", fonts=not compact)
         + "<body>"
         + brand.banner(LEADERSHIP_HEADER if _is_leadership(title) else "I&O assistant run spending", title, compact=compact,
-                       note_html=brand.sharepoint_note(f"{title}_spending.html"), dev=brand.is_dev(title))
+                       note_html=brand.sharepoint_note(f"{title}_spending.html") + " &nbsp;|&nbsp; " + brand.project_dashboard_link(brand.is_dev(title)), dev=brand.is_dev(title))
         + "<main class='wrap'><h2>Usage by agent</h2>"
         "<table><tr><th>Agent</th><th>Model</th><th>Tokens</th><th>Seconds</th><th>Est. cost (USD)</th></tr>"
         f"{body}<tfoot><tr class='total'><td><b>Total</b></td><td></td><td><b>{tokens:,}</b></td>"
