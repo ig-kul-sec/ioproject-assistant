@@ -46,6 +46,10 @@ Sprint Dashboard is `PROJECT_DASHBOARD_URL` / `PROJECT_DASHBOARD_DEV_URL` in `br
 - Statuses "Default": every status except Rejected. Listed in lifecycle order (`STATUS_ORDER`). Ready for QA,
   QA, QA Accepted, Done and Rejected count as finished: never overdue, and left out by "Not closed".
 - Sprints "Active+2": the active sprint and the next two that have dates.
+- The Labels filter shows tickets that have any of the ticked labels. Grouped by Label, a ticket with several
+  labels is listed under each of them.
+- The search field narrows the filtered tickets by key, summary, assignee, status, epic or label (every word
+  must match). It is not remembered; "Reset filters" clears it.
 - The Ticket, Status and Assignee columns can be dragged wider or narrower; the widths are kept in the browser.
 - Pull Jira clears unpublished changes (it offers to snapshot them first).
 - Publish saves a "before publish" snapshot, re-reads the ticked tickets and skips a ticket whose field changed

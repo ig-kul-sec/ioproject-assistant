@@ -120,7 +120,7 @@ del{color:var(--muted)}
   </div>
 </header>
 <div id="pinned">
-<div class="row" id="filters"></div>
+<div class="row"><input type="search" id="find" placeholder="Search tickets…" aria-label="Search tickets" title="Key, summary, assignee, status, epic or label" size="28"><div class="row" id="filters"></div></div>
 <div class="row spread">
   <div id="status" class="muted" role="status"></div>
   <div class="row">
@@ -143,7 +143,7 @@ del{color:var(--muted)}
 const CLOUD="a003ac56-9e97-4379-84ef-d26bdd95fdfc", SITE="https://sectigo.atlassian.net", BOARD=318, SERVER="Atlassian";
 const TEAMS=@@TEAMS@@, SPRINT_SEED=@@SPRINTS@@, BOARD_JQL=@@BOARDJQL@@, STORE=@@STORE@@;
 const F={sprint:"customfield_10020",start:"customfield_10022",end:"customfield_10023"};
-const FIELDS=["summary","status","assignee","parent","issuetype","priority","issuelinks","duedate",F.sprint,F.start,F.end];
+const FIELDS=["summary","status","assignee","parent","issuetype","priority","issuelinks","duedate","labels",F.sprint,F.start,F.end];
 const LABEL={sprint:"Sprint",start:"Start date",end:"End date"};
 const TEAM_ORDER=["Network","DBA","SRE Tier 2","SRE Tier 3","Unmapped","Unassigned"];
 // ticket lifecycle order; a status that is not listed here goes just before Ready for QA
@@ -171,8 +171,10 @@ const store={get(k,d){try{const v=localStorage.getItem(STORE+k);return v?JSON.pa
 let issues=new Map(), sprints=new Map(), changes={}, posted=[], snaps=[], selSnap="", errors={}, pulledAt=0, busy=false;
 let mcp=null, db=null, uid="";
 SPRINT_SEED.forEach(s=>sprints.set(s.id,s));
-const DEF={sprint:null,status:null,team:[],person:[],space:[],due:[],epic:[],group:[{k:"epic",on:true},{k:"team",on:false},{k:"person",on:false}]};
+const DEF={sprint:null,status:null,team:[],person:[],space:[],due:[],epic:[],labels:[],group:[{k:"epic",on:true},{k:"team",on:false},{k:"person",on:false},{k:"label",on:false}]};
 let flt=Object.assign(JSON.parse(JSON.stringify(DEF)),store.get("filters",{}));
+// filters saved by an earlier version lack the groupings added since
+DEF.group.forEach(d=>{if(!flt.group.some(g=>g.k===d.k))flt.group.push({k:d.k,on:false});});
 const closedGroups=new Set();
 
 function say(text,bad){const s=$("status");s.textContent=text||"";s.className=bad?"bad":"muted";}
@@ -218,7 +220,7 @@ function toIssue(i){const f=i.fields||{},st=f.status||{},cat=(st.statusCategory|
   const who=(f.assignee||{}).displayName||"";
   return {key:i.key,space:i.key.split("-")[0],summary:f.summary||"",status:st.name||"",
     closed:cat==="done"||finished(st.name||""),who,team:who?(teamOf.get(norm(who))||"Unmapped"):"Unassigned",
-    epic:par.key||"",epicName:(par.fields||{}).summary||"",links,due:f.duedate||"",
+    epic:par.key||"",epicName:(par.fields||{}).summary||"",labels:f.labels||[],links,due:f.duedate||"",
     sprint:cur?cur.id:null,sprintIds:sp.map(s=>s.id),start:day(f[F.start]),end:day(f[F.end])};}
 async function pull(){
   if(!mcp){say("Jira is not available in this view. Open the page on claude.ai with the Atlassian connector.",true);return false;}
@@ -423,6 +425,8 @@ function options(name){
   if(name==="person")return tally(i=>i.who||"-",i=>i.who?i.who+" ("+i.team+")":"Unassigned").sort((a,b)=>nat(a.t,b.t));
   if(name==="space")return tally(i=>i.space,i=>i.space).sort((a,b)=>nat(a.t,b.t));
   if(name==="due"){const m=tally(dueKind,()=>"");return Object.keys(DUE).map(k=>({v:k,t:DUE[k],n:(m.find(x=>x.v===k)||{}).n||0}));}
+  // a ticket is counted under each of its labels
+  if(name==="labels"){const m=new Map();all.forEach(i=>labelsOf(i).forEach(k=>m.set(k,(m.get(k)||0)+1)));return [...m].map(([v,n])=>({v,t:v==="-"?"No labels":v,n})).sort((a,b)=>nat(a.t,b.t));}
   return tally(i=>i.epic||"-",i=>i.epic?i.epic+" · "+i.epicName:"No epic").sort((a,b)=>nat(a.v,b.v));
 }
 // an RM ticket without a sprint belongs to every sprint its dates overlap
@@ -430,21 +434,25 @@ function inSprint(i,id){const s=sprints.get(id)||{};
   if(i.space==="RM"&&i.sprint==null&&!i.sprintIds.length){const a=i.start||i.end||i.due,b=i.end||i.due||i.start;
     return !!(a&&s.startDate&&s.endDate&&a<=day(s.endDate)&&b>=day(s.startDate));}
   return i.sprint===id||(s.state==="closed"&&i.sprintIds.includes(id));}
+const labelsOf=i=>i.labels.length?i.labels:["-"];
 const selSprints=()=>flt.sprint||defaultSprints();
 const statusSel=()=>flt.status||notRejected([...new Set([...issues.values()].map(i=>i.status))]);
+// every typed word must appear somewhere in the ticket
+function found(i){const hay=norm([i.key,i.summary,i.who,i.status,i.epic,i.epicName,...i.labels].join(" "));
+  return norm($("find").value).split(" ").every(w=>hay.includes(w));}
 function visible(){
   const sp=selSprints(),st=statusSel(),has=(a,v)=>!a.length||a.includes(v);
-  return [...issues.values()].map(eff).filter(i=>sp.some(id=>inSprint(i,id))&&st.includes(i.status)&&has(flt.team,i.team)&&has(flt.person,i.who||"-")&&has(flt.space,i.space)&&has(flt.due,dueKind(i))&&has(flt.epic,i.epic||"-"));
+  return [...issues.values()].map(eff).filter(i=>sp.some(id=>inSprint(i,id))&&st.includes(i.status)&&has(flt.team,i.team)&&has(flt.person,i.who||"-")&&has(flt.space,i.space)&&has(flt.due,dueKind(i))&&has(flt.epic,i.epic||"-")&&(!flt.labels.length||labelsOf(i).some(l=>flt.labels.includes(l)))&&found(i));
 }
-const NAMES={sprint:"Sprints",status:"Statuses",team:"Team",person:"Person",space:"Jira spaces",due:"Due dates",view:"View",epic:"Epic"};
-const SEARCHABLE=["sprint","person","epic"], query={};
+const NAMES={sprint:"Sprints",status:"Statuses",team:"Team",person:"Person",space:"Jira spaces",due:"Due dates",view:"View",epic:"Epic",labels:"Labels"};
+const SEARCHABLE=["sprint","person","epic","labels"], query={};
 function narrow(list,name){const q=norm(query[name]);for(const l of list.children)l.hidden=!!q&&!norm(l.textContent).includes(q);}
 const current=n=>n==="sprint"?selSprints():(n==="status"?statusSel():flt[n]);
 function drawFilters(){
   const bar=$("filters"),openName=(bar.querySelector("details[open]")||{}).id;
   const scroll=openName?(bar.querySelector("details[open] .opts")||{}).scrollTop:0;
   const focus=document.activeElement&&bar.contains(document.activeElement)?document.activeElement.id:"";
-  bar.replaceChildren(...["sprint","status","team","person","space","due","view","epic"].map(name=>{
+  bar.replaceChildren(...["sprint","status","team","person","space","due","epic","labels","view"].map(name=>{
     let body,label;
     if(name==="view"){
       label=flt.group.filter(g=>g.on).map(g=>g.k[0].toUpperCase()+g.k.slice(1)).join(" > ")||"No grouping";
@@ -472,7 +480,7 @@ function drawFilters(){
   if(focus&&$(focus))$(focus).focus({preventScroll:true});
 }
 function apply(){store.set("filters",flt);render();}
-function resetFilters(){for(const k in query)delete query[k];flt=clone(DEF);closedGroups.clear();apply();}
+function resetFilters(){for(const k in query)delete query[k];$("find").value="";flt=clone(DEF);closedGroups.clear();apply();}
 
 // ---------- colours ----------
 // light fills, so the dark ticket key stays readable on every one of them in both themes
@@ -520,6 +528,9 @@ function span(i,chosen){
   if(!a)a=b;if(!b)b=a;
   return a?{a:num(a),b:Math.max(num(a),num(b)),fallback}:null;
 }
+const groupOf={epic:i=>[i.epic||"~",i.epic?i.epic+" · "+i.epicName:"No epic"],team:i=>[String(TEAM_ORDER.indexOf(i.team)),i.team],person:i=>[i.who||"~",i.who?i.who+" ("+i.team+")":"Unassigned"]};
+// one [key, title] per group the ticket belongs to: several labels put it under several groups
+const groupsOf=(k,i)=>k==="label"?(i.labels.length?i.labels.map(l=>[l,l]):[["~","No labels"]]):[groupOf[k](i)];
 function render(){
   drawFilters();updateButtons();
   $("pulled").textContent=pulledAt?"Pulled from Jira "+stamp(pulledAt)+" · board 318 and RM":"Not pulled from Jira yet";
@@ -550,11 +561,10 @@ function render(){
         return el("div",{class:"sp",title:s.name+": "+short(day(s.startDate))+" – "+short(day(s.endDate)),style:"left:"+a+"px;width:"+Math.max(0,b-a)+"px"},el("b",null,s.name),short(day(s.startDate))+" – "+short(day(s.endDate)));}),
       days.filter(n=>new Date(n*864e5).getUTCDay()===1).map(n=>el("span",{class:"dy",style:"left:"+x(n)+"px"},short(iso(n))))));
   const levels=flt.group.filter(v=>v.on).map(v=>v.k);
-  const groupOf={epic:i=>[i.epic||"~",i.epic?i.epic+" · "+i.epicName:"No epic"],team:i=>[String(TEAM_ORDER.indexOf(i.team)),i.team],person:i=>[i.who||"~",i.who?i.who+" ("+i.team+")":"Unassigned"]};
   const rows=[];
   (function walk(items,depth,path){
     if(depth===levels.length){items.sort((a,b)=>((spans.get(a.key)||{}).a||1e9)-((spans.get(b.key)||{}).a||1e9)||nat(a.key,b.key)).forEach(i=>rows.push({i,depth}));return;}
-    const m=new Map();items.forEach(i=>{const [k,t]=groupOf[levels[depth]](i);if(!m.has(k))m.set(k,{t,items:[]});m.get(k).items.push(i);});
+    const m=new Map();items.forEach(i=>groupsOf(levels[depth],i).forEach(([k,t])=>{if(!m.has(k))m.set(k,{t,items:[]});m.get(k).items.push(i);}));
     [...m].sort((a,b)=>nat(a[0],b[0])).forEach(([k,grp])=>{const id=path+"/"+k;rows.push({group:grp.t,id,depth,n:grp.items.length});if(!closedGroups.has(id))walk(grp.items,depth+1,id);});
   })(list,0,"");
   const at=new Map();
@@ -611,11 +621,11 @@ $("resetchg").onclick=resetClicked;
 $("snapsave").onclick=async()=>{try{const s=await addSnap(changes,"manual");selSnap=s.id;drawSnaps();say("Snapshot saved with "+count(s.items)+" change(s).");}catch(e){say("The snapshot could not be saved.",true);}};
 $("snapsel").onchange=e=>{selSnap=e.target.value;drawSnaps();if(selSnap)snapDialog();};
 $("snapshow").onclick=snapDialog;
-$("zoom").onchange=render;
+$("zoom").onchange=render;$("find").oninput=render;
 $("colorby").value=store.get("colorby","status");$("colorby").onchange=()=>{store.set("colorby",$("colorby").value);render();};$("showlinks").onchange=render;
 $("expand").onclick=()=>{closedGroups.clear();render();};
 $("collapse").onclick=()=>{const k=flt.group.filter(v=>v.on);if(!k.length)return;closedGroups.clear();render();
-  const ids=new Set();visible().forEach(i=>{const v=k[0].k;ids.add("/"+(v==="epic"?i.epic||"~":v==="team"?String(TEAM_ORDER.indexOf(i.team)):i.who||"~"));});
+  const ids=new Set();visible().forEach(i=>groupsOf(k[0].k,i).forEach(([v])=>ids.add("/"+v)));
   ids.forEach(x=>closedGroups.add(x));render();};
 document.addEventListener("click",e=>{if(!e.target.isConnected)return;document.querySelectorAll("details.filter[open]").forEach(d=>{if(!d.contains(e.target))d.open=false;});});
 
