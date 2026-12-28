@@ -41,9 +41,14 @@ Sprint Dashboard is `PROJECT_DASHBOARD_URL` / `PROJECT_DASHBOARD_DEV_URL` in `br
   changes). RM tickets have no sprint, so they are shown in every sprint their Target start/end (or due date)
   overlaps.
 - Sprints: the last 4 closed, the active and all future. Default filter: last closed, active, future.
+- **Backlog** (Sprint filter, not selected by default, not part of "All"): tickets of the board's filter that are
+  not closed and in no active or future sprint; RM is left out. Pulled only while selected, and shown in a
+  "Backlog" column before the first selected sprint.
 - The timeline shows only the selected sprints (days between them are left out). A ticket whose dates fall
   outside them is drawn over its own sprint (dashed bar); if that sprint is not selected either, it keeps a
   marker at the edge. "Colour by" colours bars by status, epic, team or person.
+- Person, Epic and Labels list the ticked values first. **Clear Filtered** unticks everything the search shows. **Select All Filtered** ticks everything the search shows:
+  it adds to the ticked values, or, while every person is applied, narrows Person to the ones shown.
 - "Reset filters" returns every filter and the view to the default; "Reset unpublished changes" drops the
   changes (it offers to snapshot them first) without touching Jira.
 - Statuses "Default": every status except Rejected. Listed in lifecycle order (`STATUS_ORDER`). Ready for QA,

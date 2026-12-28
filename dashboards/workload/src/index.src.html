@@ -189,7 +189,9 @@ function el(tag,attrs,...kids){const e=document.createElement(tag);
 const store={get(k,d){try{const v=localStorage.getItem(STORE+k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem(STORE+k,JSON.stringify(v));}catch(e){}}};
 
 // ---------- state ----------
-let issues=new Map(), sprints=new Map(), changes={}, posted=[], snaps=[], selSnap="", errors={}, pulledAt=0, busy=false;
+let issues=new Map(), sprints=new Map(), changes={}, posted=[], snaps=[], selSnap="", errors={}, pulledAt=0, busy=false, backlogLoaded=false;
+// the Sprint filter entry and timeline column for open tickets that are in no active or future sprint
+const BACKLOG="backlog", BACKLOG_W=120;
 let mcp=null, db=null, uid="";
 SPRINT_SEED.forEach(s=>sprints.set(s.id,s));
 const DEF={sprint:null,status:null,team:null,person:null,space:null,due:null,allNull:true,epic:[],labels:[],group:[{k:"epic",on:true},{k:"team",on:false},{k:"person",on:false},{k:"label",on:false}]};
@@ -215,19 +217,19 @@ function explain(e){const c=e&&e.code;
 // ---------- Jira ----------
 async function call(tool,args){const r=await mcp.callTool(SERVER,tool,args,{cache:false});let p=r.payload;
   if(typeof p==="string"){try{p=JSON.parse(p);}catch(e){throw new Error(p.slice(0,300));}}return p;}
-async function search(jql,fields){
+async function search(jql,fields,progress){
   const out=[];let token=null;
-  for(let page=0;page<20;page++){
+  for(let page=0;page<60;page++){
     const args={cloudId:CLOUD,jql,fields,maxResults:50,responseContentFormat:"markdown"};if(token)args.nextPageToken=token;
     const p=await call("searchJiraIssuesUsingJql",args);
     const box=p&&p.issues;const list=Array.isArray(box)?box:(box&&box.nodes);
     if(!list)throw new Error("Jira answered without a list of issues.");
-    out.push(...list);
+    out.push(...list);if(progress)progress(out.length);
     const info=(box&&box.pageInfo)||{};
     token=p.nextPageToken||(info.hasNextPage?info.endCursor:null);
     if(!token)return out;
   }
-  throw new Error("More than 1,000 tickets matched, so the pull stopped.");
+  throw new Error("More than 3,000 tickets matched, so the pull stopped.");
 }
 function learnSprints(list){list.forEach(i=>((i.fields||{})[F.sprint]||[]).forEach(s=>{if(s&&s.boardId===BOARD)sprints.set(s.id,{id:s.id,name:s.name,state:s.state,startDate:s.startDate,endDate:s.endDate});}));}
 const byStart=(a,b)=>String(a.startDate||"9999").localeCompare(String(b.startDate||"9999"))||nat(a.name,b.name);
@@ -248,6 +250,20 @@ function toIssue(i){const f=i.fields||{},st=f.status||{},cat=(st.statusCategory|
     closed:cat==="done"||finished(st.name||""),who,team:who?(teamOf.get(norm(who))||"Unmapped"):"Unassigned",
     epic:par.key||"",epicName:(par.fields||{}).summary||"",labels:f.labels||[],links,due:f.duedate||"",
     sprint:cur?cur.id:null,sprintIds:sp.map(s=>s.id),start:day(f[F.start]),end:day(f[F.end])};}
+// RM tickets are never put in a sprint and are placed by their dates, so they are not backlog
+const isBacklog=i=>i.sprint==null&&!i.closed&&i.space!=="RM";
+const wantsBacklog=()=>selSprints().includes(BACKLOG);
+// the backlog is large, so it is pulled only while the Sprint filter has it selected
+async function pullBacklog(){
+  const list=await search("("+BOARD_JQL+") AND statusCategory != Done AND (sprint is EMPTY OR (sprint not in openSprints() AND sprint not in futureSprints())) ORDER BY key",FIELDS,n=>say("Pulling the backlog… "+n+" tickets"));
+  list.map(toIssue).filter(isBacklog).forEach(i=>issues.set(i.key,i));backlogLoaded=true;
+}
+async function loadBacklog(){
+  if(!mcp||busy)return;busy=true;$("pull").disabled=true;say("Pulling the backlog…");
+  try{await pullBacklog();say("");render();}
+  catch(e){say("The backlog pull failed. "+explain(e),true);}
+  finally{busy=false;$("pull").disabled=false;}
+}
 async function pull(){
   if(!mcp){say("Jira is not available in this view. Open the page on claude.ai with the Atlassian connector.",true);return false;}
   if(busy)return false;busy=true;$("pull").disabled=true;say("Pulling from Jira…");
@@ -261,7 +277,11 @@ async function pull(){
     const from=windowSprints().map(s=>day(s.startDate)).filter(Boolean).sort()[0];
     const rm=from?await search('project = RM AND (cf[10022] >= "'+from+'" OR cf[10023] >= "'+from+'" OR duedate >= "'+from+'") ORDER BY key',FIELDS):[];
     issues=new Map(list.map(i=>[i.key,toIssue(i)]));
-    rm.map(toIssue).filter(i=>ids.some(id=>inSprint(i,id))).forEach(i=>issues.set(i.key,i));pulledAt=Date.now();errors={};say("");render();return true;
+    rm.map(toIssue).filter(i=>ids.some(id=>inSprint(i,id))).forEach(i=>issues.set(i.key,i));pulledAt=Date.now();errors={};backlogLoaded=false;
+    if(wantsBacklog()){
+      try{await pullBacklog();}catch(e){say("The sprints were pulled, but the backlog pull failed. "+explain(e),true);render();return true;}
+    }
+    say("");render();return true;
   }catch(e){say("Pull failed. "+explain(e),true);return false;}
   finally{busy=false;$("pull").disabled=false;}
 }
@@ -446,7 +466,7 @@ const notRejected=st=>st.filter(s=>s!=="Rejected");
 function options(name){
   const all=[...issues.values()].map(eff);
   const tally=(key,label)=>{const m=new Map();all.forEach(i=>{const k=key(i);if(!m.has(k))m.set(k,{v:k,t:label(i),n:0});m.get(k).n++;});return [...m.values()];};
-  if(name==="sprint")return windowSprints().reverse().map(s=>({v:s.id,t:s.name+" · "+s.state,n:all.filter(i=>inSprint(i,s.id)).length}));
+  if(name==="sprint")return [{v:BACKLOG,t:"Backlog",n:backlogLoaded?all.filter(isBacklog).length:"…"},...windowSprints().reverse().map(s=>({v:s.id,t:s.name+" · "+s.state,n:all.filter(i=>inSprint(i,s.id)).length}))];
   if(name==="status")return tally(i=>i.status,i=>i.status).sort((a,b)=>byStatus(a.v,b.v));
   if(name==="team")return tally(i=>i.team,i=>i.team).sort((a,b)=>TEAM_ORDER.indexOf(a.v)-TEAM_ORDER.indexOf(b.v));
   if(name==="person")return tally(i=>i.who||"-",i=>i.who?i.who+" ("+i.team+")":"Unassigned").sort((a,b)=>nat(a.t,b.t));
@@ -458,6 +478,7 @@ function options(name){
 }
 // an RM ticket without a sprint belongs to every sprint its dates overlap
 function inSprint(i,id){const s=sprints.get(id)||{};
+  if(id===BACKLOG)return isBacklog(i);
   if(i.space==="RM"&&i.sprint==null&&!i.sprintIds.length){const a=i.start||i.end||i.due,b=i.end||i.due||i.start;
     return !!(a&&s.startDate&&s.endDate&&a<=day(s.endDate)&&b>=day(s.startDate));}
   return i.sprint===id||(s.state==="closed"&&i.sprintIds.includes(id));}
@@ -473,6 +494,8 @@ function visible(){
 }
 const NAMES={sprint:"Sprints",status:"Statuses",team:"Team",person:"Person",space:"Jira spaces",due:"Due dates",view:"View",epic:"Epic",labels:"Labels"};
 const SEARCHABLE=["sprint","person","epic","labels"], query={};
+// these list their ticked values first and can tick everything the search shows
+const PICKERS=["person","epic","labels"];
 function narrow(list,name){const q=norm(query[name]);for(const l of list.children)l.hidden=!!q&&!norm(l.textContent).includes(q);}
 const current=n=>n==="sprint"?selSprints():(n==="status"?statusSel():flt[n]);
 function drawFilters(){
@@ -493,10 +516,20 @@ function drawFilters(){
       if(label.length>28)label=label.slice(0,27)+"…";
       const set=v=>{flt[name]=whole&&v&&opts.every(o=>v.includes(o.v))?null:v;apply();};
       const quick=name==="status"?[["Default",()=>set(null)],["All",()=>set(opts.map(o=>o.v))],["None",()=>set([])],["Not closed",()=>set([...new Set([...issues.values()].filter(i=>!i.closed).map(i=>i.status))])]]
-        :name==="sprint"?[["Default",()=>set(null)],["Active",()=>set(windowSprints().filter(s=>s.state==="active").map(s=>s.id))],["Active+2",()=>set(nearSprints())],["All",()=>set(opts.map(o=>o.v))],["None",()=>set([])]]:whole?[["All",()=>set(null)],["None",()=>set([])]]:[["Clear",()=>set([])]];
-      const list=el("div",{class:"opts"},opts.map((o,x)=>el("label",null,el("input",{type:"checkbox",id:"f-"+name+x,checked:sel.includes(o.v),onchange:e=>set(e.target.checked?[...sel,o.v]:sel.filter(v=>v!==o.v))}),el("span",null,o.t),el("span",{class:"n"},String(o.n)))));
+        :name==="sprint"?[["Default",()=>set(null)],["Active",()=>set(windowSprints().filter(s=>s.state==="active").map(s=>s.id))],["Active+2",()=>set(nearSprints())],["All",()=>set(opts.map(o=>o.v).filter(v=>v!==BACKLOG))],["None",()=>set([])]]:whole?[["All",()=>set(null)],["None",()=>set([])]]:[["Clear",()=>set([])]];
+      // the input ids follow the unsorted order, so focus stays on the same value when it moves to the top
+      const rows=opts.map((o,x)=>[o,x]);
+      if(PICKERS.includes(name))rows.sort((a,b)=>sel.includes(b[0].v)-sel.includes(a[0].v));
+      const list=el("div",{class:"opts"},rows.map(([o,x])=>el("label",null,el("input",{type:"checkbox",id:"f-"+name+x,checked:sel.includes(o.v),onchange:e=>set(e.target.checked?[...sel,o.v]:sel.filter(v=>v!==o.v))}),el("span",null,o.t),el("span",{class:"n"},String(o.n)))));
       narrow(list,name);
-      body=[el("div",{class:"row"},quick.map(([t,f])=>el("button",{class:"small",id:"q-"+name+t.replace(" ",""),onclick:f},t))),
+      // Clear Filtered unticks what the search shows; Select All Filtered adds it to the ticked values, or,
+      // while every value is applied, narrows to it
+      if(PICKERS.includes(name)){
+        const shown=()=>rows.filter((r,n)=>!list.children[n].hidden).map(r=>r[0].v);
+        quick.push(["Clear Filtered",()=>{const s=shown();if(sel.some(v=>s.includes(v)))set(sel.filter(v=>!s.includes(v)));}],
+          ["Select All Filtered",()=>{const s=shown();if(s.length)set([...new Set([...(whole&&!flt[name]?[]:sel),...s])]);}]);
+      }
+      body=[el("div",{class:"row"},quick.map(([t,f])=>el("button",{class:"small",id:"q-"+name+t.replace(/ /g,""),onclick:f},t))),
         SEARCHABLE.includes(name)?el("input",{type:"search",id:"s-"+name,value:query[name]||"",placeholder:"Search…","aria-label":"Search "+NAMES[name],oninput:e=>{query[name]=e.target.value;narrow(list,name);}}):null,
         list];
     }
@@ -507,7 +540,7 @@ function drawFilters(){
   if(openName){const o=bar.querySelector("#"+openName+" .opts");if(o)o.scrollTop=scroll;}
   if(focus&&$(focus))$(focus).focus({preventScroll:true});
 }
-function apply(){store.set("filters",flt);render();}
+function apply(){store.set("filters",flt);render();if(pulledAt&&!backlogLoaded&&wantsBacklog())loadBacklog();}
 function resetFilters(){for(const k in query)delete query[k];$("find").value="";flt=clone(DEF);closedGroups.clear();apply();}
 
 // ---------- colours ----------
@@ -581,20 +614,22 @@ function render(){
   const chosen=selSprints().map(id=>sprints.get(id)).filter(s=>s&&s.startDate&&s.endDate);
   // the timeline holds only the days of the selected sprints; days between two of them are left out
   const set=new Set();chosen.forEach(sp=>{for(let n=num(day(sp.startDate));n<=num(day(sp.endDate));n++)set.add(n);});
-  const spans=new Map(list.map(i=>[i.key,span(i,chosen)]));
-  if(!set.size){
+  const back=wantsBacklog(),B=back?BACKLOG_W:0;
+  const spans=new Map(list.map(i=>[i.key,back&&isBacklog(i)?{a:0,b:0,backlog:true}:span(i,chosen)]));
+  if(!set.size&&(!back||chosen.length)){
     // no selected sprint has dates: fall back to the ticket dates
-    const ends=[...spans.values()].filter(Boolean);
+    const ends=[...spans.values()].filter(s=>s&&!s.backlog);
     const from=ends.length?Math.min(...ends.map(s=>s.a)):num(today()),to=ends.length?Math.max(...ends.map(s=>s.b)):from+14;
     for(let n=from;n<=Math.min(to,from+180);n++)set.add(n);
   }
   const days=[...set].sort((a,b)=>a-b),first=days[0],last=days[days.length-1];
   // a short selection is stretched to use the free width, up to four times the chosen scale
   const zoom=Number($("zoom").value),lc=matchMedia("(max-width:900px)").matches?230:cols.left;
-  const w=Math.max(zoom,Math.min(zoom*4,Math.floor(((document.documentElement.clientWidth||0)-32-lc-60)/days.length)));
-  const W=days.length*w,x=n=>{const at=days.findIndex(d=>d>=n);return (at<0?days.length:at)*w;};
+  const w=Math.max(zoom,Math.min(zoom*4,Math.floor(((document.documentElement.clientWidth||0)-32-lc-60-B)/(days.length||1))));
+  const W=B+days.length*w,x=n=>{const at=days.findIndex(d=>d>=n);return B+(at<0?days.length:at)*w;};
   const head=el("div",{class:"gr head"},el("div",{class:"lc"},el("span",{class:"sum col"},"Ticket",grip("ticket")),el("span",{class:"st col"},"Status",grip("st")),el("span",{class:"who col"},"Assignee",grip("who"))),
     el("div",{class:"tl",style:"width:"+W+"px"},
+      back?el("div",{class:"sp",title:"Open tickets in no active or future sprint",style:"left:0;width:"+B+"px"},el("b",null,"Backlog"),backlogLoaded?list.filter(isBacklog).length+" tickets":"loading…"):null,
       chosen.map(s=>{const a=x(num(day(s.startDate))),b=x(num(day(s.endDate))+1);
         return el("div",{class:"sp",title:s.name+": "+short(day(s.startDate))+" – "+short(day(s.endDate)),style:"left:"+a+"px;width:"+Math.max(0,b-a)+"px"},el("b",null,s.name),short(day(s.startDate))+" – "+short(day(s.endDate)));}),
       days.filter(n=>new Date(n*864e5).getUTCDay()===1).map(n=>el("span",{class:"dy",style:"left:"+x(n)+"px"},short(iso(n))))));
@@ -615,13 +650,16 @@ function render(){
     }
     const i=r.i,s=spans.get(i.key),edited=!!changes[i.key],late=dueKind(i)==="overdue";
     const tip=i.key+" "+i.summary+"\n"+i.status+" · "+(i.who||"Unassigned")+" ("+i.team+")\n"+(i.epic?i.epic+" · "+i.epicName:"No epic")+"\n"+sprintName(i.sprint)+" · start "+short(i.start)+" · end "+short(i.end||i.due);
-    if(s){
+    if(s&&s.backlog){
+      at.set(i.key,{a:4,b:B-4,y:n*ROW+ROW/2});
+      tl.append(el("div",{class:"bar"+(late?" late":"")+(edited?" edited":""),title:tip+"\nBacklog",style:"left:4px;width:"+(B-8)+"px;background:"+paint.of(i)},el("span",null,i.key)));}
+    else if(s){
       let a=x(s.a),bw=x(s.b+1)-a,label=i.key,hint=s.fallback?"\nNo dates: drawn over the sprint":s.away?"\nIts dates are outside the selected sprints: drawn over its sprint":"";
       const off=bw<=0;
       if(off){
         // dates fall outside the selected sprints: keep a marker at the nearest edge
         const before=s.b<first;bw=i.key.length*7+22;
-        label=before?"◂ "+i.key:i.key+" ▸";a=s.a>last?Math.max(0,W-bw):Math.min(a,Math.max(0,W-bw));
+        label=before?"◂ "+i.key:i.key+" ▸";a=s.a>last?Math.max(B,W-bw):Math.min(a,Math.max(B,W-bw));
         hint="\nDates are outside the selected sprints";
       }else bw=Math.max(6,bw);
       at.set(i.key,{a,b:a+bw,y:n*ROW+ROW/2});
