@@ -42,7 +42,8 @@ Sprint Dashboard is `PROJECT_DASHBOARD_URL` / `PROJECT_DASHBOARD_DEV_URL` in `br
   overlaps.
 - Sprints: the last 4 closed, the active and all future. Default filter: last closed, active, future.
 - The timeline shows only the selected sprints (days between them are left out). A ticket whose dates fall
-  outside them keeps a marker at the edge. "Colour by" colours bars by status, epic, team or person.
+  outside them is drawn over its own sprint (dashed bar); if that sprint is not selected either, it keeps a
+  marker at the edge. "Colour by" colours bars by status, epic, team or person.
 - "Reset filters" returns every filter and the view to the default; "Reset unpublished changes" drops the
   changes (it offers to snapshot them first) without touching Jira.
 - Statuses "Default": every status except Rejected. Listed in lifecycle order (`STATUS_ORDER`). Ready for QA,

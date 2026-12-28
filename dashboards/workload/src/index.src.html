@@ -560,7 +560,10 @@ function span(i,chosen){
   let a=i.start,b=i.end||i.due,fallback=false;
   if(!a&&!b){a=day(sp.startDate);b=day(sp.endDate);fallback=true;}
   if(!a)a=b;if(!b)b=a;
-  return a?{a:num(a),b:Math.max(num(a),num(b)),fallback}:null;
+  // dates that miss every selected sprint would park the ticket at the timeline edge: draw it over its own sprint
+  const away=!fallback&&!!a&&!!sp.startDate&&!!sp.endDate&&chosen.includes(sp)&&!chosen.some(s=>a<=day(s.endDate)&&(a>b?a:b)>=day(s.startDate));
+  if(away){a=day(sp.startDate);b=day(sp.endDate);}
+  return a?{a:num(a),b:Math.max(num(a),num(b)),fallback,away}:null;
 }
 const groupOf={epic:i=>[i.epic||"~",i.epic?i.epic+" · "+i.epicName:"No epic"],team:i=>[String(TEAM_ORDER.indexOf(i.team)),i.team],person:i=>[i.who||"~",i.who?i.who+" ("+i.team+")":"Unassigned"]};
 // one [key, title] per group the ticket belongs to: several labels put it under several groups
@@ -613,7 +616,7 @@ function render(){
     const i=r.i,s=spans.get(i.key),edited=!!changes[i.key],late=dueKind(i)==="overdue";
     const tip=i.key+" "+i.summary+"\n"+i.status+" · "+(i.who||"Unassigned")+" ("+i.team+")\n"+(i.epic?i.epic+" · "+i.epicName:"No epic")+"\n"+sprintName(i.sprint)+" · start "+short(i.start)+" · end "+short(i.end||i.due);
     if(s){
-      let a=x(s.a),bw=x(s.b+1)-a,label=i.key,hint=s.fallback?"\nNo dates: drawn over the sprint":"";
+      let a=x(s.a),bw=x(s.b+1)-a,label=i.key,hint=s.fallback?"\nNo dates: drawn over the sprint":s.away?"\nIts dates are outside the selected sprints: drawn over its sprint":"";
       const off=bw<=0;
       if(off){
         // dates fall outside the selected sprints: keep a marker at the nearest edge
@@ -622,7 +625,7 @@ function render(){
         hint="\nDates are outside the selected sprints";
       }else bw=Math.max(6,bw);
       at.set(i.key,{a,b:a+bw,y:n*ROW+ROW/2});
-      tl.append(el("div",{class:"bar"+(off?" off":(bw<i.key.length*7+10?" outside":""))+(s.fallback?" nodates":"")+(late?" late":"")+(edited?" edited":""),title:tip+hint,
+      tl.append(el("div",{class:"bar"+(off?" off":(bw<i.key.length*7+10?" outside":""))+(s.fallback||s.away?" nodates":"")+(late?" late":"")+(edited?" edited":""),title:tip+hint,
         style:"left:"+a+"px;width:"+bw+"px;"+(off?"border-color:":"background:")+paint.of(i)},el("span",null,label)));}
     return el("div",{class:"gr ticket",onclick:()=>ticketDialog(i.key),title:tip},
       el("div",{class:"lc",style:"padding-left:"+(8+r.depth*16)+"px"},
