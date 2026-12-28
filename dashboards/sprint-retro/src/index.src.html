@@ -17,9 +17,9 @@
 .rs-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:2px 0 0}
 .rs-lead{font-size:18px;line-height:1.5;margin:var(--cds-gap-sm) 0 0}
 .rs-lead b,.rs-tp b{font-variant-numeric:tabular-nums;color:var(--forest);font-weight:700}
-.rs-hero{position:relative;overflow:hidden;border-radius:16px;background-color:var(--forest);background-image:url(@@BG@@);background-size:cover;background-position:right center;color:var(--ow);padding:32px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rs-logo{display:block;width:150px;height:auto;margin:0 0 32px}
-.rs-head{display:flex;justify-content:space-between;align-items:flex-end;gap:var(--cds-gap-md);flex-wrap:wrap}
+.rs-hero{position:relative;overflow:hidden;border-radius:16px;background-color:var(--forest);background-image:url(@@BG@@);background-size:cover;background-position:right center;color:var(--ow);padding:20px 28px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rs-logo{display:block;width:150px;height:auto;margin:0 0 12px}
+.rs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--cds-gap-md);flex-wrap:wrap}
 .rs-hero h1{font-family:'Urbanist','DM Sans',Arial,sans-serif;font-weight:700;font-size:clamp(28px,4.2vw,42px);line-height:1.08;letter-spacing:-.01em;margin:0;color:var(--ow)}
 .rs-hero .rs-sub{color:color-mix(in srgb,var(--ow) 85%,var(--forest));font-size:14px;margin-top:8px}
 .rs-btn{font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border:1px solid color-mix(in srgb,var(--forest) 45%,var(--ow));border-radius:8px;background:transparent;color:var(--forest);cursor:pointer}
@@ -111,6 +111,7 @@
 .rs footer a{color:var(--forest);text-decoration-color:var(--mint);text-underline-offset:2px}
 .rs footer a:hover{background:var(--mint)}
 .rs-actions{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.rs-btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .rs-hero .rs-spmsg{max-width:280px;margin:0;font-size:12px;text-align:right;overflow-wrap:anywhere}
 .rs-btn[aria-busy="true"]{opacity:.6;cursor:progress}
 .rs-hero .rs-btn.rs-ghost{color:var(--ow);border-color:color-mix(in srgb,var(--ow) 55%,var(--forest))}
@@ -172,10 +173,12 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
         <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span></p>
       </div>
       <div class="rs-actions">
-        <button class="rs-switch" id="style-switch" type="button" role="switch" aria-checked="false" aria-label="Classic colours and fonts">Brand<i aria-hidden="true"></i>Classic</button>
+        <div class="rs-btns">
         <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
         <button class="rs-btn rs-ghost" id="save-sharepoint" type="button" hidden>Save SharePoint</button>
         <button class="rs-btn rs-ghost" id="export-html" type="button" hidden>Export HTML</button>
+        </div>
+        <button class="rs-switch" id="style-switch" type="button" role="switch" aria-checked="false" aria-label="Classic colours and fonts">Brand<i aria-hidden="true"></i>Classic</button>
         <p class="rs-sub rs-spmsg" id="sp-status" data-draw="sp-status" role="status" hidden></p>
       </div>
     </div>

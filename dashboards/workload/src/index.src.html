@@ -334,7 +334,8 @@ function ticketDialog(key){
       el("dt",null,el("label",{htmlFor:"e-start"},"Start date")),el("dd",null,start),
       el("dt",null,el("label",{htmlFor:"e-end"},"End date")),el("dd",null,end),
       el("dt",null,el("label",{htmlFor:"e-com"},"New comment")),el("dd",null,com),
-      i.links.length?[el("dt",null,"Connections"),el("dd",null,i.links.map(l=>el("div",null,l.text+" ",issueLink(l.key)," · "+l.status)))]:null),
+      i.links.length?[el("dt",null,"Connections"),el("dd",null,i.links.map(l=>el("div",null,l.text+" ",issueLink(l.key)," · "+l.status)))]:null,
+      el("dt",null,"Labels"),el("dd",null,i.labels.join(", ")||"none")),
     err,el("div",{class:"row"},save,el("button",{onclick:close},"Cancel")));
 }
 

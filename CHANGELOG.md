@@ -6,6 +6,12 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [3.0.3] - 2026-12-28
+
+### Changed
+- **Sprint Dashboard header** is more compact: less space under the logo, the title at the top, the buttons in one row and the Brand / Classic switch under them.
+- **ProjectDashboard ticket popup:** a **Labels** line after Connections.
+
 ## [3.0.2] - 2026-12-28
 
 ### Added
