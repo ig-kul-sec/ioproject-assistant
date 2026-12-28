@@ -34,7 +34,7 @@ jobs:
     name: 1. Verify DEV
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: DEV
           fetch-depth: 0
@@ -73,7 +73,7 @@ jobs:
           if git ls-files "$PLUGIN" | grep -E '(^|/)output/'; then fail "Report output inside the plugin"; fi
           if git grep -nIE '(JIRA|CONFLUENCE)_API_TOKEN=[A-Za-z0-9]{12,}' -- . ; then fail "A token value is committed"; fi
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
 
@@ -97,7 +97,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
           fetch-depth: 0
