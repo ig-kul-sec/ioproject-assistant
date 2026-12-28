@@ -132,6 +132,34 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
 .rs-tiles,.rs-card{scroll-margin-top:96px}
 @media (max-width:900px){.rs-layout{grid-template-columns:minmax(0,1fr)}nav.rs-toc{display:none}}
 @media print{nav.rs-toc{display:none}.rs-layout{display:block}}
+/*classic*/
+/* Brand / Classic switch. Classic is the plain Gantt look (system font, blue accent, white panels) and is the only place
+   where pure white is allowed: build.py leaves this block out of the brand colour check. */
+.rs-switch{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:12px;font-weight:600;border:0;background:none;padding:2px;cursor:pointer;color:var(--ow)}
+.rs-switch i{position:relative;width:32px;height:18px;border-radius:999px;background:color-mix(in srgb,var(--ow) 30%,transparent);border:1px solid currentColor;box-sizing:border-box}
+.rs-switch i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:currentColor;transition:left .15s}
+.rs-switch[aria-checked="true"] i::after{left:16px}
+.rs-switch:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.rs-page.classic{--forest:#1f6f8b;--mint:#1f6f8b;--ow:#fff;--ob:#17222e;--coral:#c2362b;--scout:#8796a8;--g:#f4f6f8;
+  --c-done:#2f8f5b;--c-prog:#d98a1f;--c-todo:#8796a8;--c-rej:#b04a5a;--color-fg-muted:#5d6b7a;--color-border-line:#dce2e8;
+  --font-anthropic-sans:"Segoe UI",system-ui,sans-serif;--font-anthropic-serif:"Segoe UI",system-ui,sans-serif;font-family:"Segoe UI",system-ui,sans-serif}
+.rs-page.classic :is(h1,h2,h3,.rs-tn,.rs-env,nav.rs-toc a){font-family:"Segoe UI",system-ui,sans-serif}
+.rs-page.classic .rs-hero{background:var(--ow);background-image:none;color:var(--ob);border:1px solid var(--color-border-line);border-radius:10px;padding:16px 20px}
+.rs-page.classic .rs-logo{display:none}
+.rs-page.classic .rs-hero h1{color:var(--ob);font-size:22px;letter-spacing:0}
+.rs-page.classic .rs-hero :is(.rs-sub,.rs-switch){color:var(--color-fg-muted)}
+.rs-page.classic .rs-hero .rs-links{color:var(--color-fg-muted);margin-top:10px}
+.rs-page.classic .rs-hero .rs-links a{color:var(--forest);text-decoration-color:var(--forest)}
+.rs-page.classic .rs-hero .rs-btn.rs-ghost{color:var(--ob);border-color:var(--color-border-line)}
+.rs-page.classic .rs-hero .rs-btn.rs-ghost:hover{background:var(--g);border-color:var(--forest)}
+.rs-page.classic .rs-hero .rs-btn.rs-cta{color:var(--ow)}
+.rs-page.classic .rs-hero .rs-btn:focus-visible{outline-color:var(--forest)}
+.rs-page.classic :is(.rs-btn,.rs-input,.dash-select,.rs-tile,.rs-card){border-radius:6px}
+.rs-page.classic .rs .odn{color:#fff}
+.rs-page.classic footer a:hover{background:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rs-page.classic{--forest:#58b4d1;--mint:#58b4d1;--ow:#18212a;--ob:#e6edf3;--coral:#ff6b5e;--scout:#6f7f92;--g:#10161c;--c-done:#4cb07a;--c-prog:#e3a043;--c-todo:#6f7f92;--c-rej:#d06e7e;--color-fg-muted:#9aa9b8;--color-border-line:#2c3844;color-scheme:dark}}
+:root[data-theme="dark"] .rs-page.classic{--forest:#58b4d1;--mint:#58b4d1;--ow:#18212a;--ob:#e6edf3;--coral:#ff6b5e;--scout:#6f7f92;--g:#10161c;--c-done:#4cb07a;--c-prog:#e3a043;--c-todo:#6f7f92;--c-rej:#d06e7e;--color-fg-muted:#9aa9b8;--color-border-line:#2c3844;color-scheme:dark}
+/*/classic*/
 </style>
 
 <div class="rs-page"><div class="rs">
@@ -144,6 +172,7 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
         <p class="rs-sub">Last refreshed from Jira: <span data-draw="fetched-at">—</span></p>
       </div>
       <div class="rs-actions">
+        <button class="rs-switch" id="style-switch" type="button" role="switch" aria-checked="false" aria-label="Classic colours and fonts">Brand<i aria-hidden="true"></i>Classic</button>
         <button class="rs-btn rs-cta" id="refresh" type="button">Refresh from Jira</button>
         <button class="rs-btn rs-ghost" id="save-sharepoint" type="button" hidden>Save SharePoint</button>
         <button class="rs-btn rs-ghost" id="export-html" type="button" hidden>Export HTML</button>
@@ -395,6 +424,12 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
 
 <script>
 (function(){
+// Brand / Classic look, remembered in this browser
+(function(){const page=document.querySelector('.rs-page'),b=document.getElementById('style-switch');let on=false;
+  try{on=localStorage.getItem('sd.style')==='classic';}catch(e){}
+  const paint=()=>{page.classList.toggle('classic',on);b.setAttribute('aria-checked',String(on));};
+  b.addEventListener('click',()=>{on=!on;try{localStorage.setItem('sd.style',on?'classic':'brand');}catch(e){}paint();});
+  paint();})();
 const GROUPS=['In Progress','To Do','Done','Rejected'];
 const ORDER=['Backlog','Unassigned','To Do','In Progress','Documentation','QA','Done','Rejected'];
 const sidx=s=>{const i=ORDER.indexOf(s);return i<0?5.5:i;};
@@ -1034,7 +1069,7 @@ window.addEventListener('afterprint',()=>{if(tabBefore)showTab(tabBefore);tabBef
     const clone=page.cloneNode(true);
     const fb=clone.querySelector('#filterbar');
     if(fb){const p=document.createElement('p');p.className='rs-sub';p.textContent=filterLine();fb.replaceChildren(p);fb.style.position='static';}
-    clone.querySelectorAll('.rs-tabs,.rs-form,.rs-ex,.rs-x,#refresh,#save-sharepoint,#export-html,#sp-status,.rs-ms-pop,nav.rs-toc,script').forEach(n=>n.remove());
+    clone.querySelectorAll('.rs-tabs,.rs-form,.rs-ex,.rs-x,#refresh,#save-sharepoint,#export-html,#sp-status,.rs-ms-pop,#style-switch,nav.rs-toc,script').forEach(n=>n.remove());
     clone.querySelectorAll('.rs-panel').forEach(n=>n.removeAttribute('hidden'));
     clone.querySelectorAll('[tabindex],[title]').forEach(n=>{n.removeAttribute('tabindex');n.removeAttribute('title');});
     const lr=clone.querySelector('[data-draw="fetched-at"]');

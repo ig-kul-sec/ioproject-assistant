@@ -34,6 +34,8 @@ Sprint Dashboard is `PROJECT_DASHBOARD_URL` / `PROJECT_DASHBOARD_DEV_URL` in `br
 
 ## Behaviour
 
+- The header switch changes between the Brand and the Classic colours and fonts (Brand is the default; the choice is
+  kept in the browser). In Classic, "Colour by status" has four colours: to do, in progress, done, on hold/rejected.
 - Each viewer reads and writes Jira with their own access. Drafts and snapshots are private to the viewer.
 - Tickets: those in the board's sprints that match the board's filter (read at build time, so rebuild after it
   changes). RM tickets have no sprint, so they are shown in every sprint their Target start/end (or due date)

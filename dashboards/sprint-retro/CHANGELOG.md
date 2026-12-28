@@ -3,6 +3,8 @@
 Dashboard changes only; the plugin has its own `CHANGELOG.md` at the repo root.
 
 ## [Unreleased]
+### Added
+- Brand / Classic switch in the header. Classic uses the plain Gantt look (system font, blue accent, white panels, its own dark mode, no hero image or logo). Brand stays the default; the choice is remembered in the browser. Export HTML and Save SharePoint keep the look in use.
 ### Changed
 - The header no longer shows "Teams from the last report run: <date>"; the teams are used exactly as before, only the date line is gone.
 - The dashboard loads the active sprint, the previous 4 and the next future sprint (labelled "- future sprint" in the Sprint filter) (was a fixed list of three, so a new sprint never appeared). `sprint_window.py` refreshes the list and the default Sprint filter from the board before a publish; the footer lists the same sprints.

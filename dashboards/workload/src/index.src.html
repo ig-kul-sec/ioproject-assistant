@@ -104,6 +104,26 @@ dd input,dd select,dd textarea{width:100%}
 del{color:var(--muted)}
 .err{color:var(--fg);border-left:3px solid var(--coral);padding-left:8px;font-size:12px}
 @media (max-width:900px){:root{--left:230px}.st,.who{display:none}}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;border:0;background:none;color:var(--ow);margin-left:auto}
+.switch i{position:relative;width:32px;height:18px;border-radius:999px;border:1px solid currentColor;background:color-mix(in srgb,currentColor 25%,transparent)}
+.switch i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:currentColor;transition:left .15s}
+.switch[aria-checked="true"] i::after{left:16px}
+/* Classic: the plain Gantt look (system font, blue accent, white panels) */
+:root[data-style="classic"]{--bg:#f4f6f8;--panel:#fff;--fg:#17222e;--muted:#5d6b7a;--line:#dce2e8;--accent:#1f6f8b;--on-accent:#fff;--forest:#2f8f5b;--mint:#d98a1f;--coral:#c2362b;--scout:#8796a8;--body:"Segoe UI",system-ui,sans-serif;--display:"Segoe UI",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root[data-style="classic"]:not([data-theme="light"]){--bg:#10161c;--panel:#18212a;--fg:#e6edf3;--muted:#9aa9b8;--line:#2c3844;--accent:#58b4d1;--on-accent:#08141a;--forest:#4cb07a;--mint:#e3a043;--coral:#ff6b5e;--scout:#6f7f92}}
+:root[data-style="classic"][data-theme="dark"]{--bg:#10161c;--panel:#18212a;--fg:#e6edf3;--muted:#9aa9b8;--line:#2c3844;--accent:#58b4d1;--on-accent:#08141a;--forest:#4cb07a;--mint:#e3a043;--coral:#ff6b5e;--scout:#6f7f92}
+:root[data-style="classic"] body{font-size:13px}
+:root[data-style="classic"] .hero{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:14px 20px;gap:8px}
+:root[data-style="classic"] .hero img{display:none}
+:root[data-style="classic"] h1{color:var(--fg);font-size:18px}
+:root[data-style="classic"] .hero :is(.muted,.switch){color:var(--muted)}
+:root[data-style="classic"] .hero a{color:var(--accent)}
+:root[data-style="classic"] .hero :focus-visible{outline-color:var(--accent)}
+:root[data-style="classic"] .hero button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+:root[data-style="classic"] :is(button,select,input,textarea,details.filter>summary){border-radius:6px}
+:root[data-style="classic"] :is(.group .lc,.group .tl){background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+:root[data-style="classic"] .badge.edit{background:var(--accent);color:var(--on-accent)}
+:root[data-style="classic"][data-colorby="status"] :is(.bar:not(.off):not(.outside):not(.nodates),.chip){color:#fff}
 </style>
 </head>
 <body>
@@ -117,6 +137,7 @@ del{color:var(--muted)}
     <button id="pull">Pull Jira</button>
     <button id="resetchg" disabled>Reset unpublished changes</button>
     <button id="publish" class="primary">Publish updates to Jira</button>
+    <button class="switch" id="styleswitch" role="switch" aria-checked="false" aria-label="Classic colours and fonts">Brand<i aria-hidden="true"></i>Classic</button>
   </div>
 </header>
 <div id="pinned">
@@ -486,11 +507,17 @@ function resetFilters(){for(const k in query)delete query[k];$("find").value="";
 // light fills, so the dark ticket key stays readable on every one of them in both themes
 const PALETTE=["#64B5F6","#F2C14E","#B39DDB","#8BCB6B","#F48FB1","#06DFC7","#FFB74D","#C5D86D","#D7B899","#4DD0E1","#FF9479","#9FA8DA"];
 const STATUS_COLOR={"Submitted":"#F48FB1","Success":"#8BCB6B","On hold":"#FFB74D","Selected for Development":"#4DD0E1","In Development":"#9FA8DA","Ready for QA":"#C5D86D","QA Accepted":"#06DFC7","Backlog":"#C9C7BC","Unassigned":"#D7B899","To Do":"#9FC3CC","In Progress":"#64B5F6","Documentation":"#B39DDB","QA":"#F2C14E","Done":"#8BCB6B","Rejected":"#FF9479"};
+// the Classic look has four status colours: to do, in progress, done, on hold
+const classic=()=>document.documentElement.dataset.style==="classic";
+function statusColor(st){if(!classic())return STATUS_COLOR[st];
+  if(/^(on hold|rejected)$/i.test(st))return "#b04a5a";if(finished(st))return "#2f8f5b";
+  return /progress|development|^qa|documentation/i.test(st)?"#d98a1f":"#66788c";}
+function setStyle(on){document.documentElement.dataset.style=on?"classic":"brand";$("styleswitch").setAttribute("aria-checked",String(on));}
 const COLOR_KEY={status:i=>i.status,epic:i=>i.epic?i.epic+" · "+i.epicName:"No epic",team:i=>i.team,person:i=>i.who||"Unassigned"};
 // colours are assigned over every pulled ticket, so filtering does not repaint them
 function colors(){const by=$("colorby").value||"status",key=COLOR_KEY[by];
   const names=[...new Set([...issues.values()].map(eff).map(key))].sort(nat);
-  const map=new Map(names.map((n,x)=>[n,(by==="status"&&STATUS_COLOR[n])||PALETTE[x%PALETTE.length]]));
+  const map=new Map(names.map((n,x)=>[n,(by==="status"&&statusColor(n))||PALETTE[x%PALETTE.length]]));
   return {key,of:i=>map.get(key(i))};}
 
 // ---------- column widths ----------
@@ -536,6 +563,7 @@ function render(){
   $("pulled").textContent=pulledAt?"Pulled from Jira "+stamp(pulledAt)+" · board 318 and RM":"Not pulled from Jira yet";
   const g=$("gantt");
   const list=visible(),paint=colors();
+  document.documentElement.dataset.colorby=$("colorby").value||"status";
   const used=new Map(list.map(i=>[paint.key(i),paint.of(i)]));
   $("legend").replaceChildren(...($("colorby").value==="epic"?[]:[...used].sort((a,b)=>$("colorby").value==="status"?byStatus(a[0],b[0]):nat(a[0],b[0])).map(([n,c])=>el("span",null,el("span",{class:"swatch",style:"background:"+c}),n))));
   $("count").textContent=pulledAt?"Showing "+list.length+" of "+issues.size+" tickets":"";
@@ -594,7 +622,7 @@ function render(){
         el("button",{class:"small key chip",style:"background:"+paint.of(i),onclick:e=>{e.stopPropagation();ticketDialog(i.key);}},i.key),el("span",{class:"sum"},i.summary),
         edited?el("span",{class:"badge edit"},"unpublished"):null,late?el("span",{class:"badge"},"overdue"):null,
         i.links.length?el("span",{class:"badge",title:i.links.map(l=>l.text+" "+l.key+" ("+l.status+")").join("\n")},"⇄ "+i.links.length):null,
-        el("span",{class:"st"},el("span",{class:"dot",style:"background:"+(STATUS_COLOR[i.status]||"#9FA8DA")}),i.status),el("span",{class:"who"},i.who||"Unassigned")),tl);
+        el("span",{class:"st"},el("span",{class:"dot",style:"background:"+(statusColor(i.status)||"#9FA8DA")}),i.status),el("span",{class:"who"},i.who||"Unassigned")),tl);
   });
   const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");
   svg.id="links";svg.setAttribute("width",W);svg.setAttribute("height",rows.length*ROW);
@@ -614,6 +642,8 @@ function render(){
 }
 
 // ---------- wiring ----------
+setStyle(store.get("style","brand")==="classic");
+$("styleswitch").onclick=()=>{const on=!classic();store.set("style",on?"classic":"brand");setStyle(on);render();};
 applyCols();$("pull").onclick=pullClicked;
 if(window.ResizeObserver){const ro=new ResizeObserver(measure);ro.observe($("pinned"));ro.observe(document.documentElement);}
 $("publish").onclick=publishDialog;

@@ -249,6 +249,7 @@ def verify(page: str) -> list:
     if size > MAX_DOC_BYTES:
         bad.append("the page document is %d bytes, over the %d limit" % (size, MAX_DOC_BYTES))
     css = re.sub(r"data:[^)\"']+", "", page)
+    css = re.sub(r"/\*classic\*/.*?/\*/classic\*/", "", css, flags=re.S)  # the Classic look is not brand-bound
     for m in re.finditer(r"#(?:fff(?:fff)?|000(?:000)?)\b", css, re.I):
         bad.append("pure white or black in the page: " + m.group(0))
     for m in re.finditer(r"<script>(.*?)</script>", page, re.S):
