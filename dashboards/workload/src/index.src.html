@@ -192,8 +192,13 @@ const store={get(k,d){try{const v=localStorage.getItem(STORE+k);return v?JSON.pa
 let issues=new Map(), sprints=new Map(), changes={}, posted=[], snaps=[], selSnap="", errors={}, pulledAt=0, busy=false;
 let mcp=null, db=null, uid="";
 SPRINT_SEED.forEach(s=>sprints.set(s.id,s));
-const DEF={sprint:null,status:null,team:[],person:[],space:[],due:[],epic:[],labels:[],group:[{k:"epic",on:true},{k:"team",on:false},{k:"person",on:false},{k:"label",on:false}]};
-let flt=Object.assign(JSON.parse(JSON.stringify(DEF)),store.get("filters",{}));
+const DEF={sprint:null,status:null,team:null,person:null,space:null,due:null,allNull:true,epic:[],labels:[],group:[{k:"epic",on:true},{k:"team",on:false},{k:"person",on:false},{k:"label",on:false}]};
+// for these filters null means every value, including ones a later pull brings, and [] means none
+const WHOLE=["team","person","space","due"];
+const saved=store.get("filters",{});
+// earlier versions stored "every value" as an empty list
+if(!saved.allNull)WHOLE.forEach(k=>{if(saved[k]&&!saved[k].length)delete saved[k];});
+let flt=Object.assign(JSON.parse(JSON.stringify(DEF)),saved);
 // filters saved by an earlier version lack the groupings added since
 DEF.group.forEach(d=>{if(!flt.group.some(g=>g.k===d.k))flt.group.push({k:d.k,on:false});});
 const closedGroups=new Set();
@@ -463,8 +468,8 @@ const statusSel=()=>flt.status||notRejected([...new Set([...issues.values()].map
 function found(i){const hay=norm([i.key,i.summary,i.who,i.status,i.epic,i.epicName,...i.labels].join(" "));
   return norm($("find").value).split(" ").every(w=>hay.includes(w));}
 function visible(){
-  const sp=selSprints(),st=statusSel(),has=(a,v)=>!a.length||a.includes(v);
-  return [...issues.values()].map(eff).filter(i=>sp.some(id=>inSprint(i,id))&&st.includes(i.status)&&has(flt.team,i.team)&&has(flt.person,i.who||"-")&&has(flt.space,i.space)&&has(flt.due,dueKind(i))&&has(flt.epic,i.epic||"-")&&(!flt.labels.length||labelsOf(i).some(l=>flt.labels.includes(l)))&&found(i));
+  const sp=selSprints(),st=statusSel(),has=(a,v)=>!a.length||a.includes(v),picked=(a,v)=>!a||a.includes(v);
+  return [...issues.values()].map(eff).filter(i=>sp.some(id=>inSprint(i,id))&&st.includes(i.status)&&picked(flt.team,i.team)&&picked(flt.person,i.who||"-")&&picked(flt.space,i.space)&&picked(flt.due,dueKind(i))&&has(flt.epic,i.epic||"-")&&(!flt.labels.length||labelsOf(i).some(l=>flt.labels.includes(l)))&&found(i));
 }
 const NAMES={sprint:"Sprints",status:"Statuses",team:"Team",person:"Person",space:"Jira spaces",due:"Due dates",view:"View",epic:"Epic",labels:"Labels"};
 const SEARCHABLE=["sprint","person","epic","labels"], query={};
@@ -482,12 +487,13 @@ function drawFilters(){
         el("label",null,el("input",{type:"checkbox",id:"v-"+g.k,checked:g.on,onchange:e=>{g.on=e.target.checked;apply();}})," "+g.k[0].toUpperCase()+g.k.slice(1)),
         ...[[-1,"↑","up"],[1,"↓","down"]].map(([d,t,w])=>el("button",{class:"small",id:"m-"+g.k+w,disabled:!flt.group[x+d],"aria-label":"Move "+g.k+" "+w,onclick:()=>{flt.group.splice(x,1);flt.group.splice(x+d,0,g);apply();}},t)))))];
     }else{
-      const opts=options(name),sel=current(name),isAll=!["sprint","status"].includes(name)&&!sel.length;
-      label=isAll?"All":(sel.length===1?((opts.find(o=>o.v===sel[0])||{}).t||"1"):sel.length+" selected");
+      const opts=options(name),whole=WHOLE.includes(name),sel=whole?flt[name]||opts.map(o=>o.v):current(name);
+      const isAll=whole?!flt[name]:!["sprint","status"].includes(name)&&!sel.length;
+      label=isAll?"All":whole&&!sel.length?"None":(sel.length===1?((opts.find(o=>o.v===sel[0])||{}).t||"1"):sel.length+" selected");
       if(label.length>28)label=label.slice(0,27)+"…";
-      const set=v=>{flt[name]=v;apply();};
+      const set=v=>{flt[name]=whole&&v&&opts.every(o=>v.includes(o.v))?null:v;apply();};
       const quick=name==="status"?[["Default",()=>set(null)],["All",()=>set(opts.map(o=>o.v))],["None",()=>set([])],["Not closed",()=>set([...new Set([...issues.values()].filter(i=>!i.closed).map(i=>i.status))])]]
-        :name==="sprint"?[["Default",()=>set(null)],["Active+2",()=>set(nearSprints())],["All",()=>set(opts.map(o=>o.v))],["None",()=>set([])]]:[["Clear",()=>set([])]];
+        :name==="sprint"?[["Default",()=>set(null)],["Active",()=>set(windowSprints().filter(s=>s.state==="active").map(s=>s.id))],["Active+2",()=>set(nearSprints())],["All",()=>set(opts.map(o=>o.v))],["None",()=>set([])]]:whole?[["All",()=>set(null)],["None",()=>set([])]]:[["Clear",()=>set([])]];
       const list=el("div",{class:"opts"},opts.map((o,x)=>el("label",null,el("input",{type:"checkbox",id:"f-"+name+x,checked:sel.includes(o.v),onchange:e=>set(e.target.checked?[...sel,o.v]:sel.filter(v=>v!==o.v))}),el("span",null,o.t),el("span",{class:"n"},String(o.n)))));
       narrow(list,name);
       body=[el("div",{class:"row"},quick.map(([t,f])=>el("button",{class:"small",id:"q-"+name+t.replace(" ",""),onclick:f},t))),

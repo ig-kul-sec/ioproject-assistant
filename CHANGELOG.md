@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [3.0.4] - 2026-12-28
+
+### Changed
+- **ProjectDashboard filters:** Sprints has an **Active** button (the active sprint only). Team, Person, Jira spaces and Due dates show every applied value as ticked, with **All** and **None** buttons.
+
 ## [3.0.3] - 2026-12-28
 
 ### Changed
