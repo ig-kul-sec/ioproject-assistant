@@ -354,3 +354,8 @@ def test_teams_mapping_tab_follows_retro_with_team_name_manager_and_ardoq_discre
     assert "innerHTML" not in card
     rows = build.org_snapshot_file({"org_teams": {**json.loads(build.ORG_SNAPSHOT.read_text(encoding="utf-8")), "source": "Ardoq (live)"}, "gap": None})["rows"]
     assert any(r["person"] == "Ruslan Jabbarov" and r["ardoq"] == "Maarten Broekman" for r in rows)
+
+
+def test_active_sprint_is_selected_on_load_and_reset(page):
+    assert "function pickActiveSprint()" in page and "dash.onData(()=>{if(sprintPicked" in page
+    assert "on('f-reset',()=>{dash.resetParams();pickActiveSprint();});" in page

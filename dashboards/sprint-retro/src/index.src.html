@@ -908,8 +908,15 @@ document.addEventListener('click',ev=>{POPS.forEach(id=>{const ms=$(id+'-ms'),p=
 document.addEventListener('keydown',ev=>{if(ev.key!=='Escape')return;POPS.forEach(id=>{const p=$(id+'-pop');if(p&&!p.hidden){setPop(id,false);const b=$(id+'-btn');if(b)b.focus();}});});
 const on=(id,fn)=>{const e=$(id);if(e)e.addEventListener('click',fn);};
 on('sprint-clear',()=>dash.setParams({sprint:[]}));
-on('sprint-active',()=>{const g=dash.data('sprintlist');if(g.status!=='ok'||!g.data.length)return;
-  const a=g.data.filter(s=>s.state==='active').map(s=>s.name);dash.setParams({sprint:a.length?a:[g.data[0].name]});});
+// The active sprint by the live Jira data (between sprints: the newest started one). Selected on every page load and by
+// "Reset filters", so a remembered choice or a default from an older build never stays.
+function pickActiveSprint(){const g=dash.data('sprintlist');if(g.status!=='ok'||!g.data.length)return false;
+  let a=g.data.filter(s=>s.state==='active');
+  if(!a.length)a=[g.data.find(s=>s.state!=='future')||g.data[0]];
+  dash.setParams({sprint:a.map(s=>s.name)});return true;}
+let sprintPicked=false;
+dash.onData(()=>{if(sprintPicked||dash.data('sprintlist').status!=='ok')return;sprintPicked=true;pickActiveSprint();});
+on('sprint-active',pickActiveSprint);
 on('assignee-clear',()=>dash.setParams({assignee:[]}));
 on('assignee-all',()=>{const s=new Set(assigneeSel());document.querySelectorAll('#assignee-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({assignee:[...s]});});
 const as_=$('assignee-search');if(as_)as_.addEventListener('input',assigneeSearch);
@@ -922,7 +929,7 @@ on('project-clear',()=>dash.setParams({project:[]}));
 on('epic-clear',()=>dash.setParams({epic:[]}));
 on('epic-all',()=>{const s=new Set(epicSel());document.querySelectorAll('#epic-pop .rs-ms-opt').forEach(o=>{if(!o.hidden)s.add(o.getAttribute('data-key'));});dash.setParams({epic:[...s]});});
 const es=$('epic-search');if(es)es.addEventListener('input',epicSearch);
-on('f-reset',()=>dash.resetParams());
+on('f-reset',()=>{dash.resetParams();pickActiveSprint();});
 on('refresh',()=>{dash.refresh('issues');});
 
 // ---------- retro board ----------
