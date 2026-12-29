@@ -44,6 +44,8 @@ Sprint Dashboard is `PROJECT_DASHBOARD_URL` / `PROJECT_DASHBOARD_DEV_URL` in `br
 - **Backlog** (Sprint filter, not selected by default, not part of "All"): tickets of the board's filter that are
   not closed and in no active or future sprint; RM is left out. Pulled only while selected, and shown in a
   "Backlog" column before the first selected sprint.
+- A ticket with a sprint and only a due date (no Target start or end) is drawn from the sprint start to the due date.
+  A due date before the sprint start is drawn on the due date.
 - The timeline shows only the selected sprints (days between them are left out). A ticket whose dates fall
   outside them is drawn over its own sprint (dashed bar); if that sprint is not selected either, it keeps a
   marker at the edge. "Colour by" colours bars by status, epic, team or person.

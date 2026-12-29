@@ -592,11 +592,15 @@ function span(i,chosen){
   const sp=chosen.find(s=>inSprint(i,s.id))||sprints.get(i.sprint!=null?i.sprint:i.sprintIds[i.sprintIds.length-1])||{};
   let a=i.start,b=i.end||i.due,fallback=false;
   if(!a&&!b){a=day(sp.startDate);b=day(sp.endDate);fallback=true;}
+  // a sprint and only a due date: from the sprint start to the due date, so the bar shows both
+  const own=sprints.get(i.sprint!=null?i.sprint:i.sprintIds[i.sprintIds.length-1])||{};
+  const toDue=!i.start&&!i.end&&!!i.due&&!!own.startDate&&day(own.startDate)<=i.due;
+  if(toDue)a=day(own.startDate);
   if(!a)a=b;if(!b)b=a;
   // dates that miss every selected sprint would park the ticket at the timeline edge: draw it over its own sprint
   const away=!fallback&&!!a&&!!sp.startDate&&!!sp.endDate&&chosen.includes(sp)&&!chosen.some(s=>a<=day(s.endDate)&&(a>b?a:b)>=day(s.startDate));
   if(away){a=day(sp.startDate);b=day(sp.endDate);}
-  return a?{a:num(a),b:Math.max(num(a),num(b)),fallback,away}:null;
+  return a?{a:num(a),b:Math.max(num(a),num(b)),fallback,away,toDue:toDue&&!away}:null;
 }
 const groupOf={epic:i=>[i.epic||"~",i.epic?i.epic+" · "+i.epicName:"No epic"],team:i=>[String(TEAM_ORDER.indexOf(i.team)),i.team],person:i=>[i.who||"~",i.who?i.who+" ("+i.team+")":"Unassigned"]};
 // one [key, title] per group the ticket belongs to: several labels put it under several groups
@@ -654,7 +658,7 @@ function render(){
       at.set(i.key,{a:4,b:B-4,y:n*ROW+ROW/2});
       tl.append(el("div",{class:"bar"+(late?" late":"")+(edited?" edited":""),title:tip+"\nBacklog",style:"left:4px;width:"+(B-8)+"px;background:"+paint.of(i)},el("span",null,i.key)));}
     else if(s){
-      let a=x(s.a),bw=x(s.b+1)-a,label=i.key,hint=s.fallback?"\nNo dates: drawn over the sprint":s.away?"\nIts dates are outside the selected sprints: drawn over its sprint":"";
+      let a=x(s.a),bw=x(s.b+1)-a,label=i.key,hint=s.fallback?"\nNo dates: drawn over the sprint":s.away?"\nIts dates are outside the selected sprints: drawn over its sprint":s.toDue?"\nNo target dates: drawn from the sprint start to the due date":"";
       const off=bw<=0;
       if(off){
         // dates fall outside the selected sprints: keep a marker at the nearest edge

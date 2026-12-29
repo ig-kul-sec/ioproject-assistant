@@ -6,6 +6,11 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [3.0.8] - 2026-12-29
+
+### Changed
+- **ProjectDashboard timeline:** a ticket with a sprint and only a due date is drawn from the sprint start to the due date.
+
 ## [3.0.7] - 2026-12-29
 
 ### Changed
