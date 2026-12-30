@@ -197,7 +197,7 @@ def _sprint_body(sprint: dict, base: str = "", today: date | None = None) -> str
     base, today = base or JIRA_BROWSE, today or date.today()
     dur = _days(sprint.get("start"), sprint.get("end"))
     tickets = sorted(sprint.get("tickets", []), key=lambda t: _status_rank(t.get("status")))  # stable: Jira order within a status
-    done = sum(1 for t in tickets if _is_done(t))
+    done = sum(1 for t in tickets if _is_done(t) or _tgroup(t) == "Done")  # QA counts as done
     pct = f"{round(100 * done / len(tickets))}%" if tickets else NA
     def row(t: dict) -> str:
         days = None if _tgroup(t) in ("Done", "Rejected") else _overdue_days(t, today)  # Done, QA and Rejected are on-track
@@ -1212,12 +1212,13 @@ def _render(data: dict, title: str, compact: bool) -> str:
     past = [s for s in data.get("past_sprints") or [data.get("past_sprint")] if s]
     sprint_of = {str(t.get("key")): s.get("name") for s in past for t in s.get("tickets") or [] if s.get("name")}
     sprint_of.update({str(t.get("key")): sprint.get("name") for t in tickets if sprint.get("name")})  # current wins
-    done = sum(1 for t in tickets if _is_done(t))
+    done = sum(1 for t in tickets if _is_done(t) or _tgroup(t) == "Done")  # QA counts as done
     kpis = (
         _card("Projects reported", len(projects))
         + _card("Need attention", attention, "at risk or off track")
         + _card("Jira updates needed", jira_todo, "change or create")
-        + _card("Sprint tickets done", f"{done}/{len(tickets)}", escape(str(sprint.get("name") or "")))
+        + _card("Sprint tickets done", f"{done}/{len(tickets)}",
+                escape(f"{sprint.get('name') or ''} · done or QA".lstrip(" ·")))
         + _card("Daily Ops items", len(non_project), "health, incidents, problems, issues")
         + _card("Data gaps", len(gaps), "see end of report")
     )

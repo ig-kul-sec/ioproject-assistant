@@ -3,6 +3,8 @@
 Dashboard changes only; the plugin has its own `CHANGELOG.md` at the repo root.
 
 ## [Unreleased]
+### Changed
+- Status order: Open follows Backlog and Blocked comes just before In progress, in Tickets by status, Say/Do status per team and per Epic, and the Status sort of the ticket table. The Project (workload) dashboard's Statuses filter uses the same placement.
 ### Added
 - Brand / Classic switch in the header. Classic uses the plain Gantt look (system font, blue accent, white panels, its own dark mode, no hero image or logo). Brand stays the default; the choice is remembered in the browser. Export HTML and Save SharePoint keep the look in use.
 ### Changed

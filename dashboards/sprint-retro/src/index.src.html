@@ -434,8 +434,8 @@ nav.rs-toc a.top{margin-top:14px;font-weight:600;opacity:1;color:var(--forest)}
   b.addEventListener('click',()=>{on=!on;try{localStorage.setItem('sd.style',on?'classic':'brand');}catch(e){}paint();});
   paint();})();
 const GROUPS=['In Progress','To Do','Done','Rejected'];
-const ORDER=['Backlog','Unassigned','To Do','In Progress','Documentation','QA','Done','Rejected'];
-const sidx=s=>{const i=ORDER.indexOf(s);return i<0?5.5:i;};
+const ORDER=['Backlog','Open','Unassigned','To Do','Blocked','In Progress','Documentation','QA','Done','Rejected'];
+const sidx=s=>{const n=String(s).toLowerCase(),i=ORDER.findIndex(v=>v.toLowerCase()===n);return i<0?ORDER.indexOf('Done')-.5:i;};  // unlisted statuses go just before Done
 const PRI={Blocker:0,High:1,Medium:2,Low:3};
 const natural=(a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true});
 const TEAM_ORDER=['Network','DBA','SRE Tier 2','SRE Tier 3','Unmapped','Unassigned'];

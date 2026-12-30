@@ -39,10 +39,13 @@
         {"kind": "chat", "label": "EDB GO or No-GO", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MDk4YjI1Y2ItZTg5Zi00MTQ3LTlkMzItMGZmYTc2N2FmYTQ3%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
         {"kind": "chat", "label": "EDB Server + TPA status", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MTIyZGQ0YTctYWJmMC00NTBlLWJhNWYtNWZjZmYyMzI4NmQz%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
         {"kind": "chat", "label": "EDB project meeting chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_OWE4MzU1NGEtN2RiNi00NGVkLThjZjQtYTRlMWI1NGVmMDU3%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "SAS/Keycloak CVE-2026-127227", "url": "https://teams.microsoft.com/l/chat/19%3A2ab5c3ab8af9430d92f174f04af54ad0%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "chat", "label": "SAS DB Cut-over to EDB (Maintenance Call)", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_Zjg2YjMxNWQtNDc0Yy00ZTVmLTg3YTMtMGRmNTM3YTQyZWQ1%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
         {"kind": "email", "label": "Email thread: Weekly Postgres DB upgrade (v16) status (2026/12/09)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALJd2NnAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"},
         {"kind": "email", "label": "Email thread: EDB Server + TPA status (2026/12/08)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALJd2MAAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"},
         {"kind": "email", "label": "Email thread: EDB migration: new shared rebaseline (2026/12/15)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALgf%2FDTAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"},
-        {"kind": "email", "label": "Email thread: [EXTERNAL] Re: PEM ticket (2026/12/22)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALwSakfAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"}
+        {"kind": "email", "label": "Email thread: [EXTERNAL] Re: PEM ticket (2026/12/22)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALwSakfAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"},
+        {"kind": "email", "label": "Email thread: Re: SAS and Audit (2026/12/29)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALwSam3AAA%3D&exvsurl=1&viewmodel=ReadMessageItem"}
       ]
     },
     {
@@ -82,14 +85,16 @@
       "name": "HSM Project",
       "match": ["hsm"],
       "links": [
-        {"kind": "chat", "label": "HSM project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_OGVjNTk1YzAtMDU5Yy00YjkyLTg2MTYtYTI1ODk4NDAzMzQ3%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
+        {"kind": "chat", "label": "HSM project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_OGVjNTk1YzAtMDU5Yy00YjkyLTg2MTYtYTI1ODk4NDAzMzQ3%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "email", "label": "Email thread: Re: HSM Project. (2026/12/29)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEMAABkE5XVjIpUS6tjkF1Bp8f3AALwSamzAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"}
       ]
     },
     {
       "name": "Oracle RAC",
       "match": ["oracle rac"],
       "links": [
-        {"kind": "chat", "label": "Oracle RAC project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MDVhYjE5NzMtZTgwOC00YmE5LTk1NTktZTk5NmU1NjZhOTVk%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"}
+        {"kind": "chat", "label": "Oracle RAC project chat", "url": "https://teams.microsoft.com/l/chat/19%3Ameeting_MDVhYjE5NzMtZTgwOC00YmE5LTk1NTktZTk5NmU1NjZhOTVk%40thread.v2/conversations?context=%7B%22contextType%22%3A%22chat%22%7D"},
+        {"kind": "email", "label": "Email thread: Re: Oracle IOSP-541 Project (2026/12/30)", "url": "https://outlook.office365.com/owa/?ItemID=AAMkADE5NzU1Nzk4LTU2YjktNDIyZS05ZTI0LWU5NTA0MmIwMDM4OABGAAAAAADfiIpf9YlRQL%2BGNBNg%2BLIwBwBkE5XVjIpUS6tjkF1Bp8f3AAAAAAEJAABkE5XVjIpUS6tjkF1Bp8f3AAMFUFqoAAA%3D&exvsurl=1&viewmodel=ReadMessageItem"}
       ]
     }
   ]

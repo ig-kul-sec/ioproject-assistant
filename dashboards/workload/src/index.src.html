@@ -168,7 +168,7 @@ const FIELDS=["summary","status","assignee","parent","issuetype","priority","iss
 const LABEL={sprint:"Sprint",start:"Start date",end:"End date"};
 const TEAM_ORDER=["Network","DBA","SRE Tier 2","SRE Tier 3","Unmapped","Unassigned"];
 // ticket lifecycle order; a status that is not listed here goes just before Ready for QA
-const STATUS_ORDER=["Submitted","Backlog","Unassigned","On hold","To Do","Selected for Development","In Development","In Progress","Ready for QA","QA","QA Accepted","Done","Success","Rejected"];
+const STATUS_ORDER=["Submitted","Backlog","Open","Unassigned","On hold","To Do","Selected for Development","In Development","Blocked","In Progress","Ready for QA","QA","QA Accepted","Done","Success","Rejected"];
 const rank=st=>{const x=STATUS_ORDER.findIndex(v=>norm(v)===norm(st));return x<0?STATUS_ORDER.indexOf("Ready for QA")-.5:x;};
 const byStatus=(a,b)=>rank(a)-rank(b)||String(a).localeCompare(String(b));
 const finished=st=>rank(st)>=STATUS_ORDER.indexOf("Ready for QA");

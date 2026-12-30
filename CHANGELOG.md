@@ -6,6 +6,15 @@ Workflow: add entries under the in-development version at the top on `DEV` as yo
 `[0.4.0] - in development` to the release date, bump `version` in `plugins/ioproject-assistant/.claude-plugin/plugin.json`,
 tag the `main` commit `vX.Y.Z` and paste the section into the GitHub Release. DEV builds may use `X.Y.Z-dev.N`.
 
+## [3.0.9] - 2026-12-30
+
+### Added
+- **Three e-mail thread resources** in `config/project-resources.json`: HSM Project ("Re: HSM Project."), Oracle RAC ("Re: Oracle IOSP-541 Project") and Postgres EDB migration ("Re: SAS and Audit"), each linked to the latest message. Linked only; they open in the mailbox of the user who runs the report.
+- **Postgres EDB migration: two more Teams chat resources**, "SAS/Keycloak CVE-2026-127227" and "SAS DB Cut-over to EDB (Maintenance Call)". Linked only; their messages are not collected.
+
+### Changed
+- **Report sprint tickets done:** tickets in QA count as done, in the header card (now labelled "done or QA") and in the sprint done percentage.
+
 ## [3.0.8] - 2026-12-29
 
 ### Changed
